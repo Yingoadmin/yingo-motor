@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco de pruebas Yingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: herramienta de trabajo. Formulario a la izquierda, resultado fijo a la derecha; en móvil, resultado arriba. */
+:root {
+  --fondo: #eef1f1;
+  --panel: #ffffff;
+  --tinta: #16292c;
+  --tenue: #5b6d70;
+  --linea: #d3dbdb;
+  --acento: #0d5c63;
+  --acento-suave: #dcebec;
+  --bien: #2f7d4f; --medio: #b07a12; --mal: #b3402e;
+  --f-titulo: "Bricolage Grotesque", "Trebuchet MS", sans-serif;
+  --f-texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fondo: #101a1c; --panel: #18262a; --tinta: #e6eeee; --tenue: #9db0b2; --linea: #2c3f43;
+    --acento: #6cc5cc; --acento-suave: #1f3a3e; --bien: #6fc48f; --medio: #e0b04e; --mal: #ec8572;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --fondo: #101a1c; --panel: #18262a; --tinta: #e6eeee; --tenue: #9db0b2; --linea: #2c3f43;
+  --acento: #6cc5cc; --acento-suave: #1f3a3e; --bien: #6fc48f; --medio: #e0b04e; --mal: #ec8572;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 15px/1.5 var(--f-texto); }
+h1, h2, h3 { font-family: var(--f-titulo); text-wrap: balance; margin: 0; }
+h1 { font-size: 26px; font-weight: 700; }
+h2 { font-size: 18px; font-weight: 700; }
+h3 { font-size: 13px; font-weight: 600; font-family: var(--f-texto); text-transform: uppercase; letter-spacing: .06em; color: var(--tenue); }
+p { margin: 0; }
+.pagina { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; display: flex; flex-direction: column; gap: 20px; }
+.cabecera { display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.cabecera p { color: var(--tenue); }
+.marca { display: inline-block; align-self: flex-start; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: var(--acento-suave); color: var(--acento); }
+.cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+.formulario { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--linea); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.resultado { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px 16px; }
+.campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.campo label { font-size: 13px; line-height: 1.35; }
+.campo .id { font-weight: 600; color: var(--acento); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.campo .ayuda { font-size: 11.5px; color: var(--tenue); line-height: 1.3; }
+.entrada { display: flex; align-items: center; gap: 6px; }
+.entrada span { font-size: 12px; color: var(--tenue); white-space: nowrap; }
+input[type="number"], input[type="text"], select {
+  font: inherit; color: var(--tinta); background: var(--fondo); border: 1px solid var(--linea);
+  border-radius: 5px; padding: 6px 8px; width: 100%; min-width: 0;
+}
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.marcas { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.marcas label { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+button { font: inherit; cursor: pointer; border-radius: 5px; border: 1px solid var(--linea); background: var(--panel); color: var(--tinta); padding: 6px 12px; }
+button:hover { border-color: var(--acento); }
+button.principal { background: var(--acento); border-color: var(--acento); color: var(--panel); font-weight: 600; }
+.pestanas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pestanas button[aria-pressed="true"] { background: var(--acento-suave); border-color: var(--acento); color: var(--acento); font-weight: 600; }
+.fila-titulo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.notas-finales { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nota-final { border: 1px solid var(--linea); border-left: 5px solid var(--tono, var(--linea)); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; }
+.nota-final .numero { font: 700 34px/1.1 var(--f-titulo); font-variant-numeric: tabular-nums; }
+.nota-final .rotulo { font-size: 12px; color: var(--tenue); }
+.nota-final .etiqueta { font-size: 13px; font-weight: 600; color: var(--tono, var(--tenue)); }
+.bloques { display: flex; flex-direction: column; gap: 8px; }
+.bloque { display: grid; grid-template-columns: 26px 1fr auto; gap: 4px 10px; align-items: center; font-size: 14px; }
+.bloque b { font-family: var(--f-titulo); }
+.bloque .valor { font-weight: 600; font-variant-numeric: tabular-nums; }
+.barra { grid-column: 2 / 4; height: 6px; border-radius: 3px; background: var(--acento-suave); overflow: hidden; }
+.barra i { display: block; height: 100%; background: var(--tono, var(--acento)); }
+.bloque small { grid-column: 2 / 4; color: var(--tenue); font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--linea); color: var(--tenue); }
+.chip.activo { border-color: var(--acento); background: var(--acento-suave); color: var(--acento); font-weight: 600; }
+.chip.resta { border-color: var(--mal); color: var(--mal); font-weight: 600; }
+.avisos { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--tenue); }
+.avisos p { padding-left: 10px; border-left: 3px solid var(--medio); }
+.tabla { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--acento); }
+.pie { font-size: 12.5px; color: var(--tenue); max-width: 75ch; }
+@media (max-width: 860px) {
+  .cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .resultado { position: static; max-height: none; order: -1; }
+}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="cabecera">
+    <span class="marca">Herramienta interna · datos de ejemplo</span>
+    <h1>Banco de pruebas Yingo</h1>
+    <p>Rellena los datos de un edificio y las fichas de quienes han vivido en él. Las notas se recalculan al momento con el motor Yingo y los pesos del Excel <span id="version"></span>. Sirve para calibrar baremos y fórmulas, no para publicar.</p>
+  </header>
+
+  <div class="cuerpo">
+    <div class="formulario">
+      <section class="panel" aria-labelledby="t-edificio">
+        <div class="fila-titulo"><h2 id="t-edificio">Edificio y sitio</h2><button type="button" id="b-ejemplo">Volver al ejemplo</button></div>
+        <h3>Datos públicos (nota A1)</h3>
+        <div class="campos" id="campos-a1"></div>
+        <h3>Edificio</h3>
+        <div class="campos">
+          <div class="campo"><label for="e-unidades">Viviendas del edificio según Catastro</label><input type="number" id="e-unidades" min="1"></div>
+          <div class="campo"><label for="e-turisticas">Viviendas en plataformas de alquiler turístico</label><input type="number" id="e-turisticas" min="0"></div>
+          <div class="campo"><label for="e-reportes">Reportes coincidentes de alquiler turístico</label><input type="number" id="e-reportes" min="0"></div>
+          <div class="campo"><label for="e-unidad">Vivienda que se evalúa</label><input type="text" id="e-unidad"></div>
+        </div>
+        <h3>Entorno físico (viviendas cercanas con nota B)</h3>
+        <div class="campos">
+          <div class="campo"><label for="n-media">Media de la nota B del entorno</label><div class="entrada"><input type="number" id="n-media" min="0" max="10" step="0.1"><span>de 0 a 10</span></div>
+            <span class="ayuda">Se calculará sola por distancia: 300 m, y si no hay bastantes, 600 m y 1.000 m</span></div>
+          <div class="campo"><label for="n-viviendas">Viviendas del entorno con nota B</label><input type="number" id="n-viviendas" min="0">
+            <span class="ayuda">Con menos de 5, la fiabilidad solo informa</span></div>
+        </div>
+        <div class="marcas">
+          <label><input type="checkbox" id="e-p01"> Uso catastral no residencial (P01)</label>
+          <label><input type="checkbox" id="e-p02"> Depuradora o vertedero a menos de 500 m (P02)</label>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="t-fichas">
+        <div class="fila-titulo"><h2 id="t-fichas">Fichas del edificio</h2>
+          <div class="pestanas"><button type="button" id="b-nueva" class="principal">Añadir ficha</button><button type="button" id="b-borrar">Borrar esta ficha</button></div>
+        </div>
+        <div class="pestanas" id="pestanas"></div>
+        <div class="campos">
+          <div class="campo"><label for="f-unidad">Vivienda (piso y puerta)</label><input type="text" id="f-unidad"></div>
+          <div class="campo"><label for="f-rol">Quién responde</label><select id="f-rol">
+            <option value="inquilino">Inquilino (actual o antiguo)</option><option value="antiguo_propietario">Antiguo propietario</option><option value="propietario">Propietario actual</option></select></div>
+          <div class="campo"><label for="f-nivel">Nivel de verificación</label><select id="f-nivel">
+            <option value="0">0 · Sin sello</option><option value="1">1 · Sello básico (teléfono)</option><option value="2A">2A · Inquilino verificado (contrato)</option><option value="2C">2C · Antiguo propietario verificado</option></select></div>
+          <div class="campo"><label for="f-tipo">Tipo de alquiler</label><select id="f-tipo">
+            <option value="piso">Piso completo</option><option value="habitacion">Habitación</option><option value="unifamiliar">Unifamiliar</option></select></div>
+          <div class="campo"><label for="f-planta">Planta</label><input type="number" id="f-planta" min="0"></div>
+          <div class="campo"><label for="f-salida">Año en que dejó la vivienda</label><input type="number" id="f-salida" min="1990" max="2100" placeholder="Vacío si sigue allí"></div>
+        </div>
+        <div class="marcas"><label><input type="checkbox" id="f-f02"> El propietario vive en la vivienda o en la misma parcela (F02)</label></div>
+        <h3>La vivienda y el edificio (nota A2)</h3>
+        <div class="campos" id="campos-a2"></div>
+        <h3>La experiencia de alquiler (nota B)</h3>
+        <div class="campos" id="campos-b"></div>
+      </section>
+    </div>
+
+    <aside class="panel resultado" aria-live="polite">
+      <h2>Resultado</h2>
+      <div class="notas-finales" id="r-finales"></div>
+      <h3>Las tres notas</h3>
+      <div class="bloques" id="r-bloques"></div>
+      <h3>Sellos y penalizaciones</h3>
+      <div class="chips" id="r-chips"></div>
+      <div class="avisos" id="r-avisos"></div>
+      <h3>Opciones de cálculo</h3>
+      <div class="campo"><label for="o-beta">Efecto de la fiabilidad (β) en la nota B</label><select id="o-beta">
+        <option value="entorno">Acerca a la media del entorno con más de 3 cuestionarios (decidido)</option>
+        <option value="umbral">Multiplica con más de 3 cuestionarios</option>
+        <option value="etiqueta">Nunca: solo informa</option>
+        <option value="multiplica">Siempre (Excel v2.1)</option></select></div>
+      <div class="marcas">
+        <label><input type="checkbox" id="o-e13"> La valoración global (E13) pesa ×1,5 (D18)</label>
+      </div>
+      <details><summary>Ver el detalle criterio a criterio</summary><div class="tabla" id="r-detalle"></div></details>
+    </aside>
+  </div>
+
+  <p class="pie">La nota Yingo es orientativa. No sustituye a una inspección técnica, una tasación ni asesoramiento legal. Lo que escribas aquí se queda en este navegador: no se envía a ningún sitio.</p>
+</div>
+
+<script>
+/*__MOTOR__*/
+
+const $ = (id) => document.getElementById(id);
+const CLAVE = 'yingo-banco-v4';
+const EJEMPLO = {
+  edificio: { unidades: 20, unidadesTuristicas: 1, reportesPecera: 0, usoNoResidencial: false, edarOVertederoCerca: false,
+    datosPublicos: { Z01: 280, Z02: 3, Z03: 63, Z04: 34, Z05: 450, Z06: 700, Z07: '1 a menos de 500 m', Z08: 'Ambos', Z09: 4.5, Z12: 1968, Z13: 62, Z14: 'E' } },
+  unidad: '4ºA', opciones: { beta: 'entorno', e13: false }, entorno: { mediaB: 5.8, viviendas: 9 }, actual: 0,
+  fichas: [
+    { unidad: '4ºA', rol: 'inquilino', nivel: '2A', tipo: 'piso', planta: 4, fechaSalida: 2025, propietarioViveAlli: false,
+      respuestas: { V01: 8, V02: 'Sí', V04: 'Una', V05: 6, V06: 'Leves', V08: 'No', V09: 7, V10: 5, V14: 4, V15: 'Puntuales',
+        E02: 'Hasta 3 puntos más', E03: 2, E04: 'Sí', E05: 95, E06: 60, E07: 'De 1 a 4 semanas', E08: 6, E09: 'Parcial justificada', E10: 6, E11: 4, E12: 5, E13: 6, E14: 'No sé' } },
+    { unidad: '4ºA', rol: 'inquilino', nivel: 1, tipo: 'piso', planta: 4, fechaSalida: 2023, propietarioViveAlli: false,
+      respuestas: { V01: 7, V02: 'Sí', V05: 5, V06: 'Graves', V08: 'No', V09: 6, V10: 5, E03: 2, E04: 'Sí', E07: 'Más de 1 mes', E08: 5, E10: 5, E11: 3, E12: 5, E13: 4, E14: 'No' } },
+    { unidad: '2ºC', rol: 'inquilino', nivel: 0, tipo: 'habitacion', planta: 2, fechaSalida: null, propietarioViveAlli: false,
+      respuestas: { V01: 5, V05: 5, V06: 'No', V08: 'No', V09: 7, V10: 6, V11: 'Pequeña', V13: 5, E03: 1, E04: 'No', E07: 'Menos de 1 semana', E08: 7, E10: 4, E11: 5, E12: 6, E13: 6, E14: 'Sí' } },
+  ],
+};
+let estado;
+try { estado = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { estado = null; }
+if (!estado || !estado.fichas || !estado.entorno) estado = structuredClone(EJEMPLO);
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch (e) { /* sin almacenamiento: se sigue igual */ } };
+
+const criterio = (id) => DATOS.criterios.find((c) => c.id === id);
+const ficha = () => estado.fichas[estado.actual];
+const leer = (el, tipo) => (el.value === '' ? null : tipo === 'opciones' ? el.value : Number(el.value));
+
+// Dibuja los campos de un bloque a partir del Excel y de los baremos.
+function campos(contenedor, bloque, prefijo, extra) {
+  const lista = DATOS.criterios.filter((c) => c.bloque === bloque && (c.pesoBruto > 0 || extra.includes(c.id)));
+  $(contenedor).innerHTML = lista.map((c) => {
+    const e = BAREMOS[c.id] ? BAREMOS[c.id].entrada : { tipo: 'numero', unidad: 'm²' };
+    const id = prefijo + c.id;
+    let control;
+    if (e.tipo === 'opciones') control = `<select id="${id}"><option value="">Sin respuesta</option>${e.opciones.map((o) => `<option>${o}</option>`).join('')}</select>`;
+    else if (e.tipo === 'escala') control = `<div class="entrada"><input type="number" id="${id}" min="0" max="10" step="1"><span>de 0 a 10</span></div>`;
+    else control = `<div class="entrada"><input type="number" id="${id}" min="0" step="any"><span>${e.unidad}</span></div>`;
+    const ayuda = c.pesoBruto > 0 ? c.baremoTexto : 'No puntúa: sirve para calcular el gasto de energía por m²';
+    return `<div class="campo"><label for="${id}"><span class="id">${c.id}</span>${c.pregunta}</label>${control}<span class="ayuda">${ayuda}</span></div>`;
+  }).join('');
+  for (const c of lista) {
+    const e = BAREMOS[c.id] ? BAREMOS[c.id].entrada : { tipo: 'numero' };
+    $(prefijo + c.id).addEventListener('input', (ev) => {
+      const destino = bloque === 'A1' ? estado.edificio.datosPublicos : ficha().respuestas;
+      const v = leer(ev.target, e.tipo);
+      if (v === null) delete destino[c.id]; else destino[c.id] = v;
+      calcularYPintar();
+    });
+  }
+  return lista;
+}
+const listaA1 = campos('campos-a1', 'A1', 'a1-', ['Z13']);
+const listaA2 = campos('campos-a2', 'A2', 'r-', []);
+const listaB = campos('campos-b', 'B', 'r-', []);
+
+function enlazar(id, obtener, poner, tipo) {
+  const el = $(id);
+  el.addEventListener('input', () => {
+    poner(tipo === 'check' ? el.checked : tipo === 'texto' ? el.value : (el.value === '' ? null : Number(el.value)));
+    if (id === 'f-unidad') pintarPestanas();
+    calcularYPintar();
+  });
+  return () => { if (tipo === 'check') el.checked = !!obtener(); else el.value = obtener() ?? ''; };
+}
+const refrescos = [
+  enlazar('e-unidades', () => estado.edificio.unidades, (v) => { estado.edificio.unidades = v; }),
+  enlazar('e-turisticas', () => estado.edificio.unidadesTuristicas, (v) => { estado.edificio.unidadesTuristicas = v; }),
+  enlazar('e-reportes', () => estado.edificio.reportesPecera, (v) => { estado.edificio.reportesPecera = v; }),
+  enlazar('e-unidad', () => estado.unidad, (v) => { estado.unidad = v; }, 'texto'),
+  enlazar('n-media', () => estado.entorno.mediaB, (v) => { estado.entorno.mediaB = v; }),
+  enlazar('n-viviendas', () => estado.entorno.viviendas, (v) => { estado.entorno.viviendas = v; }),
+  enlazar('e-p01', () => estado.edificio.usoNoResidencial, (v) => { estado.edificio.usoNoResidencial = v; }, 'check'),
+  enlazar('e-p02', () => estado.edificio.edarOVertederoCerca, (v) => { estado.edificio.edarOVertederoCerca = v; }, 'check'),
+  enlazar('o-beta', () => estado.opciones.beta, (v) => { estado.opciones.beta = v; }, 'texto'),
+  enlazar('o-e13', () => estado.opciones.e13, (v) => { estado.opciones.e13 = v; }, 'check'),
+  enlazar('f-unidad', () => ficha().unidad, (v) => { ficha().unidad = v; }, 'texto'),
+  enlazar('f-rol', () => ficha().rol, (v) => { ficha().rol = v; }, 'texto'),
+  enlazar('f-nivel', () => String(ficha().nivel), (v) => { ficha().nivel = v; }, 'texto'),
+  enlazar('f-tipo', () => ficha().tipo, (v) => { ficha().tipo = v; }, 'texto'),
+  enlazar('f-planta', () => ficha().planta, (v) => { ficha().planta = v; }),
+  enlazar('f-salida', () => ficha().fechaSalida, (v) => { ficha().fechaSalida = v; }),
+  enlazar('f-f02', () => ficha().propietarioViveAlli, (v) => { ficha().propietarioViveAlli = v; }, 'check'),
+];
+
+function pintarPestanas() {
+  $('pestanas').innerHTML = estado.fichas.map((f, i) =>
+    `<button type="button" data-i="${i}" aria-pressed="${i === estado.actual}">Ficha ${i + 1} · ${f.unidad || 'sin vivienda'}</button>`).join('');
+}
+$('pestanas').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  estado.actual = Number(b.dataset.i); pintarFormulario();
+});
+$('b-nueva').addEventListener('click', () => {
+  estado.fichas.push({ unidad: estado.unidad, rol: 'inquilino', nivel: 0, tipo: 'piso', planta: null, fechaSalida: null, propietarioViveAlli: false, respuestas: {} });
+  estado.actual = estado.fichas.length - 1; pintarFormulario();
+});
+$('b-borrar').addEventListener('click', () => {
+  if (estado.fichas.length <= 1) { estado.fichas[0].respuestas = {}; } else { estado.fichas.splice(estado.actual, 1); estado.actual = 0; }
+  pintarFormulario();
+});
+$('b-ejemplo').addEventListener('click', () => { estado = structuredClone(EJEMPLO); pintarFormulario(); });
+
+function pintarFormulario() {
+  refrescos.forEach((r) => r());
+  for (const c of listaA1) $('a1-' + c.id).value = estado.edificio.datosPublicos[c.id] ?? '';
+  for (const c of [...listaA2, ...listaB]) $('r-' + c.id).value = ficha().respuestas[c.id] ?? '';
+  pintarPestanas();
+  calcularYPintar();
+}
+
+const TONOS = { 'Excepcional': 'var(--bien)', 'Muy bueno': 'var(--bien)', 'Bueno': 'var(--bien)', 'Regular': 'var(--medio)', 'Bajo': 'var(--mal)', 'Muy bajo': 'var(--mal)' };
+const coma = (x, d = 1) => x.toFixed(d).replace('.', ',');
+
+function calcularYPintar() {
+  guardar();
+  const config = { ...CONFIG, modoBeta: estado.opciones.beta, multiplicadorE13: estado.opciones.e13 ? 1.5 : 1 };
+  const fichas = estado.fichas.map((f, i) => ({ ...f, id: `Ficha ${i + 1}`, fechaSalida: f.fechaSalida ? `${f.fechaSalida}-12-31` : null }));
+  let r;
+  try { r = calcular({ edificio: estado.edificio, unidad: estado.unidad, fichas, entorno: estado.entorno }, DATOS, config); }
+  catch (e) { $('r-avisos').innerHTML = `<p>No se ha podido calcular: ${e.message}</p>`; return; }
+
+  const final = (rotulo, n) => `<div class="nota-final" style="--tono:${n ? TONOS[n.etiqueta] : 'var(--linea)'}">
+    <span class="rotulo">${rotulo}</span><span class="numero">${n ? coma(n.valor) : '—'}</span>
+    <span class="etiqueta">${n ? n.etiqueta : 'Sin datos suficientes'}</span></div>`;
+  $('r-finales').innerHTML = final('Yingo de alquiler', r.alquiler) + final('Nota de compra', r.compra);
+
+  const bloque = (letra, nombre, b, extra) => `<div class="bloque" style="--tono:${b && b.valor != null ? TONOS[b.etiqueta] : 'var(--linea)'}">
+    <b>${letra}</b><span>${nombre}</span><span class="valor">${b && b.valor != null ? coma(b.valor) + ' · ' + b.etiqueta : 'Sin datos'}</span>
+    <span class="barra"><i style="width:${b && b.valor != null ? b.valor * 10 : 0}%"></i></span>${extra ? `<small>${extra}</small>` : ''}</div>`;
+  const fiab = (b) => (b ? `${b.fichas} ${b.fichas === 1 ? 'ficha' : 'fichas'} · fiabilidad ${b.fiabilidad.toLowerCase()} (β ${coma(b.beta, 2)})` : '');
+  $('r-bloques').innerHTML =
+    bloque('A1', 'Sitio', r.A1, `${r.A1.detalle.length} de ${listaA1.length - 1} datos públicos`) +
+    bloque('A2', 'Vivienda', r.A2, fiab(r.A2) + (r.A2 && r.A2.granjaAplicada ? ' · Granja −0,5' : '')) +
+    bloque('B', 'Experiencia', r.B, r.B ? fiab(r.B) + (r.B.ajuste === 'entorno' ? ` · acercada al entorno (${coma(r.B.entorno.mediaB)}); media de la vivienda: ${coma(r.B.mediaSinBeta)}` : r.B.ajuste === 'multiplica' ? ` · β aplicada, media sin β: ${coma(r.B.mediaSinBeta)}` : ' · β solo informa') : '');
+
+  const chips = [['colmena', 'Colmena'], ['granja', 'Granja'], ['pecera', 'Pecera']]
+    .map(([k, n]) => `<span class="chip ${r.sellos[k] ? 'activo' : ''}">${n}: ${r.sellos[k] ? 'sí' : 'no'}</span>`);
+  for (const p of r.penalizaciones) chips.push(`<span class="chip resta">${p.id} ${coma(p.puntos)}</span>`);
+  if (r.bajaConfianza) chips.push('<span class="chip resta">Baja confianza</span>');
+  $('r-chips').innerHTML = chips.join('');
+
+  const avisos = [...r.avisos, ...r.fichas.excluidas.map((x) => `${x.id} no cuenta. ${x.motivo}.`), ...r.alertas.map((a) => `${a.ficha}: ${a.texto}.`)];
+  $('r-avisos').innerHTML = avisos.map((a) => `<p>${a}</p>`).join('');
+
+  const filas = (b, letra) => (b && b.detalle ? b.detalle.map((d) =>
+    `<tr><td>${letra}</td><td>${d.id}</td><td>${criterio(d.id).pregunta}</td><td class="n">${coma(d.puntos)}</td><td class="n">${coma(d.pesoEfectivo * 100)} %</td><td class="n">${d.respuestas}</td></tr>`).join('') : '');
+  $('r-detalle').innerHTML = `<table><thead><tr><th>Nota</th><th>ID</th><th>Criterio</th><th class="n">Puntos</th><th class="n">Peso</th><th class="n">Resp.</th></tr></thead>
+    <tbody>${filas(r.A1, 'A1')}${filas(r.A2, 'A2')}${filas(r.B, 'B')}</tbody></table>`;
+}
+
+$('version').textContent = DATOS.version.replace('YINGO CRITERIA INDEX · ', 'YCI ');
+pintarFormulario();
+</script>
+</body>
+</html>

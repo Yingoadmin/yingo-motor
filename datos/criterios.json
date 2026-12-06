@@ -1,0 +1,1039 @@
+{
+ "version": "YINGO CRITERIA INDEX · v2.1 MVP",
+ "origen": "YCI_v2.1_MVP.xlsx",
+ "criterios": [
+  {
+   "id": "F01",
+   "bloque": "F",
+   "seccion": "Filtros",
+   "pregunta": "Tipo de alquiler: piso completo / habitación / unifamiliar",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Opción única",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Filtro",
+   "pesoBruto": 0,
+   "baremoTexto": "Determina el tipo de ficha"
+  },
+  {
+   "id": "F02",
+   "bloque": "F",
+   "seccion": "Filtros",
+   "pregunta": "¿El propietario vive en la vivienda (o en la misma parcela, si es unifamiliar)?",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Sí / No",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Filtro",
+   "pesoBruto": 0,
+   "baremoTexto": "Sí → NO se publica ficha; respuestas solo en agregados anónimos de zona. No → flujo normal"
+  },
+  {
+   "id": "F03",
+   "bloque": "F",
+   "seccion": "Filtros",
+   "pregunta": "Fechas de entrada y salida (mes/año)",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Fecha",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Dato",
+   "pesoBruto": 0,
+   "baremoTexto": "Antigüedad de la opinión: caducidad y peso en β"
+  },
+  {
+   "id": "F04",
+   "bloque": "F",
+   "seccion": "Filtros",
+   "pregunta": "Tipo de propietario: particular / empresa o agencia / fondo o SOCIMI / no lo sé",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Opción única",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Dato",
+   "pesoBruto": 0,
+   "baremoTexto": "Contexto; nunca se publica junto a un nombre"
+  },
+  {
+   "id": "F05",
+   "bloque": "F",
+   "seccion": "Filtros",
+   "pregunta": "Dirección y planta (validada contra Catastro)",
+   "fuente": "Calculado",
+   "fuenteConcreta": "Catastro · consulta libre (INSPIRE / OVC)",
+   "tipoRespuesta": "Dirección",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Dato",
+   "pesoBruto": 0,
+   "baremoTexto": "Ancla de la ficha. Se publica siempre con piso y puerta (decisión 9 nov 2026)"
+  },
+  {
+   "id": "F06",
+   "bloque": "F",
+   "seccion": "Filtros",
+   "pregunta": "Rol del participante: inquilino actual / antiguo inquilino / antiguo propietario",
+   "fuente": "Participante",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Opción única",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Filtro",
+   "pesoBruto": 0,
+   "baremoTexto": "Antiguo propietario → solo responde el bloque A2 (no el B). Fecha de la relación con la vivienda obligatoria"
+  },
+  {
+   "id": "Z01",
+   "bloque": "A1",
+   "seccion": "Zona (API)",
+   "pregunta": "Distancia a la estación de Metro o Cercanías más cercana",
+   "fuente": "API",
+   "fuenteConcreta": "CRTM · datos abiertos GTFS",
+   "tipoRespuesta": "Metros",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Positivo",
+   "pesoBruto": 3,
+   "baremoTexto": "≤300 m → 10 · ≤600 → 7 · ≤1.000 → 4 · >1.000 → 1"
+  },
+  {
+   "id": "Z02",
+   "bloque": "A1",
+   "seccion": "Zona (API)",
+   "pregunta": "Paradas de autobús (EMT/interurbano) a menos de 300 m",
+   "fuente": "API",
+   "fuenteConcreta": "CRTM / EMT · GTFS",
+   "tipoRespuesta": "Nº paradas",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "≥3 → 10 · 2 → 7 · 1 → 5 · 0 → 1"
+  },
+  {
+   "id": "Z03",
+   "bloque": "A1",
+   "seccion": "Zona (API)",
+   "pregunta": "Ruido ambiental en fachada (Lden)",
+   "fuente": "API",
+   "fuenteConcreta": "Ayto. Madrid · Mapa Estratégico de Ruido (datos abiertos)",
+   "tipoRespuesta": "dB(A)",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Negativo",
+   "pesoBruto": 3,
+   "baremoTexto": "<55 → 10 · 55–60 → 7 · 60–65 → 4 · 65–70 → 2 · >70 → 0"
+  },
+  {
+   "id": "Z04",
+   "bloque": "A1",
+   "seccion": "Zona (API)",
+   "pregunta": "Calidad del aire: NO₂ media anual (estación más cercana)",
+   "fuente": "API",
+   "fuenteConcreta": "Ayto. Madrid · red de calidad del aire (datos abiertos)",
+   "tipoRespuesta": "µg/m³",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Negativo",
+   "pesoBruto": 2,
+   "baremoTexto": "≤20 → 10 · ≤30 → 7 · ≤40 → 4 · >40 → 1"
+  },
+  {
+   "id": "Z05",
+   "bloque": "A1",
+   "seccion": "Zona (API)",
+   "pregunta": "Zona verde > 1 ha cercana",
+   "fuente": "API",
+   "fuenteConcreta": "Ayto. Madrid datos abiertos / OpenStreetMap",
+   "tipoRespuesta": "Metros",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "≤300 m → 10 · ≤600 → 6 · >600 → 2"
+  },
+  {
+   "id": "Z06",
+   "bloque": "A1",
+   "seccion": "Zona (API)",
+   "pregunta": "Centro de salud más cercano",
+   "fuente": "API",
+   "fuenteConcreta": "Comunidad de Madrid datos abiertos / OSM",
+   "tipoRespuesta": "Metros",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Positivo",
+   "pesoBruto": 3,
+   "baremoTexto": "≤500 m → 10 · ≤1.000 → 7 · ≤1.500 → 4 · >1.500 → 1"
+  },
+  {
+   "id": "Z07",
+   "bloque": "A1",
+   "seccion": "Zona (API)",
+   "pregunta": "Colegios públicos a menos de 500 m",
+   "fuente": "API",
+   "fuenteConcreta": "Comunidad de Madrid · centros educativos (datos abiertos)",
+   "tipoRespuesta": "Nº centros",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "≥2 → 10 · 1 → 7 · 0 (alguno < 1 km) → 4 · ninguno < 1 km → 1"
+  },
+  {
+   "id": "Z08",
+   "bloque": "A1",
+   "seccion": "Zona (API)",
+   "pregunta": "Supermercado y farmacia a menos de 300 m",
+   "fuente": "API",
+   "fuenteConcreta": "OpenStreetMap",
+   "tipoRespuesta": "Presencia",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "Ambos → 10 · uno → 6 · ninguno → 2"
+  },
+  {
+   "id": "Z09",
+   "bloque": "A1",
+   "seccion": "Zona (API)",
+   "pregunta": "Densidad de pisos turísticos (por 100 viviendas, sección censal)",
+   "fuente": "API",
+   "fuenteConcreta": "Inside Airbnb Madrid + Ayto. Madrid VUT con licencia",
+   "tipoRespuesta": "Ratio",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Negativo",
+   "pesoBruto": 3,
+   "baremoTexto": "<1 → 10 · 1–3 → 7 · 3–6 → 4 · 6–10 → 2 · >10 → 0"
+  },
+  {
+   "id": "Z10",
+   "bloque": "A1",
+   "seccion": "Zona (API)",
+   "pregunta": "Renta media por persona (sección censal)",
+   "fuente": "API",
+   "fuenteConcreta": "INE · Atlas de Distribución de Renta de los Hogares",
+   "tipoRespuesta": "€/año",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Dato",
+   "pesoBruto": 0,
+   "baremoTexto": "Contexto del mapa y del esfuerzo; no puntúa"
+  },
+  {
+   "id": "Z11",
+   "bloque": "A1",
+   "seccion": "Zona (API)",
+   "pregunta": "Rango del índice de referencia del alquiler",
+   "fuente": "API",
+   "fuenteConcreta": "MIVAU · Sistema Estatal de Índices (por sección censal) / SERPAVI",
+   "tipoRespuesta": "€/mes",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Dato",
+   "pesoBruto": 0,
+   "baremoTexto": "Se compara con E01 para el veredicto de precio; no puntúa"
+  },
+  {
+   "id": "Z12",
+   "bloque": "A1",
+   "seccion": "Edificio (API)",
+   "pregunta": "Año de construcción",
+   "fuente": "API",
+   "fuenteConcreta": "Catastro · consulta libre (INSPIRE)",
+   "tipoRespuesta": "Año",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "≥2007 (CTE) → 10 · 1980–2006 → 7 · <1980 → 4"
+  },
+  {
+   "id": "Z13",
+   "bloque": "A1",
+   "seccion": "Edificio (API)",
+   "pregunta": "Superficie construida",
+   "fuente": "API",
+   "fuenteConcreta": "Catastro · consulta libre (INSPIRE)",
+   "tipoRespuesta": "m²",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Dato",
+   "pesoBruto": 0,
+   "baremoTexto": "Denominador de €/m² y de energía/m²; no puntúa"
+  },
+  {
+   "id": "Z14",
+   "bloque": "A1",
+   "seccion": "Edificio (API)",
+   "pregunta": "Calificación energética (letra)",
+   "fuente": "API",
+   "fuenteConcreta": "Comunidad de Madrid · Registro de certificados de eficiencia energética (CSV mensual)",
+   "tipoRespuesta": "A–G",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "A 10 · B 9 · C 7,5 · D 6 · E 4 · F 2 · G 0 · sin dato → no puntúa"
+  },
+  {
+   "id": "Z15",
+   "bloque": "A1",
+   "seccion": "Edificio (API)",
+   "pregunta": "Uso catastral del inmueble",
+   "fuente": "API",
+   "fuenteConcreta": "Catastro · consulta libre",
+   "tipoRespuesta": "Uso",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Dato",
+   "pesoBruto": 0,
+   "baremoTexto": "No residencial → penalización P01"
+  },
+  {
+   "id": "V01",
+   "bloque": "A2",
+   "seccion": "Vivienda (inquilino o antiguo propietario)",
+   "pregunta": "Luz natural en la vivienda (0–10)",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Escala 0–10",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "Escala directa"
+  },
+  {
+   "id": "V02",
+   "bloque": "A2",
+   "seccion": "Vivienda (inquilino o antiguo propietario)",
+   "pregunta": "¿Todas las habitaciones tienen ventana al exterior?",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Sí / No",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Bajo",
+   "signo": "Positivo",
+   "pesoBruto": 1,
+   "baremoTexto": "Sí → 10 · No → 3"
+  },
+  {
+   "id": "V03",
+   "bloque": "A2",
+   "seccion": "Vivienda (inquilino o antiguo propietario)",
+   "pregunta": "Sistema de calefacción",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Opción única",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Dato",
+   "pesoBruto": 0,
+   "baremoTexto": "Contexto para confort y energía; no puntúa"
+  },
+  {
+   "id": "V04",
+   "bloque": "A2",
+   "seccion": "Vivienda (inquilino o antiguo propietario)",
+   "pregunta": "Agua caliente y presión suficientes",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Ambas / una / ninguna",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Bajo",
+   "signo": "Positivo",
+   "pesoBruto": 1,
+   "baremoTexto": "Ambas → 10 · una → 5 · ninguna → 0"
+  },
+  {
+   "id": "V05",
+   "bloque": "A2",
+   "seccion": "Vivienda (inquilino o antiguo propietario)",
+   "pregunta": "Estado general y calidades (0–10)",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Escala 0–10",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "Escala directa"
+  },
+  {
+   "id": "V06",
+   "bloque": "A2",
+   "seccion": "Vivienda (inquilino o antiguo propietario)",
+   "pregunta": "Humedades o moho",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "No / leves / graves",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Negativo",
+   "pesoBruto": 3,
+   "baremoTexto": "No → 10 · leves → 5 · graves → 0"
+  },
+  {
+   "id": "V07",
+   "bloque": "A2",
+   "seccion": "Vivienda (inquilino o antiguo propietario)",
+   "pregunta": "¿Amueblada? (completa / parcial / no)",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Opción única",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Dato",
+   "pesoBruto": 0,
+   "baremoTexto": "Contexto del precio; no puntúa"
+  },
+  {
+   "id": "V08",
+   "bloque": "A2",
+   "seccion": "Vivienda (inquilino o antiguo propietario)",
+   "pregunta": "Ascensor (cruzado con la planta)",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario + planta de F05",
+   "tipoRespuesta": "Sí / No",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": false
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "Sí → 10 · No y planta ≤1 → 8 · No y 2–3 → 4 · No y ≥4 → 1"
+  },
+  {
+   "id": "V09",
+   "bloque": "A2",
+   "seccion": "Vivienda (inquilino o antiguo propietario)",
+   "pregunta": "Seguridad percibida en la calle de día (0–10)",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Escala 0–10",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Positivo",
+   "pesoBruto": 3,
+   "baremoTexto": "Escala directa"
+  },
+  {
+   "id": "V10",
+   "bloque": "A2",
+   "seccion": "Vivienda (inquilino o antiguo propietario)",
+   "pregunta": "Seguridad percibida en la calle de noche (0–10)",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Escala 0–10",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Positivo",
+   "pesoBruto": 3,
+   "baremoTexto": "Escala directa"
+  },
+  {
+   "id": "V11",
+   "bloque": "A2",
+   "seccion": "Edificio (aportaciones)",
+   "pregunta": "Derramas en los últimos 5 años o aprobadas",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Ninguna / pequeña / grande / no sé",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Negativo",
+   "pesoBruto": 3,
+   "baremoTexto": "Ninguna → 10 · pequeña (<1.000 €) → 6 · grande → 2 · no sé → no puntúa"
+  },
+  {
+   "id": "V12",
+   "bloque": "A2",
+   "seccion": "Edificio (aportaciones)",
+   "pregunta": "Resultado de la última inspección técnica del edificio (IEE/ITE)",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario (fuente pública por confirmar)",
+   "tipoRespuesta": "Favorable / desfavorable con obras hechas / desfavorable pendiente / no sé",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": false
+   },
+   "impacto": "Alto",
+   "signo": "Positivo",
+   "pesoBruto": 3,
+   "baremoTexto": "Favorable → 10 · desfavorable con obras hechas → 6 · desfavorable pendiente → 1 · no sé → no puntúa"
+  },
+  {
+   "id": "V13",
+   "bloque": "A2",
+   "seccion": "Edificio (aportaciones)",
+   "pregunta": "Estado de cubierta, fachada y bajantes (0–10)",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Escala 0–10",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "Escala directa"
+  },
+  {
+   "id": "V14",
+   "bloque": "A2",
+   "seccion": "Vivienda (inquilino o antiguo propietario)",
+   "pregunta": "Aislamiento térmico y acústico de la vivienda (0–10)",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Escala 0–10",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "Escala directa"
+  },
+  {
+   "id": "V15",
+   "bloque": "A2",
+   "seccion": "Edificio (aportaciones)",
+   "pregunta": "Plagas en el edificio (cucarachas, chinches, roedores)",
+   "fuente": "Inquilino / antiguo propietario",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "No / puntuales / recurrentes",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Negativo",
+   "pesoBruto": 2,
+   "baremoTexto": "No → 10 · puntuales → 5 · recurrentes → 0"
+  },
+  {
+   "id": "E01",
+   "bloque": "B",
+   "seccion": "Precio y condiciones",
+   "pregunta": "Renta mensual (€) y gastos incluidos",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "€/mes",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Dato",
+   "pesoBruto": 0,
+   "baremoTexto": "Se publica en rangos; alimenta el veredicto vs Z11"
+  },
+  {
+   "id": "E02",
+   "bloque": "B",
+   "seccion": "Precio y condiciones",
+   "pregunta": "Subida en la última renovación vs índice INE de actualización",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario (renta anterior y actual)",
+   "tipoRespuesta": "€ / %",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Negativo",
+   "pesoBruto": 3,
+   "baremoTexto": "≤ índice → 10 · hasta +3 pp → 5 · > +3 pp → 0 · sin renovación → no puntúa"
+  },
+  {
+   "id": "E03",
+   "bloque": "B",
+   "seccion": "Precio y condiciones",
+   "pregunta": "Fianza + garantías adicionales que el inquilino declara haber pagado (meses en total)",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Nº meses",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Negativo",
+   "pesoBruto": 3,
+   "baremoTexto": "≤1 → 10 · 2 → 7 · 3 → 4 · >3 → 0"
+  },
+  {
+   "id": "E04",
+   "bloque": "B",
+   "seccion": "Precio y condiciones",
+   "pregunta": "¿Declaras haber pagado honorarios de agencia?",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Sí / No",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Negativo",
+   "pesoBruto": 3,
+   "baremoTexto": "No → 10 · Sí → 0"
+  },
+  {
+   "id": "E05",
+   "bloque": "B",
+   "seccion": "Costes",
+   "pregunta": "Factura de energía en invierno (€/mes)",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "€/mes",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": false,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Negativo",
+   "pesoBruto": 2,
+   "baremoTexto": "Por m² (Z13): ≤1 → 10 · ≤1,5 → 7 · ≤2,5 → 4 · >2,5 → 1 (a calibrar)"
+  },
+  {
+   "id": "E06",
+   "bloque": "B",
+   "seccion": "Costes",
+   "pregunta": "Factura de energía en verano (€/mes)",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "€/mes",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": false,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Negativo",
+   "pesoBruto": 2,
+   "baremoTexto": "Mismos tramos que E05 (a calibrar)"
+  },
+  {
+   "id": "E07",
+   "bloque": "B",
+   "seccion": "Gestión",
+   "pregunta": "Tiempo de respuesta a averías",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Opción única",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Positivo",
+   "pesoBruto": 3,
+   "baremoTexto": "<1 semana → 10 · 1–4 semanas → 6 · >1 mes → 2 · nunca → 0 · no hubo → no puntúa"
+  },
+  {
+   "id": "E08",
+   "bloque": "B",
+   "seccion": "Gestión",
+   "pregunta": "Transparencia del contrato (0–10)",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Escala 0–10",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "Escala directa"
+  },
+  {
+   "id": "E09",
+   "bloque": "B",
+   "seccion": "Gestión",
+   "pregunta": "Devolución de la fianza",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Opción única",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Positivo",
+   "pesoBruto": 3,
+   "baremoTexto": "Completa → 10 · parcial justificada → 7 · parcial sin justificar → 2 · no → 0 · en curso → no puntúa"
+  },
+  {
+   "id": "E10",
+   "bloque": "B",
+   "seccion": "Convivencia y confort",
+   "pregunta": "Ruido de vecinos y del edificio (0–10, 10 = sin ruido)",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Escala 0–10",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": false
+   },
+   "impacto": "Alto",
+   "signo": "Positivo",
+   "pesoBruto": 3,
+   "baremoTexto": "Escala directa"
+  },
+  {
+   "id": "E11",
+   "bloque": "B",
+   "seccion": "Convivencia y confort",
+   "pregunta": "Confort térmico en invierno (0–10)",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Escala 0–10",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "Escala directa"
+  },
+  {
+   "id": "E12",
+   "bloque": "B",
+   "seccion": "Convivencia y confort",
+   "pregunta": "Confort térmico en verano (0–10)",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Escala 0–10",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "Escala directa"
+  },
+  {
+   "id": "E13",
+   "bloque": "B",
+   "seccion": "Global",
+   "pregunta": "Valoración global de la experiencia (0–10)",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Escala 0–10",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Alto",
+   "signo": "Positivo",
+   "pesoBruto": 3,
+   "baremoTexto": "Escala directa"
+  },
+  {
+   "id": "E14",
+   "bloque": "B",
+   "seccion": "Global",
+   "pregunta": "¿Recomendarías esta vivienda?",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Sí / no sé / no",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "Sí → 10 · no sé → 5 · no → 0"
+  },
+  {
+   "id": "E15",
+   "bloque": "B",
+   "seccion": "Global",
+   "pregunta": "Comentario libre (máx. 500 caracteres)",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Texto",
+   "obligatoria": false,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Dato",
+   "pesoBruto": 0,
+   "baremoTexto": "No puntúa; resumen en la ficha"
+  }
+ ],
+ "penalizaciones": [
+  {
+   "id": "P01",
+   "condicion": "Uso catastral no residencial",
+   "tipo": "Binario",
+   "puntos": -2.5
+  },
+  {
+   "id": "P02",
+   "condicion": "EDAR o vertedero a menos de 500 m",
+   "tipo": "Binario",
+   "puntos": -2.0
+  },
+  {
+   "id": "P03",
+   "condicion": "Sello Pecera activo: ≥20% de las unidades del edificio en plataformas de alquiler turístico",
+   "tipo": "Edificio",
+   "puntos": -0.5
+  },
+  {
+   "id": "P04",
+   "condicion": "Fiabilidad baja generalizada (β medio < 0,5)",
+   "tipo": "Calidad",
+   "puntos": -0.3
+  },
+  {
+   "id": "P05",
+   "condicion": "Sello Granja activo (se aplica sobre la nota A2, no sobre el final)",
+   "tipo": "Score A2",
+   "puntos": -0.5
+  }
+ ],
+ "sellos": [
+  {
+   "nombre": "Colmena",
+   "umbral": "≥20% de las unidades del edificio con historial de alquiler convencional",
+   "efecto": "Informativo, sin penalización",
+   "descripcion": "Edificio con muchas viviendas en alquiler convencional. Es solo informativo."
+  },
+  {
+   "nombre": "Granja",
+   "umbral": "≥20% de las unidades del edificio con historial de alquiler por habitaciones",
+   "efecto": "−0,5 pts sobre la nota A2 por impacto en la convivencia",
+   "descripcion": "Edificio con muchas viviendas alquiladas por habitaciones."
+  },
+  {
+   "nombre": "Pecera",
+   "umbral": "≥20% de las unidades del edificio en plataformas de alquiler turístico",
+   "efecto": "−0,5 pts sobre el Yingo final (penalización binaria P03)",
+   "descripcion": "Edificio con muchas viviendas anunciadas en plataformas de alquiler turístico. No indica si tienen licencia: consulta el registro VIVITUR."
+  },
+  {
+   "nombre": "Verificado",
+   "umbral": "Ficha con contrato validado por moderación (contrato borrado tras validar)",
+   "efecto": "Peso ×2 de esa ficha en el Score B del edificio",
+   "descripcion": "Al menos una ficha con contrato comprobado por Yingo."
+  },
+  {
+   "nombre": "Los tres sellos de edificio se muestran en la ficha y en el pin del mapa, con un mínimo de 3 fichas o reportes en el edificio para activarse.",
+   "umbral": null,
+   "efecto": null,
+   "descripcion": null
+  }
+ ]
+}

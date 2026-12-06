@@ -1,0 +1,11 @@
+{
+  "name": "yingo",
+  "version": "0.1.0",
+  "description": "Motor de cálculo de la nota Yingo (YCI v2.1)",
+  "type": "module",
+  "scripts": {
+    "datos": "python3 herramientas/excel_a_json.py fuentes/YCI_v2.1_MVP.xlsx datos/criterios.json",
+    "test": "node --test",
+    "pagina": "node herramientas/montar_pagina.mjs"
+  }
+}
