@@ -1,0 +1,66 @@
+# Yingo
+
+Yingo pone nota a las viviendas de Madrid para quien busca alquilar o comprar. La nota combina datos públicos del sitio con lo que cuentan las personas que han vivido allí, y explica siempre de dónde sale cada punto.
+
+Este repositorio es público para que cualquiera pueda comprobar cómo se calculan las notas.
+
+**Estado:** prueba en el distrito de Usera. Hay 5.887 edificios con su nota del sitio, calculada solo con datos públicos. Las fichas de inquilinos todavía no están abiertas.
+
+**Mapa de prueba:** https://yingoadmin.github.io/yingo/
+
+## Qué hay en cada carpeta
+
+| Carpeta | Qué contiene |
+|---|---|
+| `motor/` | El cálculo de las notas: `motor.js` (el cálculo), `baremos.js` (cómo puntúa cada respuesta) y `config.js` (parámetros) |
+| `fuentes/` | El Excel `YCI_v2.1_MVP.xlsx`, con los criterios, los pesos y los baremos. Es la fuente única de verdad |
+| `datos/` | `criterios.json`, generado desde el Excel. No se edita a mano |
+| `herramientas/` | `excel_a_json.py` convierte el Excel en datos. `montar_pagina.mjs` monta el banco de pruebas |
+| `tests/` | 17 comprobaciones automáticas del motor, con el resultado esperado calculado a mano |
+| `web/` | Banco de pruebas del motor: una página que funciona sola al abrirla |
+| `base_de_datos/` | Los scripts que crean la base de datos y los programas que cargan los datos públicos. Tiene su propia nota (`LEEME.md`) |
+| `docs/` | El mapa de prueba que se publica en la dirección de arriba |
+
+## Cómo se calcula (resumen)
+
+Hay tres notas:
+
+- **A1 · Sitio:** solo datos públicos: transporte, calidad del aire, zonas verdes, centros de salud, colegios, comercios, pisos turísticos y año de construcción. Es una media ponderada; los criterios sin dato no cuentan y su peso se reparte entre los demás.
+- **A2 · Vivienda:** lo que cuentan inquilinos y antiguos propietarios sobre la vivienda y el edificio.
+- **B · Experiencia:** lo que cuentan los inquilinos sobre el alquiler.
+
+En A2 y B, cada ficha pesa según su nivel de verificación. A partir de cuatro fichas, si no coinciden entre sí o están poco verificadas, la nota B se acerca a la de las viviendas de alrededor, para que una opinión discordante no decida la nota.
+
+- **Nota de alquiler:** A1 × 35 % + A2 × 25 % + B × 40 %, menos las penalizaciones (como mucho −4).
+- **Nota de compra:** A1 × 60 % + A2 × 40 %, menos las penalizaciones del edificio.
+
+**Lo que nunca cuenta en la nota:** lo que declare la propiedad (se muestra aparte), las opiniones de más de cinco años y las fichas de viviendas en las que vive el propietario. Yingo no publica nombres de personas y nunca cobra a propietarios ni a gestoras por nada que afecte a la nota.
+
+La nota es orientativa: no sustituye a una inspección técnica, una tasación ni asesoramiento legal.
+
+## Cuando cambie el Excel
+
+1. Guardar el Excel nuevo en `fuentes/`.
+2. `npm run datos` regenera `datos/criterios.json`.
+3. `npm test` comprueba el motor. Si un baremo ha cambiado de texto, un test falla y dice cuál hay que actualizar en `motor/baremos.js`. Los pesos se actualizan solos.
+4. `npm run pagina` regenera el banco de pruebas.
+
+## Datos y atribuciones
+
+La nota del sitio usa datos abiertos:
+
+- **Catastro**, Dirección General del Catastro (edificios y direcciones, INSPIRE).
+- **OpenStreetMap**, © colaboradores de OpenStreetMap, licencia ODbL (transporte, parques, centros de salud, colegios y comercios).
+- **Ayuntamiento de Madrid**, portal de datos abiertos (calidad del aire).
+- **INE** (secciones censales).
+- **Inside Airbnb**, licencia CC BY 4.0 (pisos turísticos). Solo se usan datos agregados por zona; nunca nombres de anfitriones.
+
+El fondo del mapa es de OpenFreeMap, con datos de OpenStreetMap. Los iconos son de Tabler Icons (licencia MIT, ver `docs/LICENCIA-iconos-tabler.txt`).
+
+## Licencia
+
+El código de Yingo se publica con la licencia **PolyForm Noncommercial 1.0.0** (texto completo en `LICENSE.md`).
+
+En pocas palabras: cualquiera puede leerlo, usarlo, modificarlo y compartirlo **sin fines comerciales**. Por ejemplo, para estudiar, investigar, en proyectos personales, en ONG, universidades o administraciones públicas. No se puede usar para hacer negocio. Este resumen no sustituye al texto de la licencia.
+
+Si quieres proponer cambios, abre una *issue*. Antes de aceptar código de otras personas se les pedirá que cedan los derechos de su aportación, para que el proyecto pueda seguir decidiendo sobre todo su código.
