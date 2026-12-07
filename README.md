@@ -6,7 +6,7 @@ Este repositorio es público para que cualquiera pueda comprobar cómo se calcul
 
 **Estado:** prueba en el distrito de Usera. Hay 5.887 edificios con su nota del sitio, calculada solo con datos públicos. Las fichas de inquilinos todavía no están abiertas.
 
-**Mapa de prueba:** https://yingoadmin.github.io/yingo/
+**Mapa de prueba:** https://yingoadmin.github.io/yingo-motor/
 
 ## Qué hay en cada carpeta
 
