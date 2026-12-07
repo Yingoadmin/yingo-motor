@@ -47,3 +47,18 @@ Sustituye a la prueba de Usera: vuelve a cargar Usera junto con Centro, Puente d
 | `c4_csv.py` | Los CSV para Supabase; `mapa_a1` va en dos partes de menos de 40 MB |
 
 Los CSV se importan en este orden: `1_secciones_censales.csv` → `2_edificios.csv` → `3_a1_datos.csv` → `4_mapa_a1_parte1.csv` y `4_mapa_a1_parte2.csv` (los dos en `mapa_a1`).
+
+## Índice Yingo y motor v0.2 (`carga_indice_yingo/`, 07/12/2026)
+
+Recalcula la nota A1 de los mismos 38.289 edificios con el índice Yingo (registro de decisiones, D29 a D31): cada criterio solo resta, las restas se multiplican, cada criterio puntúa con una curva continua y los datos que faltan se estiman con los vecinos más cercanos. Las curvas salen de la hoja «Índice Yingo» del Excel YCI v2.2.
+
+| Script o programa | Qué hace |
+|---|---|
+| `007_antes_indice_yingo.sql` | Vacía secciones, edificios, datos A1 y notas (el registro no se toca), añade a `a1_datos` las distancias nuevas (parada de autobús, colegio, supermercado, farmacia, depuradora o vertedero) y la columna `estimados`, y actualiza los 51 criterios al texto del Excel v2.2 |
+| `008_despues_indice_yingo.sql` | Lo mismo que el 006, repara también `estimados`, anota la carga en `registro_procesos` y termina con el resumen esperado: 756 · 38289 · 38289 · 38289 · 51 · 0 · 0 · 0 |
+| `i2_a1_datos.py`, `estimar.py` y `serpavi.py` | Los datos A1, ahora con la distancia a lo más cercano en vez de contar lo que hay a menos de X metros. `estimar.py` rellena los datos que faltan: para un edificio, la media de los 3 edificios más cercanos con dato a menos de 300 m, y si no, la del barrio, la del distrito o la de los 5 distritos; para una sección censal, la media de las 3 secciones más cercanas con dato a menos de 1 km, y si no, la del distrito. Cada estimación queda anotada en `estimados` |
+| `i3_motor.mjs` | Nota A1 con el motor v0.2 (`motor/motor.js`, función `indiceYingo`) |
+| `i4_csv.py` | Los CSV para Supabase; `mapa_a1` va en dos partes |
+
+Usa los edificios del `c1_catastro.py` de la carga de los 5 distritos. Los CSV se importan en el mismo orden que en esa carga.
+

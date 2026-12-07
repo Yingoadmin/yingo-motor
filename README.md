@@ -4,7 +4,7 @@ Yingo pone nota a las viviendas de Madrid para quien busca alquilar o comprar. L
 
 Este repositorio es público para que cualquiera pueda comprobar cómo se calculan las notas.
 
-**Estado:** prueba en los 5 distritos piloto (Centro, Usera, Puente de Vallecas, Latina y Carabanchel). Hay 38.289 edificios con su nota del sitio, calculada solo con datos públicos, y en cada ficha el alquiler habitual y la renta media de la zona como datos de contexto. Las fichas de inquilinos todavía no están abiertas.
+**Estado:** prueba en los 5 distritos piloto (Centro, Usera, Puente de Vallecas, Latina y Carabanchel). Hay 38.289 edificios con su nota del sitio, calculada solo con datos públicos con el índice Yingo (motor v0.2), y en cada ficha el alquiler habitual y la renta media de la zona como datos de contexto. Las fichas de inquilinos todavía no están abiertas.
 
 **Mapa de prueba:** https://yingoadmin.github.io/yingo-motor/
 
@@ -13,10 +13,10 @@ Este repositorio es público para que cualquiera pueda comprobar cómo se calcul
 | Carpeta | Qué contiene |
 |---|---|
 | `motor/` | El cálculo de las notas: `motor.js` (el cálculo), `baremos.js` (cómo puntúa cada respuesta) y `config.js` (parámetros) |
-| `fuentes/` | El Excel `YCI_v2.1_MVP.xlsx`, con los criterios, los pesos y los baremos. Es la fuente única de verdad |
+| `fuentes/` | El Excel `YCI_v2.2_MVP.xlsx`, con los criterios, los pesos, los baremos y las curvas del índice Yingo. Es la fuente única de verdad |
 | `datos/` | `criterios.json`, generado desde el Excel. No se edita a mano |
 | `herramientas/` | `excel_a_json.py` convierte el Excel en datos. `montar_pagina.mjs` monta el banco de pruebas |
-| `tests/` | 17 comprobaciones automáticas del motor, con el resultado esperado calculado a mano |
+| `tests/` | 22 comprobaciones automáticas del motor, con el resultado esperado calculado a mano |
 | `web/` | Banco de pruebas del motor: una página que funciona sola al abrirla |
 | `base_de_datos/` | Los scripts que crean la base de datos y los programas que cargan los datos públicos. Tiene su propia nota (`LEEME.md`) |
 | `docs/` | El mapa de prueba que se publica en la dirección de arriba |
@@ -25,9 +25,17 @@ Este repositorio es público para que cualquiera pueda comprobar cómo se calcul
 
 Hay tres notas:
 
-- **A1 · Sitio:** solo datos públicos: transporte, ruido del tráfico, calidad del aire, zonas verdes, centros de salud, colegios, comercios, pisos turísticos y año de construcción. Es una media ponderada; los criterios sin dato no cuentan y su peso se reparte entre los demás.
+- **A1 · Sitio:** solo datos públicos: transporte, ruido del tráfico, calidad del aire, zonas verdes, centros de salud, colegios, comercios, pisos turísticos, año de construcción y distancia a depuradoras o vertederos. Se calcula con el **índice Yingo** (ver abajo).
 - **A2 · Vivienda:** lo que cuentan inquilinos y antiguos propietarios sobre la vivienda y el edificio.
 - **B · Experiencia:** lo que cuentan los inquilinos sobre el alquiler.
+
+### El índice Yingo (nota A1)
+
+- Se parte de 10 y cada criterio **solo puede restar**, como mucho hasta su máximo: el metro y el ruido, hasta un 25 %; el año de construcción y las depuradoras o vertederos, hasta un 20 %; el aire, el centro de salud y los pisos turísticos, hasta un 15 %; el autobús, el parque, el colegio y los comercios, hasta un 10 %.
+- Las restas **se multiplican**: nota = 10 × (1 − resta del metro) × (1 − resta del ruido) × … Así, ir muy bien en una cosa no tapa ir mal en otra, y un criterio con un 10 no suma nada.
+- Cada criterio puntúa con una **curva continua**, sin saltos: por ejemplo, el metro a 200 m o menos da un 10, a 400 m un 8, a 800 m un 4 y a 1.600 m o más un 0, y entre medias se reparte en línea recta. Para el aire se usa la guía de la OMS (10 µg/m³ de NO₂ al año).
+- Si falta un dato, se usa la media de los 3 edificios (o zonas) más cercanos que sí lo tienen; si no los hay, la del barrio o la del distrito. La ficha indica qué datos son estimados.
+- Multiplicar factores bebe de la misma idea que la Q de Barton, el índice de calidad de la roca que se usa en ingeniería del terreno. El índice Yingo es propio: sus criterios, curvas y máximos están en la hoja «Índice Yingo» del Excel.
 
 En A2 y B, cada ficha pesa según su nivel de verificación. A partir de cuatro fichas, si no coinciden entre sí o están poco verificadas, la nota B se acerca a la de las viviendas de alrededor, para que una opinión discordante no decida la nota.
 
@@ -42,7 +50,7 @@ La nota es orientativa: no sustituye a una inspección técnica, una tasación n
 
 1. Guardar el Excel nuevo en `fuentes/`.
 2. `npm run datos` regenera `datos/criterios.json`.
-3. `npm test` comprueba el motor. Si un baremo ha cambiado de texto, un test falla y dice cuál hay que actualizar en `motor/baremos.js`. Los pesos se actualizan solos.
+3. `npm test` comprueba el motor. Si un baremo ha cambiado de texto, un test falla y dice cuál hay que actualizar en `motor/baremos.js`. Los pesos y las curvas del índice Yingo se actualizan solos.
 4. `npm run pagina` regenera el banco de pruebas.
 
 ## Datos y atribuciones
@@ -51,8 +59,9 @@ La nota del sitio usa datos abiertos:
 
 - **Catastro**, Dirección General del Catastro (edificios y direcciones, INSPIRE).
 - **OpenStreetMap**, © colaboradores de OpenStreetMap, licencia ODbL (transporte, parques, centros de salud, colegios y comercios).
-- **Ayuntamiento de Madrid**, portal de datos abiertos (calidad del aire).
-- **INE** (secciones censales).
+- **Ayuntamiento de Madrid**, portal de datos abiertos (calidad del aire, Mapa Estratégico de Ruido 2021 y callejero oficial).
+- **INE** (secciones censales y Atlas de Distribución de Renta de los Hogares).
+- **Ministerio de Vivienda y Agenda Urbana**, Sistema Estatal de Referencia del Precio del Alquiler de Vivienda (SERPAVI), como dato de contexto.
 - **Inside Airbnb**, licencia CC BY 4.0 (pisos turísticos). Solo se usan datos agregados por zona; nunca nombres de anfitriones.
 
 El fondo del mapa es de OpenFreeMap, con datos de OpenStreetMap. Los iconos son de Tabler Icons (licencia MIT, ver `docs/LICENCIA-iconos-tabler.txt`).

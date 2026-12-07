@@ -26,9 +26,52 @@ export function tramoRenta(euros) {
   return `${base}–${base + 100} €`;
 }
 
-function alfaDe(criterio, config) {
-  const regla = config.alfa.find(([patron]) => patron.test(criterio.fuenteConcreta || ''));
-  return regla ? regla[1] : 1;
+// ── Índice Yingo (D29, D30) ─────────────────────────────────────────────────
+// Curva continua: lista de puntos [valor, puntos] ordenados por valor. Entre dos puntos la nota
+// cambia en línea recta; por debajo del primero o por encima del último, se queda en el extremo.
+export function curva(puntos) {
+  return (x) => {
+    if (x <= puntos[0][0]) return puntos[0][1];
+    for (let i = 1; i < puntos.length; i++) {
+      const [x0, y0] = puntos[i - 1];
+      const [x1, y1] = puntos[i];
+      if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+    }
+    return puntos[puntos.length - 1][1];
+  };
+}
+
+// Nota del sitio con el índice Yingo: se parte de 10 y cada criterio multiplica la nota por
+//   factor = 1 − «puede restar hasta» × (1 − puntos / 10).
+// Con 10 puntos el factor es 1 (tener algo bien no suma); con 0 resta lo máximo. Así una carencia
+// grave no queda tapada por muchas cosas buenas. Bebe de la misma idea que la Q de Barton de la
+// geotecnia: factores que se multiplican en vez de sumarse.
+//
+// `valores`: { Z01: metros, Z02: metros, …, Z08: { supermercado: m, farmacia: m }, Z12: año, P02: m }.
+// Un criterio sin valor no resta (factor 1). La carga de datos estima antes los que faltan (D31),
+// así que esto solo es una red de seguridad, y se avisa.
+export function indiceYingo(valores, indice) {
+  let factor = 1;
+  const detalle = [];
+  const sinValor = [];
+  for (const c of indice.criterios) {
+    const v = valores[c.id];
+    const vacio = (x) => x === undefined || x === null || x === '' || Number.isNaN(x);
+    if (vacio(v)) { sinValor.push(c.id); continue; }
+    const puntuar = curva(c.curva);
+    let puntos;
+    if (typeof v === 'object') { // Z08: media de las dos distancias, cada una con la curva
+      const partes = [v.supermercado, v.farmacia].filter((x) => !vacio(x)).map(puntuar);
+      if (!partes.length) { sinValor.push(c.id); continue; }
+      puntos = media(partes);
+    } else {
+      puntos = puntuar(Number(v));
+    }
+    const f = 1 - c.restaHasta * (1 - puntos / 10);
+    factor *= f;
+    detalle.push({ id: c.id, pregunta: c.nombre, valor: v, puntos, restaHasta: c.restaHasta, factor: f, resta: 1 - f });
+  }
+  return { nota: detalle.length ? 10 * factor : null, detalle, sinValor };
 }
 
 // Media del entorno físico de una vivienda. `vecinas` es la lista de viviendas cercanas con nota B:
@@ -159,8 +202,10 @@ function calcularSellos(edificio, fichasParaSellos, config) {
  * Calcula todo para una vivienda.
  *
  * @param {object} entrada
- *   edificio: { unidades, datosPublicos: {Z01: 250, …}, usoNoResidencial, edarOVertederoCerca,
- *               unidadesTuristicas, reportesPecera }
+ *   edificio: { unidades, datosPublicos: {Z01: 250, …, Z08: {supermercado, farmacia}, P02: 3000},
+ *               usoNoResidencial, unidadesTuristicas, reportesPecera }
+ *             datosPublicos lleva los valores reales (metros, dB, µg/m³, año…); las curvas del
+ *             índice Yingo los convierten en puntos.
  *   unidad:   identificador de la vivienda dentro del edificio (p. ej. "3ºB")
  *   fichas:   todas las fichas del edificio. Cada una:
  *             { id, unidad, rol: 'inquilino' | 'antiguo_propietario' | 'propietario',
@@ -188,16 +233,12 @@ export function calcular(entrada, datos, config = CONFIG) {
   }
   const deLaUnidad = validas.filter((f) => f.ficha.unidad === unidad);
 
-  // ── A1 · Sitio ────────────────────────────────────────────────────────────
+  // ── A1 · Sitio: índice Yingo (D29) ────────────────────────────────────────
   const publicos = edificio.datosPublicos ?? {};
-  const puntuacionesA1 = {};
-  for (const c of porBloque('A1')) {
-    const v = publicos[c.id];
-    if (v === undefined || v === null || v === '') continue;
-    const puntos = BAREMOS[c.id].puntuar(v, {});
-    if (puntos !== null) puntuacionesA1[c.id] = { puntos };
+  const A1 = indiceYingo(publicos, datos.indiceYingo);
+  if (A1.sinValor.length && A1.nota !== null) {
+    avisos.push(`Sin valor en ${A1.sinValor.join(', ')}: no restan. Deberían haberse estimado al cargar los datos (D31).`);
   }
-  const A1 = notaBloque(porBloque('A1'), puntuacionesA1, (c) => c.pesoBruto * alfaDe(c, config));
 
   // ── Sellos del edificio ───────────────────────────────────────────────────
   // Cuentan como historial las fichas de inquilinos aunque hayan caducado; no las de F02.
@@ -237,7 +278,7 @@ export function calcular(entrada, datos, config = CONFIG) {
   const betasBloques = [A2.beta, B.beta].filter((b) => b !== null);
   const activas = [];
   if (edificio.usoNoResidencial) activas.push('P01');
-  if (edificio.edarOVertederoCerca) activas.push('P02');
+  // P02 ya no está aquí: la distancia a depuradoras o vertederos entra en el índice Yingo (D29).
   if (sellos.pecera) activas.push(config.sellos.penalizacionPecera);
   if (betasBloques.length && media(betasBloques) < 0.5) activas.push('P04');
   const totalPen = (ids) => Math.max(config.topePenalizaciones, ids.reduce((a, id) => a + puntosPenalizacion[id].puntos, 0));
@@ -288,7 +329,7 @@ export function calcular(entrada, datos, config = CONFIG) {
   const nota = (x) => (x === null ? null : { valor: redondear1(x), exacto: x, etiqueta: etiqueta(x, config) });
   return {
     version: datos.version,
-    A1: { ...nota(A1.nota), detalle: A1.detalle },
+    A1: A1.nota === null ? { valor: null, detalle: [] } : { ...nota(A1.nota), detalle: A1.detalle, sinValor: A1.sinValor },
     A2: A2.nota === null ? null : { ...nota(A2.nota), ...A2 },
     B: B.nota === null ? null : { ...nota(B.nota), ...B },
     alquiler: nota(alquiler),

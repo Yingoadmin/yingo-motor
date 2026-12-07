@@ -6,7 +6,8 @@
 // falla y avisa de que hay que actualizar esta regla.
 //
 // Cada baremo devuelve un número de 0 a 10, o `null` si esa respuesta no puntúa
-// (por ejemplo «no sé»). Un criterio sin puntuación se excluye y su peso se reparte entre los demás.
+// (por ejemplo «no sé»). En A2 y B, un criterio sin puntuación se excluye y su peso se reparte
+// entre los demás. La nota del sitio (A1) no usa estos baremos: usa las curvas del índice Yingo.
 //
 // Convención en los tramos que el Excel deja ambiguos («55–60 → 7 · 60–65 → 4»):
 // el valor frontera cae en el tramo peor (60 dB puntúa 4, no 7).
@@ -38,27 +39,9 @@ const energiaPorM2 = numero(
 
 export const BAREMOS = {
   // ── A1 · Sitio (datos públicos) ──────────────────────────────────────────────
-  Z01: { texto: '≤300 m → 10 · ≤600 → 7 · ≤1.000 → 4 · >1.000 → 1',
-    ...numero('m', (m) => (m <= 300 ? 10 : m <= 600 ? 7 : m <= 1000 ? 4 : 1)) },
-  Z02: { texto: '≥3 → 10 · 2 → 7 · 1 → 5 · 0 → 1',
-    ...numero('paradas', (n) => (n >= 3 ? 10 : n === 2 ? 7 : n === 1 ? 5 : 1)) },
-  Z03: { texto: '<55 → 10 · 55–60 → 7 · 60–65 → 4 · 65–70 → 2 · >70 → 0',
-    ...numero('dB(A)', (d) => (d < 55 ? 10 : d < 60 ? 7 : d < 65 ? 4 : d <= 70 ? 2 : 0)) },
-  Z04: { texto: '≤20 → 10 · ≤30 → 7 · ≤40 → 4 · >40 → 1',
-    ...numero('µg/m³', (v) => (v <= 20 ? 10 : v <= 30 ? 7 : v <= 40 ? 4 : 1)) },
-  Z05: { texto: '≤300 m → 10 · ≤600 → 6 · >600 → 2',
-    ...numero('m', (m) => (m <= 300 ? 10 : m <= 600 ? 6 : 2)) },
-  Z06: { texto: '≤500 m → 10 · ≤1.000 → 7 · ≤1.500 → 4 · >1.500 → 1',
-    ...numero('m', (m) => (m <= 500 ? 10 : m <= 1000 ? 7 : m <= 1500 ? 4 : 1)) },
-  Z07: { texto: '≥2 → 10 · 1 → 7 · 0 (alguno < 1 km) → 4 · ninguno < 1 km → 1',
-    ...opciones([['2 o más a menos de 500 m', 10], ['1 a menos de 500 m', 7],
-      ['Ninguno a 500 m, alguno a menos de 1 km', 4], ['Ninguno a menos de 1 km', 1]]) },
-  Z08: { texto: 'Ambos → 10 · uno → 6 · ninguno → 2',
-    ...opciones([['Ambos', 10], ['Uno', 6], ['Ninguno', 2]]) },
-  Z09: { texto: '<1 → 10 · 1–3 → 7 · 3–6 → 4 · 6–10 → 2 · >10 → 0',
-    ...numero('por 100 viviendas', (r) => (r < 1 ? 10 : r < 3 ? 7 : r < 6 ? 4 : r <= 10 ? 2 : 0)) },
-  Z12: { texto: '≥2007 (CTE) → 10 · 1980–2006 → 7 · <1980 → 4',
-    ...numero('año', (a) => (a >= 2007 ? 10 : a >= 1980 ? 7 : 4)) },
+  // Desde la v0.2 (decisiones D29 y D30) la nota del sitio se calcula con el índice Yingo y las
+  // curvas de la hoja «Índice Yingo» del Excel (motor.js, función indiceYingo). Aquí solo queda
+  // Z14, que aún no entra en el índice (pendiente P31).
   Z14: { texto: 'A 10 · B 9 · C 7,5 · D 6 · E 4 · F 2 · G 0 · sin dato → no puntúa',
     ...opciones([['A', 10], ['B', 9], ['C', 7.5], ['D', 6], ['E', 4], ['F', 2], ['G', 0]]) },
 

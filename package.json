@@ -1,12 +1,12 @@
 {
   "name": "yingo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Yingo: nota de las viviendas de Madrid con datos públicos y la experiencia de quienes viven en ellas",
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "scripts": {
-    "datos": "python3 herramientas/excel_a_json.py fuentes/YCI_v2.1_MVP.xlsx datos/criterios.json",
+    "datos": "python3 herramientas/excel_a_json.py fuentes/YCI_v2.2_MVP.xlsx datos/criterios.json",
     "test": "node --test",
     "pagina": "node herramientas/montar_pagina.mjs"
   }

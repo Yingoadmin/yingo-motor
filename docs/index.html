@@ -153,6 +153,10 @@ button{background:none;border:0;cursor:pointer}
 .minibar i{display:block;height:100%;border-radius:2px}
 .fuente{font-family:var(--mono);font-size:9.5px;padding:1px 6px;border-radius:5px;background:var(--verde-50);color:var(--verde-700);white-space:nowrap}
 .fuente.usr{background:var(--crema-100);color:var(--tinta-60)}
+.fuente.usr.resta{background:#fbe9e4;color:#9a3b25}
+.fila-est{display:flex;align-items:center;gap:4px;margin-top:3px;font-size:10.5px;color:var(--tinta-60);font-style:italic}
+.fila-est .ico{width:12px;height:12px;flex:none}
+.nota-pie b{font-weight:500;color:var(--tinta)}
 .fila.sin .ico,.fila.sin .fila-nom{color:var(--tinta-40)}
 .fuentes-lista{margin-top:10px;font-size:11px;color:var(--tinta-60);line-height:1.6}
 .fuentes-lista b{font-weight:500;color:var(--tinta)}
@@ -392,17 +396,20 @@ function irA(e) {
 const FUENTES_CORTAS = { osm: 'OSM · 12/2026', aire: 'Ayto. Madrid · 2025', catastro: 'Catastro · 08/2026', airbnb: 'Inside Airbnb · 09/2026', ruido: 'Mapa de ruido · 2021', ine: 'INE · 2024', serpavi: 'Ministerio de Vivienda' };
 const A1_INFO = {
   Z01: { nom: 'Metro o Cercanías', ico: 'train', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
-  Z02: { nom: 'Autobús', ico: 'bus', val: (c) => `${c.valor} ${c.valor === 1 ? 'parada' : 'paradas'} a menos de 300 m` },
+  Z02: { nom: 'Autobús', ico: 'bus', val: (c) => `${ent(c.valor)} m a la parada más cercana` },
   Z03: { nom: 'Ruido del tráfico', ico: 'volume', val: (c) => `${num(c.valor)} dB(A) de día, tarde y noche (Lden) · fachada más expuesta` },
   Z04: { nom: 'Calidad del aire', ico: 'wind', val: (c) => `${num(c.valor)} µg/m³ de NO₂ al año · ${c.detalle || ''}` },
   Z05: { nom: 'Parque de más de 1 ha', ico: 'trees', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
   Z06: { nom: 'Centro de salud', ico: 'stethoscope', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
-  Z07: { nom: 'Colegios públicos', ico: 'school', val: (c) => c.detalle ? c.detalle.replace(/^(\d+) a menos/, (m, n) => `${n} ${n === '1' ? 'colegio' : 'colegios'} a menos`) : `${c.valor}` },
-  Z08: { nom: 'Supermercado y farmacia', ico: 'shopping-cart', val: (c) => `${c.valor} a menos de 300 m · ${c.detalle || ''}` },
+  Z07: { nom: 'Colegio público', ico: 'school', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
+  Z08: { nom: 'Supermercado y farmacia', ico: 'shopping-cart', val: (c) => `súper a ${ent(c.valor.supermercado)} m · farmacia a ${ent(c.valor.farmacia)} m` },
   Z09: { nom: 'Pisos turísticos', ico: 'luggage', val: (c) => `${num(c.valor, 2)} por cada 100 viviendas de la zona` },
-  Z12: { nom: 'Año de construcción', ico: 'calendar', val: (c) => `${c.valor}` },
+  Z12: { nom: 'Año de construcción', ico: 'calendar', val: (c) => `${c.valor} · según Catastro (una reforma integral cuenta como obra nueva)` },
+  P02: { nom: 'Depuradora o vertedero', ico: 'alert-triangle', val: (c) => `${ent(c.valor)} m · ${(c.detalle || '').replace('Ressiduales', 'Residuales')}` },
   Z14: { nom: 'Certificado energético', ico: 'bolt' },
 };
+const FUENTE_DE = { Z01: 'osm', Z02: 'osm', Z03: 'ruido', Z04: 'aire', Z05: 'osm', Z06: 'osm', Z07: 'osm', Z08: 'osm', Z09: 'airbnb', Z12: 'catastro', P02: 'osm' };
+const pct = (x) => { const v = Math.round(x * 100); return v === 0 && x > 0 ? '<1' : String(v); };
 const SIN_DATO = { Z03: 'Sin dato en el mapa de ruido del Ayuntamiento', Z14: 'Va por vivienda: llegará con las fichas' };
 const panel = document.getElementById('panel');
 const panelScroll = document.getElementById('panel-scroll');
@@ -438,10 +445,12 @@ function filaA1(c) {
     return `<div class="fila sin">${ico(info.ico)}<div><div class="fila-nom">${info.nom}</div><div class="fila-val">${SIN_DATO[c.id] || esc(c.estado)}</div></div><div class="fila-pts">—</div></div>`;
   }
   return `<div class="fila">${ico(info.ico)}
-    <div><div class="fila-nom">${info.nom}</div><div class="fila-val">${esc(info.val ? info.val(c) : c.valor)}</div></div>
-    <div class="fila-pts">${num(c.puntos, 0)}<small>/10</small></div>
+    <div><div class="fila-nom">${info.nom}</div><div class="fila-val">${esc(info.val ? info.val(c) : c.valor)}</div>${c.estimado ? `<div class="fila-est">${ico('info-circle')}Dato estimado: ${esc(c.estimado)}</div>` : ''}</div>
+    <div class="fila-pts">${num(c.puntos, Math.abs(c.puntos - Math.round(c.puntos)) < 0.05 ? 0 : 1)}<small>/10</small></div>
     <div class="fila-pie"><div class="minibar"><i style="width:${c.puntos * 10}%;background:${colorNota(c.puntos)}"></i></div>
-      <span class="fuente">${FUENTES_CORTAS[c.fuente] || esc(c.fuente)}</span><span class="fuente usr">pesa ${Math.round(c.peso * 100)} %</span></div></div>`;
+      <span class="fuente">${FUENTES_CORTAS[c.fuente || FUENTE_DE[c.id]] || esc(c.fuente || '')}</span>${c.resta === undefined
+        ? `<span class="fuente usr">pesa ${Math.round(c.peso * 100)} %</span>`
+        : `<span class="fuente usr${c.resta >= 0.005 ? ' resta' : ''}">${c.resta >= 0.005 ? `resta ${pct(c.resta)} %` : 'no resta'} · máx. ${pct(c.max)} %</span>`}</div></div>`;
 }
 function plegable(clave, icono, titulo, subtitulo, derecha, cuerpo) {
   const ab = estado.plegados.has(clave);
@@ -478,9 +487,9 @@ function pintarFicha(id) {
     '<b>Inside Airbnb</b> · Madrid, 17/09/2026 (viviendas de la zona: Catastro)',
     '<b>INE</b> · Atlas de Distribución de Renta de los Hogares, 2024',
     `<b>Ministerio de Vivienda</b> · SERPAVI, alquileres declarados${alqRef && alqRef.anio ? ' en ' + alqRef.anio : ''}`].join('<br>');
-  const lineaRenta = renta ? `<div class="dato-zona">${ico('user')}<span>Renta media por persona en la zona: <b>${ent(renta.valor)} €</b> al año (INE, ${renta.anio}). Es un dato de contexto: no puntúa.</span></div>` : '';
+  const lineaRenta = renta ? `<div class="dato-zona">${ico('user')}<span>Renta media por persona en la zona: <b>${ent(renta.valor)} €</b> al año (INE, ${renta.anio}).${renta.estimado ? ` Estimada: ${esc(renta.estimado)}.` : ''} Es un dato de contexto: no puntúa.</span></div>` : '';
   const lineaAlq = alqRef
-    ? `<div class="dato-zona">${ico('map-pin')}<span>Alquiler habitual en la zona: <b>entre ${ent(alqRef.min)} y ${ent(alqRef.max)} €/mes</b>${alqRef.m2_mediana ? ` · mediana ${num(alqRef.m2_mediana, 2)} €/m²` : ''} (Ministerio de Vivienda, alquileres declarados en ${alqRef.anio}). Cuando haya fichas, compararemos con lo que se paga aquí.</span></div>`
+    ? `<div class="dato-zona">${ico('map-pin')}<span>Alquiler habitual en la zona: <b>entre ${ent(alqRef.min)} y ${ent(alqRef.max)} €/mes</b>${alqRef.m2_mediana ? ` · mediana ${num(alqRef.m2_mediana, 2)} €/m²` : ''} (Ministerio de Vivienda, alquileres declarados en ${alqRef.anio}).${alqRef.estimado ? ` Esta zona no tiene dato propio: es la ${esc(alqRef.estimado)}.` : ''} Cuando haya fichas, compararemos con lo que se paga aquí.</span></div>`
     : `<div class="vacio">${ico('map-pin')}<span>El Ministerio de Vivienda no publica alquileres de referencia para esta zona.</span></div>`;
   const fecha = f.calculado ? new Date(f.calculado).toLocaleDateString('es-ES') : '';
 
@@ -500,7 +509,7 @@ function pintarFicha(id) {
     <div class="subnotas">${sub('A1 · Sitio', A1, 'Datos públicos')}${sub('A2 · Vivienda', null, 'Sin fichas aún')}${alq ? sub('B · Experiencia', null, 'Sin fichas aún') : sub('B · Experiencia', null, 'Solo cuenta al alquilar', true)}</div>
     <div class="formula">${alq ? 'Alquiler = 35 % sitio + 25 % vivienda + 40 % experiencia' : 'Compra = 60 % sitio + 40 % vivienda'}${pens.length ? ' − penalizaciones' : ''}</div>
   </header>
-  ${pens.map((p) => `<div class="pen">${ico('alert-triangle')}<div><b>Depuradora o vertedero a menos de 500 m · ${num(p.puntos)} en la nota final</b><small>${esc(p.detalle || p.condicion)}</small></div></div>`).join('')}
+  ${pens.map((p) => `<div class="pen">${ico('alert-triangle')}<div><b>${esc(p.nombre || p.condicion || p.id)} · ${num(p.puntos)} en la nota final</b>${p.detalle ? `<small>${esc(p.detalle)}</small>` : ''}</div></div>`).join('')}
   <div class="bloque crema">${alq
     ? `<div class="micro">Precio del alquiler</div><div class="vacio">${ico('message-circle')}<span>Todavía nadie ha declarado lo que paga en ${unif ? 'esta casa' : 'este edificio'}. Cuando haya fichas, verás el tramo de renta (de 100 en 100 €).</span></div>${lineaAlq}${lineaRenta}`
     : `<div class="micro">Precio de compra</div><div class="vacio">${ico('search')}<span>Estamos buscando una fuente pública de precios de venta por zona. Yingo no copia datos de portales inmobiliarios.</span></div>${lineaRenta}`}</div>
@@ -509,8 +518,10 @@ function pintarFicha(id) {
     <div class="sello"><div class="sello-emo">🐓</div><div class="sello-nom">Granja</div><div class="sello-est">Con 3 fichas o más</div></div>
     <div class="sello"><div class="sello-emo">🐟</div><div class="sello-nom">Pecera</div><div class="sello-est">Con 3 fichas o más</div></div></div>
     ${z09 ? `<div class="dato-zona">${ico('luggage')}<span>Pisos turísticos en la zona: <b>${num(z09.valor, 2)}</b> por cada 100 viviendas</span></div>` : ''}</div>`}
-  ${plegable('a1', 'map-pin', 'Nota del sitio · datos públicos', `${conDato} criterios con dato · de dónde sale cada punto`, num(A1),
-    (d.criterios || []).map(filaA1).join('') + `<div class="fuentes-lista">${fuentesTxt}</div><div class="nota-pie">Los criterios sin dato no cuentan: su peso se reparte entre los demás.</div>`)}
+  ${plegable('a1', 'map-pin', 'Nota del sitio · datos públicos', d.indice === 'yingo' ? `Índice Yingo · ${conDato} criterios · qué resta y cuánto` : `${conDato} criterios con dato · de dónde sale cada punto`, num(A1),
+    (d.criterios || []).map(filaA1).join('') + `<div class="fuentes-lista">${fuentesTxt}</div>` + (d.indice === 'yingo'
+      ? `<div class="nota-pie"><b>Cómo funciona el índice Yingo.</b> Se parte de 10 y cada criterio solo puede restar: un criterio con un 10 no suma nada y uno flojo resta, como mucho, su máximo. Las restas se multiplican, así que ir muy bien en una cosa no tapa ir mal en otra. Si falta un dato, se usa la media de los vecinos más cercanos y se indica en la fila.</div>`
+      : `<div class="nota-pie">Los criterios sin dato no cuentan: su peso se reparte entre los demás.</div>`))}
   ${plegable('a2', 'home', 'Cómo es la vivienda', 'Lo cuentan quienes viven o vivieron aquí', '—',
     `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Luz, humedades, estado, ascensor, seguridad de la calle, derramas o la inspección técnica del edificio: todo eso lo aportan inquilinos y antiguos propietarios.</span></div>`)}
   ${alq ? plegable('b', 'key', 'Cómo es vivir de alquiler aquí', 'Solo lo cuentan los inquilinos', '—',

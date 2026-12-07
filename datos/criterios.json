@@ -1,6 +1,6 @@
 {
- "version": "YINGO CRITERIA INDEX · v2.1 MVP",
- "origen": "YCI_v2.1_MVP.xlsx",
+ "version": "YINGO CRITERIA INDEX · v2.2 MVP",
+ "origen": "YCI_v2.2_MVP.xlsx",
  "criterios": [
   {
    "id": "F01",
@@ -133,16 +133,16 @@
    "impacto": "Alto",
    "signo": "Positivo",
    "pesoBruto": 3,
-   "baremoTexto": "≤300 m → 10 · ≤600 → 7 · ≤1.000 → 4 · >1.000 → 1"
+   "baremoTexto": "Curva continua: ≤200 m → 10 · 400 → 8 · 800 → 4 · 1.200 → 1 · ≥1.600 → 0. En el índice resta hasta un 25 %"
   },
   {
    "id": "Z02",
    "bloque": "A1",
    "seccion": "Zona (API)",
-   "pregunta": "Paradas de autobús (EMT/interurbano) a menos de 300 m",
+   "pregunta": "Distancia a la parada de autobús (EMT o interurbano) más cercana",
    "fuente": "API",
    "fuenteConcreta": "CRTM / EMT · GTFS",
-   "tipoRespuesta": "Nº paradas",
+   "tipoRespuesta": "Metros",
    "obligatoria": false,
    "aplica": {
     "piso": true,
@@ -152,7 +152,7 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "≥3 → 10 · 2 → 7 · 1 → 5 · 0 → 1"
+   "baremoTexto": "Curva continua: ≤150 m → 10 · 300 → 7 · 500 → 3 · ≥800 → 0. En el índice resta hasta un 10 %"
   },
   {
    "id": "Z03",
@@ -171,7 +171,7 @@
    "impacto": "Alto",
    "signo": "Negativo",
    "pesoBruto": 3,
-   "baremoTexto": "<55 → 10 · 55–60 → 7 · 60–65 → 4 · 65–70 → 2 · >70 → 0"
+   "baremoTexto": "Curva continua: ≤50 dB → 10 · 55 → 8 · 60 → 5,5 · 65 → 3 · 70 → 1 · ≥75 → 0. En el índice resta hasta un 25 %"
   },
   {
    "id": "Z04",
@@ -190,13 +190,13 @@
    "impacto": "Medio",
    "signo": "Negativo",
    "pesoBruto": 2,
-   "baremoTexto": "≤20 → 10 · ≤30 → 7 · ≤40 → 4 · >40 → 1"
+   "baremoTexto": "Curva continua (OMS 2021: 10 µg/m³): ≤10 → 10 · 20 → 7 · 30 → 4 · 40 → 1 · ≥50 → 0. En el índice resta hasta un 15 %"
   },
   {
    "id": "Z05",
    "bloque": "A1",
    "seccion": "Zona (API)",
-   "pregunta": "Zona verde > 1 ha cercana",
+   "pregunta": "Distancia a la zona verde de más de 1 ha más cercana",
    "fuente": "API",
    "fuenteConcreta": "Ayto. Madrid datos abiertos / OpenStreetMap",
    "tipoRespuesta": "Metros",
@@ -209,7 +209,7 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "≤300 m → 10 · ≤600 → 6 · >600 → 2"
+   "baremoTexto": "Curva continua: ≤100 m → 10 · 300 → 8 · 600 → 5 · 1.000 → 2 · ≥1.500 → 0. En el índice resta hasta un 10 %"
   },
   {
    "id": "Z06",
@@ -228,16 +228,16 @@
    "impacto": "Alto",
    "signo": "Positivo",
    "pesoBruto": 3,
-   "baremoTexto": "≤500 m → 10 · ≤1.000 → 7 · ≤1.500 → 4 · >1.500 → 1"
+   "baremoTexto": "Curva continua: ≤300 m → 10 · 600 → 8 · 1.000 → 5 · 1.500 → 2 · ≥2.000 → 0. En el índice resta hasta un 15 %"
   },
   {
    "id": "Z07",
    "bloque": "A1",
    "seccion": "Zona (API)",
-   "pregunta": "Colegios públicos a menos de 500 m",
+   "pregunta": "Distancia al colegio público más cercano",
    "fuente": "API",
    "fuenteConcreta": "Comunidad de Madrid · centros educativos (datos abiertos)",
-   "tipoRespuesta": "Nº centros",
+   "tipoRespuesta": "Metros",
    "obligatoria": false,
    "aplica": {
     "piso": true,
@@ -247,16 +247,16 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "≥2 → 10 · 1 → 7 · 0 (alguno < 1 km) → 4 · ninguno < 1 km → 1"
+   "baremoTexto": "Curva continua: ≤300 m → 10 · 600 → 7 · 1.000 → 3 · ≥1.500 → 0. En el índice resta hasta un 10 %"
   },
   {
    "id": "Z08",
    "bloque": "A1",
    "seccion": "Zona (API)",
-   "pregunta": "Supermercado y farmacia a menos de 300 m",
+   "pregunta": "Distancia a supermercado y a farmacia (media de las dos)",
    "fuente": "API",
    "fuenteConcreta": "OpenStreetMap",
-   "tipoRespuesta": "Presencia",
+   "tipoRespuesta": "Metros",
    "obligatoria": false,
    "aplica": {
     "piso": true,
@@ -266,7 +266,7 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Ambos → 10 · uno → 6 · ninguno → 2"
+   "baremoTexto": "Curva continua para cada distancia y media de las dos: ≤150 m → 10 · 300 → 8 · 600 → 4 · ≥1.000 → 0. En el índice resta hasta un 10 %"
   },
   {
    "id": "Z09",
@@ -285,7 +285,7 @@
    "impacto": "Alto",
    "signo": "Negativo",
    "pesoBruto": 3,
-   "baremoTexto": "<1 → 10 · 1–3 → 7 · 3–6 → 4 · 6–10 → 2 · >10 → 0"
+   "baremoTexto": "Curva continua: 0 → 10 · 1 → 9 · 3 → 7 · 6 → 4,5 · 10 → 2 · ≥20 → 0. En el índice resta hasta un 15 %"
   },
   {
    "id": "Z10",
@@ -342,7 +342,7 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "≥2007 (CTE) → 10 · 1980–2006 → 7 · <1980 → 4"
+   "baremoTexto": "Curva continua según la normativa: 1900 → 2,5 · 1940 → 3 · 1979 → 4 · 1988 → 5,5 · 2006 → 7 · 2009 → 8,5 · 2015 → 9,3 · 2021 → 10. En el índice resta hasta un 20 %"
   },
   {
    "id": "Z13",
@@ -980,12 +980,6 @@
    "puntos": -2.5
   },
   {
-   "id": "P02",
-   "condicion": "EDAR o vertedero a menos de 500 m",
-   "tipo": "Binario",
-   "puntos": -2.0
-  },
-  {
    "id": "P03",
    "condicion": "Sello Pecera activo: ≥20% de las unidades del edificio en plataformas de alquiler turístico",
    "tipo": "Edificio",
@@ -1035,5 +1029,324 @@
    "efecto": null,
    "descripcion": null
   }
- ]
+ ],
+ "indiceYingo": {
+  "criterios": [
+   {
+    "id": "Z01",
+    "nombre": "Metro o Cercanías",
+    "mide": "Distancia al acceso más cercano",
+    "unidad": "m",
+    "restaHasta": 0.25,
+    "curva": [
+     [
+      200.0,
+      10.0
+     ],
+     [
+      400.0,
+      8.0
+     ],
+     [
+      800.0,
+      4.0
+     ],
+     [
+      1200.0,
+      1.0
+     ],
+     [
+      1600.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "Z02",
+    "nombre": "Autobús",
+    "mide": "Distancia a la parada más cercana",
+    "unidad": "m",
+    "restaHasta": 0.1,
+    "curva": [
+     [
+      150.0,
+      10.0
+     ],
+     [
+      300.0,
+      7.0
+     ],
+     [
+      500.0,
+      3.0
+     ],
+     [
+      800.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "Z03",
+    "nombre": "Ruido del tráfico",
+    "mide": "Lden en la fachada más expuesta",
+    "unidad": "dB(A)",
+    "restaHasta": 0.25,
+    "curva": [
+     [
+      50.0,
+      10.0
+     ],
+     [
+      55.0,
+      8.0
+     ],
+     [
+      60.0,
+      5.5
+     ],
+     [
+      65.0,
+      3.0
+     ],
+     [
+      70.0,
+      1.0
+     ],
+     [
+      75.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "Z04",
+    "nombre": "Aire",
+    "mide": "NO₂, media anual",
+    "unidad": "µg/m³",
+    "restaHasta": 0.15,
+    "curva": [
+     [
+      10.0,
+      10.0
+     ],
+     [
+      20.0,
+      7.0
+     ],
+     [
+      30.0,
+      4.0
+     ],
+     [
+      40.0,
+      1.0
+     ],
+     [
+      50.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "Z05",
+    "nombre": "Parque de más de 1 ha",
+    "mide": "Distancia a su borde",
+    "unidad": "m",
+    "restaHasta": 0.1,
+    "curva": [
+     [
+      100.0,
+      10.0
+     ],
+     [
+      300.0,
+      8.0
+     ],
+     [
+      600.0,
+      5.0
+     ],
+     [
+      1000.0,
+      2.0
+     ],
+     [
+      1500.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "Z06",
+    "nombre": "Centro de salud",
+    "mide": "Distancia al más cercano",
+    "unidad": "m",
+    "restaHasta": 0.15,
+    "curva": [
+     [
+      300.0,
+      10.0
+     ],
+     [
+      600.0,
+      8.0
+     ],
+     [
+      1000.0,
+      5.0
+     ],
+     [
+      1500.0,
+      2.0
+     ],
+     [
+      2000.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "Z07",
+    "nombre": "Colegio público",
+    "mide": "Distancia al más cercano",
+    "unidad": "m",
+    "restaHasta": 0.1,
+    "curva": [
+     [
+      300.0,
+      10.0
+     ],
+     [
+      600.0,
+      7.0
+     ],
+     [
+      1000.0,
+      3.0
+     ],
+     [
+      1500.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "Z08",
+    "nombre": "Supermercado y farmacia",
+    "mide": "Cada distancia con esta curva; luego la media",
+    "unidad": "m",
+    "restaHasta": 0.1,
+    "curva": [
+     [
+      150.0,
+      10.0
+     ],
+     [
+      300.0,
+      8.0
+     ],
+     [
+      600.0,
+      4.0
+     ],
+     [
+      1000.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "Z09",
+    "nombre": "Pisos turísticos",
+    "mide": "Por cada 100 viviendas de la sección censal",
+    "unidad": "ratio",
+    "restaHasta": 0.15,
+    "curva": [
+     [
+      0.0,
+      10.0
+     ],
+     [
+      1.0,
+      9.0
+     ],
+     [
+      3.0,
+      7.0
+     ],
+     [
+      6.0,
+      4.5
+     ],
+     [
+      10.0,
+      2.0
+     ],
+     [
+      20.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "Z12",
+    "nombre": "Antigüedad del edificio",
+    "mide": "Año de construcción (Catastro)",
+    "unidad": "año",
+    "restaHasta": 0.2,
+    "curva": [
+     [
+      1900.0,
+      2.5
+     ],
+     [
+      1940.0,
+      3.0
+     ],
+     [
+      1979.0,
+      4.0
+     ],
+     [
+      1988.0,
+      5.5
+     ],
+     [
+      2006.0,
+      7.0
+     ],
+     [
+      2009.0,
+      8.5
+     ],
+     [
+      2015.0,
+      9.3
+     ],
+     [
+      2021.0,
+      10.0
+     ]
+    ]
+   },
+   {
+    "id": "P02",
+    "nombre": "Depuradora o vertedero",
+    "mide": "Distancia a la instalación más cercana",
+    "unidad": "m",
+    "restaHasta": 0.2,
+    "curva": [
+     [
+      250.0,
+      0.0
+     ],
+     [
+      1000.0,
+      10.0
+     ]
+    ]
+   }
+  ]
+ }
 }

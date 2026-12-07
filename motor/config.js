@@ -8,8 +8,9 @@ export const CONFIG = {
   formulaCompra: { A1: 0.60, A2: 0.40 },
   topePenalizaciones: -4.0,
   // Excel «Resumen»: «Nota de compra … − penalizaciones de edificio».
-  // INTERPRETACIÓN: en compra se aplican P01, P02 y P03; P04 (fiabilidad) solo en alquiler.
-  penalizacionesCompra: ['P01', 'P02', 'P03'],
+  // INTERPRETACIÓN: en compra se aplican P01 y P03; P04 (fiabilidad) solo en alquiler.
+  // P02 (depuradora o vertedero) ya no resta aquí: desde la v0.2 es un factor del índice Yingo (D29).
+  penalizacionesCompra: ['P01', 'P03'],
 
   // Tabla de verificación del registro (sección 3): peso de cada ficha según su nivel.
   betaNivel: {
@@ -28,7 +29,7 @@ export const CONFIG = {
   //                  a partir de ahí multiplica la nota B
   //   'entorno'    → informativa hasta que hay más de tres cuestionarios; a partir de ahí acerca la
   //                  nota B a la media del entorno físico: B = β × vivienda + (1 − β) × entorno
-  // Decidido el 15 nov 2026: 'entorno'. Falta reflejarlo en el Excel (v2.2).
+  // Decidido el 15 nov 2026: 'entorno' (D20). Recogido en el Excel v2.2.
   modoBeta: 'entorno',
   // Entorno físico: viviendas con nota B alrededor de la vivienda, por distancia y no por distrito.
   // Se prueba el radio más pequeño y se amplía hasta reunir el mínimo de viviendas.
@@ -37,7 +38,9 @@ export const CONFIG = {
   // D17 pide mostrar la fiabilidad como etiqueta pero no fija los cortes. INTERPRETACIÓN (propuesta):
   etiquetasFiabilidad: [[0.85, 'Alta'], [0.70, 'Buena'], [0.55, 'Media'], [0, 'Baja']],
 
-  // D16: fiabilidad α por fuente. INTERPRETACIÓN: α multiplica el peso del criterio dentro de A1.
+  // D16: fiabilidad α por fuente. En la v0.1 multiplicaba el peso del criterio dentro de A1.
+  // Con el índice Yingo (D29) los criterios ya no tienen peso en A1, así que α no se aplica:
+  // queda pendiente decidir cómo encaja (P3).
   alfa: [
     [/inside airbnb/i, 0.85],
     [/mivau|ministerio de vivienda|serpavi/i, 0.90],

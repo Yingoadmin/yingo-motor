@@ -103,7 +103,7 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var
   <header class="cabecera">
     <span class="marca">Herramienta interna · datos de ejemplo</span>
     <h1>Banco de pruebas Yingo</h1>
-    <p>Rellena los datos de un edificio y las fichas de quienes han vivido en él. Las notas se recalculan al momento con el motor Yingo y los pesos del Excel <span id="version"></span>. Sirve para calibrar baremos y fórmulas, no para publicar.</p>
+    <p>Rellena los datos de un edificio y las fichas de quienes han vivido en él. Las notas se recalculan al momento con el motor Yingo y el Excel <span id="version"></span>. La nota del sitio usa el índice Yingo: se parte de 10 y cada carencia resta un porcentaje. Sirve para calibrar baremos y fórmulas, no para publicar.</p>
   </header>
 
   <div class="cuerpo">
@@ -128,7 +128,6 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var
         </div>
         <div class="marcas">
           <label><input type="checkbox" id="e-p01"> Uso catastral no residencial (P01)</label>
-          <label><input type="checkbox" id="e-p02"> Depuradora o vertedero a menos de 500 m (P02)</label>
         </div>
       </section>
 
@@ -184,10 +183,11 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var
 /*__MOTOR__*/
 
 const $ = (id) => document.getElementById(id);
-const CLAVE = 'yingo-banco-v4';
+const CLAVE = 'yingo-banco-v5';
 const EJEMPLO = {
-  edificio: { unidades: 20, unidadesTuristicas: 1, reportesPecera: 0, usoNoResidencial: false, edarOVertederoCerca: false,
-    datosPublicos: { Z01: 280, Z02: 3, Z03: 63, Z04: 34, Z05: 450, Z06: 700, Z07: '1 a menos de 500 m', Z08: 'Ambos', Z09: 4.5, Z12: 1968, Z13: 62, Z14: 'E' } },
+  edificio: { unidades: 20, unidadesTuristicas: 1, reportesPecera: 0, usoNoResidencial: false,
+    datosPublicos: { Z01: 280, Z02: 120, Z03: 63, Z04: 34, Z05: 450, Z06: 700, Z07: 400, Z08: { supermercado: 250, farmacia: 120 },
+      Z09: 4.5, Z12: 1968, P02: 3000, Z13: 62, Z14: 'E' } },
   unidad: '4ºA', opciones: { beta: 'entorno', e13: false }, entorno: { mediaB: 5.8, viviendas: 9 }, actual: 0,
   fichas: [
     { unidad: '4ºA', rol: 'inquilino', nivel: '2A', tipo: 'piso', planta: 4, fechaSalida: 2025, propietarioViveAlli: false,
@@ -232,7 +232,31 @@ function campos(contenedor, bloque, prefijo, extra) {
   }
   return lista;
 }
-const listaA1 = campos('campos-a1', 'A1', 'a1-', ['Z13']);
+// Nota del sitio: un campo por criterio del índice Yingo (Z08 lleva dos distancias), más Z13 y Z14.
+function camposA1() {
+  const dp = () => estado.edificio.datosPublicos;
+  const lista = [];
+  const html = [];
+  for (const c of DATOS.indiceYingo.criterios) {
+    const tramos = c.curva.map(([x, y]) => `${String(x).replace('.', ',')} → ${String(y).replace('.', ',')}`).join(' · ');
+    const ayuda = `${tramos} · resta hasta un ${Math.round(c.restaHasta * 100)} %`;
+    if (c.id === 'Z08') {
+      for (const [k, n] of [['supermercado', 'Supermercado'], ['farmacia', 'Farmacia']]) {
+        lista.push({ id: `Z08-${k}`, leer: () => dp().Z08?.[k], poner: (v) => { dp().Z08 = { ...(dp().Z08 || {}), [k]: v }; } });
+        html.push(`<div class="campo"><label for="a1-Z08-${k}"><span class="id">Z08</span>${n}: distancia</label><div class="entrada"><input type="number" id="a1-Z08-${k}" min="0" step="any"><span>${c.unidad}</span></div><span class="ayuda">${ayuda} (media de las dos)</span></div>`);
+      }
+      continue;
+    }
+    lista.push({ id: c.id, leer: () => dp()[c.id], poner: (v) => { if (v === null) delete dp()[c.id]; else dp()[c.id] = v; } });
+    html.push(`<div class="campo"><label for="a1-${c.id}"><span class="id">${c.id}</span>${c.nombre}: ${c.mide.toLowerCase()}</label><div class="entrada"><input type="number" id="a1-${c.id}" min="0" step="any"><span>${c.unidad}</span></div><span class="ayuda">${ayuda}</span></div>`);
+  }
+  html.push(`<div class="campo"><label for="a1-Z13"><span class="id">Z13</span>${criterio('Z13').pregunta}</label><div class="entrada"><input type="number" id="a1-Z13" min="0" step="any"><span>m²</span></div><span class="ayuda">No puntúa: sirve para calcular el gasto de energía por m²</span></div>`);
+  lista.push({ id: 'Z13', leer: () => dp().Z13, poner: (v) => { if (v === null) delete dp().Z13; else dp().Z13 = v; } });
+  $('campos-a1').innerHTML = html.join('');
+  for (const c of lista) $('a1-' + c.id).addEventListener('input', (ev) => { c.poner(leer(ev.target, 'numero')); calcularYPintar(); });
+  return lista;
+}
+const listaA1 = camposA1();
 const listaA2 = campos('campos-a2', 'A2', 'r-', []);
 const listaB = campos('campos-b', 'B', 'r-', []);
 
@@ -253,7 +277,6 @@ const refrescos = [
   enlazar('n-media', () => estado.entorno.mediaB, (v) => { estado.entorno.mediaB = v; }),
   enlazar('n-viviendas', () => estado.entorno.viviendas, (v) => { estado.entorno.viviendas = v; }),
   enlazar('e-p01', () => estado.edificio.usoNoResidencial, (v) => { estado.edificio.usoNoResidencial = v; }, 'check'),
-  enlazar('e-p02', () => estado.edificio.edarOVertederoCerca, (v) => { estado.edificio.edarOVertederoCerca = v; }, 'check'),
   enlazar('o-beta', () => estado.opciones.beta, (v) => { estado.opciones.beta = v; }, 'texto'),
   enlazar('o-e13', () => estado.opciones.e13, (v) => { estado.opciones.e13 = v; }, 'check'),
   enlazar('f-unidad', () => ficha().unidad, (v) => { ficha().unidad = v; }, 'texto'),
@@ -285,7 +308,7 @@ $('b-ejemplo').addEventListener('click', () => { estado = structuredClone(EJEMPL
 
 function pintarFormulario() {
   refrescos.forEach((r) => r());
-  for (const c of listaA1) $('a1-' + c.id).value = estado.edificio.datosPublicos[c.id] ?? '';
+  for (const c of listaA1) $('a1-' + c.id).value = c.leer() ?? '';
   for (const c of [...listaA2, ...listaB]) $('r-' + c.id).value = ficha().respuestas[c.id] ?? '';
   pintarPestanas();
   calcularYPintar();
@@ -312,7 +335,7 @@ function calcularYPintar() {
     <span class="barra"><i style="width:${b && b.valor != null ? b.valor * 10 : 0}%"></i></span>${extra ? `<small>${extra}</small>` : ''}</div>`;
   const fiab = (b) => (b ? `${b.fichas} ${b.fichas === 1 ? 'ficha' : 'fichas'} · fiabilidad ${b.fiabilidad.toLowerCase()} (β ${coma(b.beta, 2)})` : '');
   $('r-bloques').innerHTML =
-    bloque('A1', 'Sitio', r.A1, `${r.A1.detalle.length} de ${listaA1.length - 1} datos públicos`) +
+    bloque('A1', 'Sitio', r.A1, `Índice Yingo · ${r.A1.detalle.length} de ${DATOS.indiceYingo.criterios.length} criterios con valor`) +
     bloque('A2', 'Vivienda', r.A2, fiab(r.A2) + (r.A2 && r.A2.granjaAplicada ? ' · Granja −0,5' : '')) +
     bloque('B', 'Experiencia', r.B, r.B ? fiab(r.B) + (r.B.ajuste === 'entorno' ? ` · acercada al entorno (${coma(r.B.entorno.mediaB)}); media de la vivienda: ${coma(r.B.mediaSinBeta)}` : r.B.ajuste === 'multiplica' ? ` · β aplicada, media sin β: ${coma(r.B.mediaSinBeta)}` : ' · β solo informa') : '');
 
@@ -325,10 +348,14 @@ function calcularYPintar() {
   const avisos = [...r.avisos, ...r.fichas.excluidas.map((x) => `${x.id} no cuenta. ${x.motivo}.`), ...r.alertas.map((a) => `${a.ficha}: ${a.texto}.`)];
   $('r-avisos').innerHTML = avisos.map((a) => `<p>${a}</p>`).join('');
 
+  const filasA1 = (r.A1.detalle || []).map((d) =>
+    `<tr><td>A1</td><td>${d.id}</td><td>${d.pregunta}</td><td class="n">${coma(d.puntos)}</td><td class="n">hasta ${coma(d.restaHasta * 100, 0)} %</td><td class="n">−${coma(d.resta * 100)} %</td></tr>`).join('');
   const filas = (b, letra) => (b && b.detalle ? b.detalle.map((d) =>
     `<tr><td>${letra}</td><td>${d.id}</td><td>${criterio(d.id).pregunta}</td><td class="n">${coma(d.puntos)}</td><td class="n">${coma(d.pesoEfectivo * 100)} %</td><td class="n">${d.respuestas}</td></tr>`).join('') : '');
-  $('r-detalle').innerHTML = `<table><thead><tr><th>Nota</th><th>ID</th><th>Criterio</th><th class="n">Puntos</th><th class="n">Peso</th><th class="n">Resp.</th></tr></thead>
-    <tbody>${filas(r.A1, 'A1')}${filas(r.A2, 'A2')}${filas(r.B, 'B')}</tbody></table>`;
+  $('r-detalle').innerHTML = `<table><thead><tr><th>Nota</th><th>ID</th><th>Criterio</th><th class="n">Puntos</th><th class="n">Puede restar</th><th class="n">Resta</th></tr></thead>
+    <tbody>${filasA1}</tbody></table>
+    <table><thead><tr><th>Nota</th><th>ID</th><th>Criterio</th><th class="n">Puntos</th><th class="n">Peso</th><th class="n">Resp.</th></tr></thead>
+    <tbody>${filas(r.A2, 'A2')}${filas(r.B, 'B')}</tbody></table>`;
 }
 
 $('version').textContent = DATOS.version.replace('YINGO CRITERIA INDEX · ', 'YCI ');
