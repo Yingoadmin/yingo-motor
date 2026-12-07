@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <!-- Yingo · mapa de prueba. Código bajo PolyForm Noncommercial 1.0.0 (ver LICENSE.md). Iconos: Tabler Icons, licencia MIT, Copyright (c) 2020-2026 Paweł Kuna. -->
-<title>Yingo · Mapa (Usera)</title>
+<title>Yingo · Mapa (5 distritos piloto)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
@@ -184,7 +184,7 @@ button{background:none;border:0;cursor:pointer}
 <div id="mapa" aria-label="Mapa de notas Yingo"></div>
 
 <div class="barra">
-  <div class="marca-caja"><div class="marca">Yingo</div><div class="marca-sub">Usera · prueba</div></div>
+  <div class="marca-caja"><div class="marca">Yingo</div><div class="marca-sub">5 distritos · prueba</div></div>
   <div class="buscador">
     <span id="ico-buscar"></span>
     <input id="buscar" type="search" placeholder="Busca una calle y número" autocomplete="off" aria-label="Buscar dirección">
@@ -266,30 +266,57 @@ function aLonLat(g) {
   }
   return null;
 }
+async function pedirConTotal(ruta) {
+  let r;
+  try { r = await fetch(REST + ruta, { headers: { ...cabeceras(), Prefer: 'count=exact' } }); }
+  catch (e) { throw Object.assign(new Error('red'), { tipo: 'red' }); }
+  if (!r.ok) {
+    let detalle = '';
+    try { detalle = (await r.json()).message || ''; } catch (e) {}
+    throw Object.assign(new Error(detalle || r.statusText), { tipo: 'http', estado: r.status });
+  }
+  const total = Number((r.headers.get('content-range') || '').split('/')[1]);
+  return { filas: await r.json(), total: Number.isFinite(total) ? total : null };
+}
 async function cargarEdificios(alAvanzar) {
-  const campos = 'edificio_id,tipo,calle,numero,nota,etiqueta,penalizaciones,coordenadas';
+  const campos = 'edificio_id,tipo,calle,numero,distrito,nota,etiqueta,penalizaciones,coordenadas';
+  const PAG = 1000;
+  const ruta = (o) => `/mapa_a1?select=${campos}&order=edificio_id&limit=${PAG}&offset=${o}`;
+  const primera = await pedirConTotal(ruta(0));
+  const total = primera.total ?? primera.filas.length;
+  const paginas = [primera.filas];
+  let hechas = primera.filas.length;
+  alAvanzar(hechas, total);
+  const pendientes = [];
+  for (let o = PAG; o < total; o += PAG) pendientes.push(o);
+  let i = 0;
+  const trabajador = async () => {        // 6 peticiones a la vez: con 5 distritos son unas 40 páginas
+    while (i < pendientes.length) {
+      const o = pendientes[i++];
+      const filas = await pedir(ruta(o));
+      paginas[o / PAG] = filas;
+      hechas += filas.length;
+      alAvanzar(hechas, total);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, trabajador));
   const lista = [];
-  let desde = 0;
-  for (;;) {
-    const filas = await pedir(`/mapa_a1?select=${campos}&order=edificio_id&limit=1000&offset=${desde}`);
-    if (!filas.length) break;
-    for (const f of filas) {
+  for (const filas of paginas) {
+    for (const f of filas || []) {
       const ll = aLonLat(f.coordenadas);
       if (!ll) continue;
       const nota = Number(f.nota);
       const compra = Math.max(0, nota + Number(f.penalizaciones || 0));
-      lista.push({ id: f.edificio_id, tipo: f.tipo, calle: f.calle, numero: f.numero, nota, compra, etiqueta: f.etiqueta, lon: ll[0], lat: ll[1],
+      lista.push({ id: f.edificio_id, tipo: f.tipo, calle: f.calle, numero: f.numero, distrito: f.distrito, nota, compra, etiqueta: f.etiqueta, lon: ll[0], lat: ll[1],
         buscar: sinTildes(`${f.calle} ${f.numero}`) });
     }
-    desde += filas.length;
-    alAvanzar(desde);
   }
   return lista;
 }
 
 // ── Mapa ─────────────────────────────────────────────────────────────────────
 const mapa = new maplibregl.Map({
-  container: 'mapa', style: ESTILO_MAPA, center: [-3.7045, 40.3825], zoom: 14, minZoom: 10, maxZoom: 19,
+  container: 'mapa', style: ESTILO_MAPA, center: [-3.722, 40.394], zoom: 12.6, minZoom: 10, maxZoom: 19,
   attributionControl: { compact: true },
 });
 mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
@@ -349,8 +376,8 @@ caja.addEventListener('input', () => {
   coincidencias = estado.edificios.filter((e) => partes.every((p) => e.buscar.includes(p)))
     .sort((a, b) => a.buscar.localeCompare(b.buscar, 'es', { numeric: true })).slice(0, 8);
   res.innerHTML = coincidencias.length ? coincidencias.map((e, i) =>
-    `<button class="res" data-res="${i}"><span>${esc(e.calle)}, ${esc(e.numero)}<br><small>${e.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio'}</small></span><b style="color:${colorNota(estado.modo === 'alquiler' ? e.nota : e.compra)}">${num(estado.modo === 'alquiler' ? e.nota : e.compra)}</b></button>`).join('')
-    : `<div class="res"><small>No encuentro esa dirección en Usera. Prueba solo con la calle.</small></div>`;
+    `<button class="res" data-res="${i}"><span>${esc(e.calle)}, ${esc(e.numero)}<br><small>${e.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio'} · ${esc(e.distrito || '')}</small></span><b style="color:${colorNota(estado.modo === 'alquiler' ? e.nota : e.compra)}">${num(estado.modo === 'alquiler' ? e.nota : e.compra)}</b></button>`).join('')
+    : `<div class="res"><small>No encuentro esa dirección en los 5 distritos piloto (Centro, Usera, Puente de Vallecas, Latina y Carabanchel). Prueba solo con la calle.</small></div>`;
   res.classList.add('visible');
 });
 caja.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && coincidencias[0]) irA(coincidencias[0]); if (ev.key === 'Escape') res.classList.remove('visible'); });
@@ -362,11 +389,11 @@ function irA(e) {
 }
 
 // ── Ficha (tarjetón) ─────────────────────────────────────────────────────────
-const FUENTES_CORTAS = { osm: 'OSM · 12/2026', aire: 'Ayto. Madrid · 2025', catastro: 'Catastro · 08/2026', airbnb: 'Inside Airbnb · 09/2026' };
+const FUENTES_CORTAS = { osm: 'OSM · 12/2026', aire: 'Ayto. Madrid · 2025', catastro: 'Catastro · 08/2026', airbnb: 'Inside Airbnb · 09/2026', ruido: 'Mapa de ruido · 2021', ine: 'INE · 2024', serpavi: 'Ministerio de Vivienda' };
 const A1_INFO = {
   Z01: { nom: 'Metro o Cercanías', ico: 'train', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
   Z02: { nom: 'Autobús', ico: 'bus', val: (c) => `${c.valor} ${c.valor === 1 ? 'parada' : 'paradas'} a menos de 300 m` },
-  Z03: { nom: 'Ruido', ico: 'volume' },
+  Z03: { nom: 'Ruido del tráfico', ico: 'volume', val: (c) => `${num(c.valor)} dB(A) de día, tarde y noche (Lden) · fachada más expuesta` },
   Z04: { nom: 'Calidad del aire', ico: 'wind', val: (c) => `${num(c.valor)} µg/m³ de NO₂ al año · ${c.detalle || ''}` },
   Z05: { nom: 'Parque de más de 1 ha', ico: 'trees', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
   Z06: { nom: 'Centro de salud', ico: 'stethoscope', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
@@ -376,7 +403,7 @@ const A1_INFO = {
   Z12: { nom: 'Año de construcción', ico: 'calendar', val: (c) => `${c.valor}` },
   Z14: { nom: 'Certificado energético', ico: 'bolt' },
 };
-const SIN_DATO = { Z03: 'Sin dato todavía: falta el mapa de ruido', Z14: 'Va por vivienda: llegará con las fichas' };
+const SIN_DATO = { Z03: 'Sin dato en el mapa de ruido del Ayuntamiento', Z14: 'Va por vivienda: llegará con las fichas' };
 const panel = document.getElementById('panel');
 const panelScroll = document.getElementById('panel-scroll');
 
@@ -442,8 +469,19 @@ function pintarFicha(id) {
     <div class="sub-bar"><i style="width:${val === null ? 0 : val * 10}%;background:${val === null ? 'transparent' : colorNota(val)}"></i></div><div class="sub-desc">${desc}</div></div>`;
   const z09 = (d.criterios || []).find((c) => c.id === 'Z09');
   const conDato = (d.criterios || []).filter((c) => c.puntos !== undefined).length;
-  const fuentesTxt = ['<b>Catastro</b> · INSPIRE, agosto de 2026', '<b>OpenStreetMap</b> · descarga del 07/12/2026',
-    '<b>Ayuntamiento de Madrid</b> · calidad del aire, datos diarios de 2025', '<b>Inside Airbnb</b> · Madrid, 17/09/2026 (viviendas de la zona: Catastro)'].join('<br>');
+  const zona = d.zona || {};
+  const alqRef = zona.alquiler_referencia;
+  const renta = zona.renta_persona;
+  const fuentesTxt = ['<b>Catastro</b> · INSPIRE, agosto de 2026 (nombres de calles: callejero oficial del Ayuntamiento, 29/11/2026)',
+    '<b>OpenStreetMap</b> · descarga del 07/12/2026',
+    '<b>Ayuntamiento de Madrid</b> · calidad del aire, datos diarios de 2025, y Mapa Estratégico de Ruido 2021',
+    '<b>Inside Airbnb</b> · Madrid, 17/09/2026 (viviendas de la zona: Catastro)',
+    '<b>INE</b> · Atlas de Distribución de Renta de los Hogares, 2024',
+    `<b>Ministerio de Vivienda</b> · SERPAVI, alquileres declarados${alqRef && alqRef.anio ? ' en ' + alqRef.anio : ''}`].join('<br>');
+  const lineaRenta = renta ? `<div class="dato-zona">${ico('user')}<span>Renta media por persona en la zona: <b>${ent(renta.valor)} €</b> al año (INE, ${renta.anio}). Es un dato de contexto: no puntúa.</span></div>` : '';
+  const lineaAlq = alqRef
+    ? `<div class="dato-zona">${ico('map-pin')}<span>Alquiler habitual en la zona: <b>entre ${ent(alqRef.min)} y ${ent(alqRef.max)} €/mes</b>${alqRef.m2_mediana ? ` · mediana ${num(alqRef.m2_mediana, 2)} €/m²` : ''} (Ministerio de Vivienda, alquileres declarados en ${alqRef.anio}). Cuando haya fichas, compararemos con lo que se paga aquí.</span></div>`
+    : `<div class="vacio">${ico('map-pin')}<span>El Ministerio de Vivienda no publica alquileres de referencia para esta zona.</span></div>`;
   const fecha = f.calculado ? new Date(f.calculado).toLocaleDateString('es-ES') : '';
 
   panelScroll.innerHTML = `<article class="tarjeton">
@@ -464,8 +502,8 @@ function pintarFicha(id) {
   </header>
   ${pens.map((p) => `<div class="pen">${ico('alert-triangle')}<div><b>Depuradora o vertedero a menos de 500 m · ${num(p.puntos)} en la nota final</b><small>${esc(p.detalle || p.condicion)}</small></div></div>`).join('')}
   <div class="bloque crema">${alq
-    ? `<div class="micro">Precio del alquiler</div><div class="vacio">${ico('message-circle')}<span>Todavía nadie ha declarado lo que paga en ${unif ? 'esta casa' : 'este edificio'}. Cuando haya fichas, verás el tramo de renta (de 100 en 100 €).</span></div><div class="vacio">${ico('map-pin')}<span>Pronto: la comparación con el índice de referencia del alquiler de la zona (Ministerio de Vivienda).</span></div>`
-    : `<div class="micro">Precio de compra</div><div class="vacio">${ico('search')}<span>Estamos buscando una fuente pública de precios de venta por zona. Yingo no copia datos de portales inmobiliarios.</span></div>`}</div>
+    ? `<div class="micro">Precio del alquiler</div><div class="vacio">${ico('message-circle')}<span>Todavía nadie ha declarado lo que paga en ${unif ? 'esta casa' : 'este edificio'}. Cuando haya fichas, verás el tramo de renta (de 100 en 100 €).</span></div>${lineaAlq}${lineaRenta}`
+    : `<div class="micro">Precio de compra</div><div class="vacio">${ico('search')}<span>Estamos buscando una fuente pública de precios de venta por zona. Yingo no copia datos de portales inmobiliarios.</span></div>${lineaRenta}`}</div>
   ${unif ? '' : `<div class="bloque"><div class="micro">Sellos del edificio</div><div class="sellos">
     <div class="sello"><div class="sello-emo">🐝</div><div class="sello-nom">Colmena</div><div class="sello-est">Con 3 fichas o más</div></div>
     <div class="sello"><div class="sello-emo">🐓</div><div class="sello-nom">Granja</div><div class="sello-est">Con 3 fichas o más</div></div>
@@ -524,7 +562,7 @@ async function arrancar() {
   }
   const est = document.getElementById('estado');
   try {
-    estado.edificios = await cargarEdificios((n) => { est.innerHTML = `Cargando las notas… <b>${ent(n)}</b>`; });
+    estado.edificios = await cargarEdificios((n, t) => { est.innerHTML = `Cargando las notas… <b>${ent(n)}</b>${t ? ` de ${ent(t)}` : ''}`; });
   } catch (err) {
     if (err.tipo === 'red') {
       avisar('No he podido conectar con la base de datos', '<p>Comprueba que tienes internet.</p><p>Si es así, puede que el proyecto de Supabase esté <b>en pausa</b>: en el plan gratuito se pausa tras una semana sin uso. Entra en el panel de Supabase y pulsa <b>Restore</b>; tarda un par de minutos.</p>');

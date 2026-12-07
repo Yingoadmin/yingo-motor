@@ -4,7 +4,7 @@ Yingo pone nota a las viviendas de Madrid para quien busca alquilar o comprar. L
 
 Este repositorio es público para que cualquiera pueda comprobar cómo se calculan las notas.
 
-**Estado:** prueba en el distrito de Usera. Hay 5.887 edificios con su nota del sitio, calculada solo con datos públicos. Las fichas de inquilinos todavía no están abiertas.
+**Estado:** prueba en los 5 distritos piloto (Centro, Usera, Puente de Vallecas, Latina y Carabanchel). Hay 38.289 edificios con su nota del sitio, calculada solo con datos públicos, y en cada ficha el alquiler habitual y la renta media de la zona como datos de contexto. Las fichas de inquilinos todavía no están abiertas.
 
 **Mapa de prueba:** https://yingoadmin.github.io/yingo-motor/
 
@@ -25,7 +25,7 @@ Este repositorio es público para que cualquiera pueda comprobar cómo se calcul
 
 Hay tres notas:
 
-- **A1 · Sitio:** solo datos públicos: transporte, calidad del aire, zonas verdes, centros de salud, colegios, comercios, pisos turísticos y año de construcción. Es una media ponderada; los criterios sin dato no cuentan y su peso se reparte entre los demás.
+- **A1 · Sitio:** solo datos públicos: transporte, ruido del tráfico, calidad del aire, zonas verdes, centros de salud, colegios, comercios, pisos turísticos y año de construcción. Es una media ponderada; los criterios sin dato no cuentan y su peso se reparte entre los demás.
 - **A2 · Vivienda:** lo que cuentan inquilinos y antiguos propietarios sobre la vivienda y el edificio.
 - **B · Experiencia:** lo que cuentan los inquilinos sobre el alquiler.
 

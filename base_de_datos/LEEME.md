@@ -31,4 +31,19 @@ Convierten las descargas públicas en los CSV y calculan la nota A1 con el motor
 | `p4_csv.py` | Escribe los 4 CSV para Supabase |
 | `p5_mapa.py` y `mapa_plantilla.html` | Generan el mapa de prueba con las notas |
 
-Esta es la versión usada en la prueba de Usera del 07/12/2026 (registro de decisiones, T12). Las rutas de los archivos están escritas a mano para el espacio de trabajo donde se ejecutó. Cuando se automaticen las descargas (P15), se leerán de una configuración. Las reglas para convertir los datos en criterios están en el registro de decisiones (D26), pendientes de validar (P24).
+Esta es la versión usada en la prueba de Usera del 07/12/2026 (registro de decisiones, T12). La carga de los 5 distritos piloto está en `carga_5_distritos/`. Las rutas de los archivos están escritas a mano para el espacio de trabajo donde se ejecutó. Cuando se automaticen las descargas (P15), se leerán de una configuración. Las reglas para convertir los datos en criterios están en el registro de decisiones (D26), pendientes de validar (P24).
+
+## Carga de los 5 distritos piloto (`carga_5_distritos/`, 07/12/2026)
+
+Sustituye a la prueba de Usera: vuelve a cargar Usera junto con Centro, Puente de Vallecas, Latina y Carabanchel, y añade el ruido del tráfico (Z03, que sí puntúa), la renta media por persona (Z10) y el alquiler habitual de la zona (Z11), que son solo contexto, y los nombres oficiales de las calles, con tildes.
+
+| Script o programa | Qué hace |
+|---|---|
+| `005_antes_de_cargar_5_distritos.sql` | Vacía secciones, edificios, datos A1 y notas (los criterios y el registro no se tocan) y prepara las columnas como el 003 y el 003b |
+| `006_despues_de_cargar_5_distritos.sql` | Lo mismo que el 004, sin volver a copiar los criterios, y con el resumen esperado: 756 · 38289 · 38289 · 38289 · 51 · 0 · 0 · 0 |
+| `c1_catastro.py` | Edificios con al menos una vivienda dentro de los 5 distritos (Catastro INSPIRE), con su contorno para medir el ruido |
+| `c2_a1_datos.py` y `serpavi.py` | Distrito y sección censal (INE), nombre oficial de la calle (callejero del Ayuntamiento) y datos A1. Ruido: el valor Lden más alto del Mapa Estratégico de Ruido 2021 alrededor del edificio, a 2 m de su contorno (fachada más expuesta). Alquiler: percentiles 25 y 75 del alquiler mensual de pisos en la sección (SERPAVI, último año) |
+| `c3_motor.mjs` | Nota A1 con el motor v0.1, sin modificarlo, ya con Z03 |
+| `c4_csv.py` | Los CSV para Supabase; `mapa_a1` va en dos partes de menos de 40 MB |
+
+Los CSV se importan en este orden: `1_secciones_censales.csv` → `2_edificios.csv` → `3_a1_datos.csv` → `4_mapa_a1_parte1.csv` y `4_mapa_a1_parte2.csv` (los dos en `mapa_a1`).
