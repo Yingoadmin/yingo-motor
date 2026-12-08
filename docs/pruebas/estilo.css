@@ -85,28 +85,32 @@ textarea{resize:vertical;min-height:120px}
 .heroe .boton.sec:hover{background:rgba(255,255,255,.08)}
 .heroe .boton{background:var(--oro);color:var(--verde-900)}
 .heroe .boton:hover{background:#cdb05a}
-/* Cómo usar Yingo (dentro del bloque de inicio) */
-.como-usar{display:flex;flex-direction:column;gap:12px;margin-top:6px;padding-top:18px;border-top:1px solid rgba(255,255,255,.16)}
-.como-usar h2{font-family:var(--serif);font-size:23px;color:#fff;margin:0}
-.heroe .como-lead{font-size:16.5px;color:#dfeae3}
-.heroe .como-lead b{color:#fff}
-.caminos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.camino{background:var(--crema);color:var(--tinta);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+/* ¿Cómo usar Yingo? · desplegable en tonos pastel, texto oscuro */
+.como-usar{--pastel:#F5ECD4;--pastel-borde:#E3D19E;background:var(--pastel);border:1px solid var(--pastel-borde);border-radius:16px;color:var(--tinta)}
+.como-usar summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 14px;padding:18px 20px;border-radius:16px}
+.como-usar summary::-webkit-details-marker{display:none}
+.como-usar summary:hover{background:#F1E5C6}
+.como-usar summary h2{grid-column:1;font-size:19px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta);margin:0}
+.como-sub{grid-column:1;font-size:14.5px;color:#4a4636}
+.como-flecha{grid-column:2;grid-row:1 / span 2;width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid var(--pastel-borde);position:relative;flex:none}
+.como-flecha{transition:transform .15s}
+.como-flecha::after{content:'';position:absolute;left:50%;top:44%;width:9px;height:9px;border-right:2px solid var(--tinta);border-bottom:2px solid var(--tinta);transform:translate(-50%,-50%) rotate(45deg)}
+.como-usar[open] .como-flecha{transform:rotate(180deg)}
+.como-usar[open] .como-pulsa{display:none}
+.como-usar[open] summary{border-radius:16px 16px 0 0}
+.caminos{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:4px 20px 6px;align-items:start}
+.camino{background:#fff;border:1px solid var(--pastel-borde);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.camino p{margin:0;font-size:15px}
 .camino-cab{display:flex;align-items:center;gap:10px}
-.camino .num{width:34px;height:34px;border-radius:50%;background:var(--oro);color:var(--verde-900);display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:18px;flex:none}
-.camino h3{font-family:var(--serif);font-size:22px;color:var(--verde-900);margin:0}
-.heroe .camino p{color:var(--tinta);font-size:15px;max-width:none}
+.camino .num{width:32px;height:32px;border-radius:50%;background:var(--pastel);border:1px solid var(--pastel-borde);color:var(--tinta);display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}
+.camino h3{font-size:19px;color:var(--tinta);margin:0}
 .pasitos{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px;font-size:15px}
-.heroe .camino .sin-cuenta{font-size:14px;color:var(--verde-900);background:var(--verde-50);border:1px solid var(--verde-100);border-radius:9px;padding:8px 11px}
-.acciones-camino{display:flex;flex-direction:column;gap:8px;margin-top:auto}
-.heroe .camino .boton{background:var(--verde);color:#fff;width:100%}
-.heroe .camino .boton:hover{background:#0f5634;color:#fff}
-.heroe .camino .boton.sec{background:#fff;color:var(--verde);border:1px solid #b7cfc0}
-.heroe .camino .boton.sec:hover{background:var(--verde-50)}
+.camino .sin-cuenta{font-size:14px;background:var(--verde-50);border:1px solid var(--verde-100);border-radius:9px;padding:8px 11px}
+.acciones-camino{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.acciones-camino .boton{width:100%}
 .nota-camino{font-size:13px;color:var(--tinta-60);line-height:1.45}
-.heroe .mas{font-size:14.5px;color:#dfeae3}
-.heroe .mas a{color:#fff}
-@media (max-width:700px){.caminos{grid-template-columns:1fr}}
+.como-usar .mas{margin:0;padding:8px 20px 18px;font-size:14.5px;color:#4a4636}
+@media (max-width:700px){.caminos{grid-template-columns:1fr;padding:4px 14px 6px}.como-usar summary{padding:16px}.como-usar .mas{padding:8px 16px 16px}.como-usar summary h2{font-size:17px}}
 .aviso-cuenta{margin:0;font-size:14.5px;color:var(--verde-900);background:var(--verde-50);border:1px solid var(--verde-100);border-radius:10px;padding:10px 13px}
 /* «¿Ya tienes cuenta?» plegado */
 .entrar-plegable{gap:0}

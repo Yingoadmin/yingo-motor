@@ -15,40 +15,48 @@
   <section class="heroe" aria-labelledby="titulo">
     <h1 id="titulo">La nota de cada vivienda</h1>
     <p>Yingo puntúa cada casa con datos públicos del sitio y con lo que cuentan quienes viven o han vivido en ella. Es gratis, para siempre, y nadie paga por cambiar una nota.</p>
-    <section class="como-usar" id="como-usar" aria-labelledby="tit-como">
-      <h2 id="tit-como">Cómo usar Yingo</h2>
-      <p class="como-lead">Solo hay dos cosas que hacer: <b>mirar</b> o <b>contar</b>.</p>
-      <div class="caminos">
-        <article class="camino" aria-labelledby="tit-mirar">
-          <div class="camino-cab"><span class="num" aria-hidden="true">1</span><h3 id="tit-mirar">Mirar</h3></div>
-          <p>Consulta la nota de cualquier vivienda y de dónde sale.</p>
-          <ol class="pasitos">
-            <li>Abre el mapa y busca la calle.</li>
-            <li>Toca el edificio.</li>
-            <li>Mira su nota y qué la sube o la baja.</li>
-          </ol>
-          <p class="sin-cuenta">No necesitas cuenta.</p>
-          <div class="acciones-camino"><a class="boton" href="mapa.html">Ver el mapa</a></div>
-        </article>
-        <article class="camino" aria-labelledby="tit-contar">
-          <div class="camino-cab"><span class="num" aria-hidden="true">2</span><h3 id="tit-contar">Contar</h3></div>
-          <p>¿Vives o has vivido en una vivienda? Cuenta cómo es, para que su nota sea justa.</p>
-          <ol class="pasitos">
-            <li>Elige la vivienda.</li>
-            <li>Responde a 6 pasos cortos.</li>
-            <li>Alguien del equipo la revisa antes de publicarla.</li>
-          </ol>
-          <p class="sin-cuenta">Puedes rellenarla sin cuenta: solo te pedimos entrar al final, para enviarla. Nunca publicamos tu nombre ni tu correo.</p>
-          <div class="acciones-camino">
-            <a class="boton" href="aportar.html">Vivo o he vivido aquí</a>
-            <a class="boton sec" href="propiedad.html">Soy la propiedad o la gestora</a>
-            <span class="nota-camino">La propiedad puede aportar datos o responder a una opinión. Lo que dice se muestra aparte y no cambia la nota.</span>
-          </div>
-        </article>
-      </div>
-      <p class="mas">¿Quieres saber más? Cómo puntuamos, qué se publica o qué pasa con tus datos: lo tienes abajo, en <a href="#conoce">Conoce Yingo</a>.</p>
-    </section>
+    <div class="acciones">
+      <a class="boton" href="mapa.html">Ver el mapa</a>
+      <a class="boton sec" href="aportar.html">Vivo o he vivido aquí</a>
+      <a class="boton sec" href="propiedad.html">Soy la propiedad o la gestora</a>
+    </div>
   </section>
+  <details class="como-usar" id="como-usar">
+    <summary>
+      <h2 id="tit-como">¿Cómo usar Yingo?</h2>
+      <span class="como-sub">Solo hay dos cosas que hacer: mirar o contar.<span class="como-pulsa"> Pulsa para verlo.</span></span>
+      <span class="como-flecha" aria-hidden="true"></span>
+    </summary>
+    <div class="caminos">
+      <section class="camino" aria-labelledby="tit-mirar">
+        <div class="camino-cab"><span class="num" aria-hidden="true">1</span><h3 id="tit-mirar">Mirar</h3></div>
+        <p>Consulta la nota de cualquier vivienda y de dónde sale.</p>
+        <ol class="pasitos">
+          <li>Abre el mapa y busca la calle.</li>
+          <li>Toca el edificio.</li>
+          <li>Mira su nota y qué la sube o la baja.</li>
+        </ol>
+        <p class="sin-cuenta">No necesitas cuenta.</p>
+        <div class="acciones-camino"><a class="boton" href="mapa.html">Ver el mapa</a></div>
+      </section>
+      <section class="camino" aria-labelledby="tit-contar">
+        <div class="camino-cab"><span class="num" aria-hidden="true">2</span><h3 id="tit-contar">Contar</h3></div>
+        <p>¿Vives o has vivido en una vivienda? Cuenta cómo es, para que su nota sea justa.</p>
+        <ol class="pasitos">
+          <li>Elige la vivienda.</li>
+          <li>Responde a 6 pasos cortos.</li>
+          <li>Alguien del equipo la revisa antes de publicarla.</li>
+        </ol>
+        <p class="sin-cuenta">Puedes rellenarla sin cuenta: solo te pedimos entrar al final, para enviarla. Nunca publicamos tu nombre ni tu correo.</p>
+        <div class="acciones-camino">
+          <a class="boton" href="aportar.html">Vivo o he vivido aquí</a>
+          <a class="boton sec" href="propiedad.html">Soy la propiedad o la gestora</a>
+          <span class="nota-camino">La propiedad puede aportar datos o responder a una opinión. Lo que dice se muestra aparte y no cambia la nota.</span>
+        </div>
+      </section>
+    </div>
+    <p class="mas">¿Quieres saber más? Cómo puntuamos, qué se publica o qué pasa con tus datos: lo tienes abajo, en <a href="#conoce">Conoce Yingo</a>.</p>
+  </details>
   <div id="cuenta"><p class="sub">Cargando…</p></div>
   <h2 class="seccion-tit" id="conoce">Conoce Yingo</h2>
   <div class="losetas" id="info"></div>
