@@ -3,6 +3,8 @@
 // baremo del motor (motor/baremos.js), para que la nota se calcule igual que en el repositorio.
 //
 // tipo: ops (una opción) · escala (0–10) · multi (varias) · numero · piso · fechas · texto
+// noSe: texto de la opción «no lo sé» en preguntas de escala o de número. Se guarda en datos.no_sabe
+//       (para que el equipo lo vea) y no puntúa: el peso de esa pregunta se reparte entre las demás.
 // noPara: tipos de vivienda en los que no se pregunta (como «aplica» en el Excel)
 // roles: relaciones con la vivienda a las que se pregunta (actual, antiguo, propietario)
 const INQ = ['actual', 'antiguo'];
@@ -65,8 +67,10 @@ const PASOS = [
     { id: 'E02', t: 'Si renovaste, ¿cuánto te subieron?', tipo: 'ops',
       ops: [['Igual o menos que el índice', 'Igual o menor que el índice'], ['Hasta 3 puntos más', 'Hasta 3 puntos más'], ['Más de 3 puntos por encima', 'Más de 3 puntos por encima'], ['No hubo renovación', 'Sin renovación']],
       ayuda: 'El índice es el que se usa por ley para actualizar los alquileres.' },
-    { id: 'E05', t: '¿Cuánto pagabas de luz y gas al mes en invierno?', tipo: 'numero', unidad: '€ al mes', opcional: true, noPara: ['habitacion'], min: 0, max: 2000 },
-    { id: 'E06', t: '¿Y en verano?', tipo: 'numero', unidad: '€ al mes', opcional: true, noPara: ['habitacion'], min: 0, max: 2000 },
+    { id: 'E05', t: '¿Cuánto pagabas de luz y gas al mes en invierno?', tipo: 'numero', unidad: '€ al mes', noPara: ['habitacion'], min: 0, max: 2000,
+      noSe: 'No lo sé o aún no he pasado un invierno aquí' },
+    { id: 'E06', t: '¿Y en verano?', tipo: 'numero', unidad: '€ al mes', noPara: ['habitacion'], min: 0, max: 2000,
+      noSe: 'No lo sé o aún no he pasado un verano aquí' },
   ] },
   { n: 5, titulo: 'La gestión y la convivencia', intro: 'Cómo respondía la propiedad o la gestora y cómo se vivía en la casa.', roles: INQ, preguntas: [
     { id: 'E07', t: 'Cuando algo se estropeaba, ¿cuánto tardaban en arreglarlo?', tipo: 'ops',
@@ -77,8 +81,8 @@ const PASOS = [
     { id: 'E09', t: 'Al irte, ¿te devolvieron la fianza?', tipo: 'ops', roles: ['antiguo'],
       ops: [['Entera', 'Completa'], ['Una parte, con motivo', 'Parcial justificada'], ['Una parte, sin motivo', 'Parcial sin justificar'], ['No', 'No'], ['Todavía no', 'En curso']] },
     { id: 'E10', t: '¿Cuánto ruido había de vecinos y del edificio?', tipo: 'escala', noPara: ['unifamiliar'], min: '0 · muchísimo', max: '10 · ninguno' },
-    { id: 'E11', t: '¿Qué tal se estaba en invierno?', tipo: 'escala', min: '0 · mucho frío', max: '10 · muy bien' },
-    { id: 'E12', t: '¿Y en verano?', tipo: 'escala', min: '0 · mucho calor', max: '10 · muy bien' },
+    { id: 'E11', t: '¿Qué tal se estaba en invierno?', tipo: 'escala', min: '0 · mucho frío', max: '10 · muy bien', noSe: 'Aún no he pasado un invierno aquí' },
+    { id: 'E12', t: '¿Y en verano?', tipo: 'escala', min: '0 · mucho calor', max: '10 · muy bien', noSe: 'Aún no he pasado un verano aquí' },
   ] },
   { n: 6, titulo: 'En resumen', intro: 'Tu valoración general y, si quieres, unas palabras para quien venga detrás.', preguntas: [
     { id: 'E13', t: 'En conjunto, ¿qué nota le pones a tu experiencia aquí?', tipo: 'escala', roles: INQ, min: '0 · muy mala', max: '10 · excelente' },
@@ -104,6 +108,7 @@ function aplica(q, r) {
 function etiquetaDe(id, valor) {
   const q = PREGUNTA[id];
   if (valor === null || valor === undefined || valor === '') return '—';
+  if (valor === 'no_sabe') return q?.noSe || 'No lo sabe';
   if (q?.ops) {
     if (Array.isArray(valor)) return valor.map((v) => (q.ops.find((o) => o[1] === v) || [v])[0]).join(', ');
     return (q.ops.find((o) => o[1] === valor) || [String(valor)])[0];
@@ -117,14 +122,17 @@ function etiquetaDe(id, valor) {
 function aFicha(r, edificioId) {
   const respuestas = {};
   const datos = {};
+  const noSabe = [];
   for (const q of TODAS) {
     if (['F01', 'F05', 'F06', 'F03', 'F02', 'F04', 'comentario'].includes(q.id)) continue;
     if (!aplica(q, r)) continue;
     const v = r[q.id];
     if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) continue;
+    if (v === 'no_sabe') { noSabe.push(q.id); continue; }
     if (q.dato) datos[q.dato] = q.tipo === 'numero' ? Number(v) : v;
     else respuestas[q.id] = q.tipo === 'escala' || q.tipo === 'numero' ? Number(v) : v;
   }
+  if (noSabe.length) datos.no_sabe = noSabe;
   return {
     edificio_id: edificioId, tipo: r.F01, rol: r.F06 === 'propietario' ? 'antiguo_propietario' : 'inquilino',
     planta: r.F01 === 'unifamiliar' ? null : r.planta, puerta: r.F01 === 'unifamiliar' ? null : r.puerta,
@@ -141,6 +149,7 @@ function deFicha(f) {
     entrada: f.fecha_entrada ? f.fecha_entrada.slice(0, 7) : '', salida: f.fecha_salida ? f.fecha_salida.slice(0, 7) : '',
     comentario: f.comentario || '' };
   for (const [k, v] of Object.entries(f.respuestas || {})) r[k] = typeof v === 'number' ? String(v) : v;
+  for (const id of (f.datos && f.datos.no_sabe) || []) r[id] = 'no_sabe';
   for (const q of TODAS) if (q.dato && f.datos && f.datos[q.dato] !== undefined) r[q.id] = Array.isArray(f.datos[q.dato]) ? f.datos[q.dato] : String(f.datos[q.dato]);
   return r;
 }

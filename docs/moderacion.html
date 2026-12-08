@@ -139,8 +139,9 @@ async function pintarLista(titulo, explica, estados, buscar = null) {
 // ── Ficha ────────────────────────────────────────────────────────────────────
 function tablaRespuestas(f, bloque) {
   const qs = TODAS.filter((q) => (bloque === 'A2' ? /^V/.test(q.id) : /^E/.test(q.id)) && q.id !== 'E01');
-  const filas = qs.filter((q) => f.respuestas[q.id] !== undefined || (q.dato && f.datos[q.dato] !== undefined)).map((q) => {
-    const v = q.dato ? f.datos[q.dato] : f.respuestas[q.id];
+  const noSabe = f.datos.no_sabe || [];
+  const filas = qs.filter((q) => f.respuestas[q.id] !== undefined || (q.dato && f.datos[q.dato] !== undefined) || noSabe.includes(q.id)).map((q) => {
+    const v = noSabe.includes(q.id) ? 'no_sabe' : q.dato ? f.datos[q.dato] : f.respuestas[q.id];
     const p = f.puntos[q.id];
     return `<tr><td class="mono">${q.id}</td><td>${esc(q.t)}</td><td>${esc(etiquetaDe(q.id, v))}</td>
       <td class="num puntos">${q.dato ? '<span class="etq">contexto</span>' : p === null || p === undefined ? '<span class="etq">no puntúa</span>' : num(p, p % 1 ? 1 : 0)}</td></tr>`;

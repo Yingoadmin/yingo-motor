@@ -68,7 +68,8 @@ function htmlPregunta(q) {
       `<button type="button" class="op" data-q="${q.id}" data-v="${i}" aria-pressed="${r[q.id] === String(i)}">${i}</button>`).join('')}</div>
       <div class="extremos"><span>${esc(q.min)}</span><span>${esc(q.max)}</span></div>`;
   } else if (q.tipo === 'numero') {
-    cuerpo = `<label class="campo"><span class="ayuda">${esc(q.unidad)}</span><input type="number" inputmode="numeric" min="${q.min}" max="${q.max}" data-campo="${q.id}" value="${esc(r[q.id] ?? '')}"></label>`;
+    const ns = r[q.id] === 'no_sabe';
+    cuerpo = `<label class="campo"><span class="ayuda">${esc(q.unidad)}</span><input type="number" inputmode="numeric" min="${q.min}" max="${q.max}" data-campo="${q.id}" value="${ns ? '' : esc(r[q.id] ?? '')}" ${ns ? 'disabled' : ''}></label>`;
   } else if (q.tipo === 'piso') {
     cuerpo = `<div class="dos"><label class="campo">Planta<select data-campo="planta"><option value="">Elige…</option>${PLANTAS.map((p) =>
       `<option ${r.planta === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
@@ -80,6 +81,7 @@ function htmlPregunta(q) {
     cuerpo = `<textarea data-campo="${q.id}" maxlength="${q.max}" aria-label="${esc(q.t)}">${esc(r[q.id] ?? '')}</textarea>
       <div class="ayuda" style="text-align:right" id="contador-${q.id}">${(r[q.id] || '').length} / ${q.max}</div>`;
   }
+  if (q.noSe) cuerpo += `<button type="button" class="op" data-q="${q.id}" data-v="no_sabe" aria-pressed="${r[q.id] === 'no_sabe'}">${esc(q.noSe)}</button>`;
   return `<section class="pregunta" id="q-${q.id}"><div class="t">${esc(q.t)}${opc}</div>${q.tipo === 'texto' ? ayuda + cuerpo : cuerpo + ayuda}</section>`;
 }
 
@@ -101,6 +103,7 @@ function faltas(paso) {
     const v = r[q.id];
     const vacia = v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
     if (vacia) { if (!q.opcional) f.push(`Falta: ${q.t}`); continue; }
+    if (v === 'no_sabe') continue;
     if (q.tipo === 'numero' && (Number(v) < q.min || Number(v) > q.max || Number.isNaN(Number(v)))) f.push(`Revisa el número de: ${q.t}`);
   }
   return f;
@@ -274,6 +277,8 @@ main.addEventListener('click', (ev) => {
     let sel = est.r[id] || [];
     sel = sel.includes(v) ? sel.filter((x) => x !== v) : v === 'Ninguno' ? ['Ninguno'] : [...sel.filter((x) => x !== 'Ninguno'), v];
     est.r[id] = sel;
+  } else if (b.dataset.v === 'no_sabe' && est.r[b.dataset.q] === 'no_sabe') {
+    delete est.r[b.dataset.q];
   } else {
     est.r[b.dataset.q] = b.dataset.v;
   }
