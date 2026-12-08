@@ -19,7 +19,7 @@ Este repositorio es público para que cualquiera pueda comprobar cómo se calcul
 | `tests/` | 23 comprobaciones automáticas del motor, con el resultado esperado calculado a mano |
 | `web/` | Banco de pruebas del motor: una página que funciona sola al abrirla |
 | `base_de_datos/` | Los scripts que crean la base de datos y los programas que cargan los datos públicos. Tiene su propia nota (`LEEME.md`) |
-| `docs/` | El mapa de prueba que se publica en la dirección de arriba |
+| `docs/` | El mapa de prueba que se publica en la dirección de arriba; en `docs/pruebas/`, la versión de pruebas completa (cuestionario, propiedad, moderación y páginas de información) |
 
 ## Cómo se calcula (resumen)
 
@@ -44,6 +44,8 @@ Hay tres notas:
 nota = (n × lo que dicen sus n fichas + 3 × media del entorno) ÷ (n + 3)
 
 Así una sola ficha, buena o mala, no decide la nota, no hay saltos y las fichas que confirman nunca la llevan más allá de lo que dicen. Si no hay viviendas con nota alrededor (300, 600 o 1.000 m), se usa la media de todas; si aún no hay ninguna, se parte de 6. Cada ficha pesa según su nivel de verificación. La **fiabilidad** (cuántas fichas hay y cuánto coinciden) se muestra aparte, como etiqueta: no sube ni baja la nota.
+
+**Subarriendo** (motor v0.3.1): si dos fichas de la misma vivienda coinciden en fechas porque una persona alquilaba una habitación a otra que tenía el contrato, el equipo puede marcar la del subarrendado para que cuente en A2 (cómo es la vivienda) pero no en B (la gestión del alquiler): su casero no era la propiedad.
 
 - **Nota de alquiler:** A1 × 35 % + A2 × 25 % + B × 40 %, menos las penalizaciones (como mucho −4).
 - **Nota de compra:** A1 × 60 % + A2 × 40 %, menos las penalizaciones del edificio.

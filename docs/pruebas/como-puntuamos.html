@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Yingo · Cómo puntuamos</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="comun.js"></script>
+</head>
+<body>
+<header class="cab" id="cabecera"></header>
+<main id="contenido" class="info" tabindex="-1">
+<article>
+  <h1>Cómo puntuamos</h1>
+  <p class="entradilla">Cada vivienda tiene hasta tres notas de 0 a 10. Aquí te contamos de dónde sale cada una, con todos los números. El código que las calcula es público.</p>
+
+  <div class="resumen-caja"><h2>En pocas palabras</h2>
+    <ul>
+      <li>La <b>nota del sitio</b> sale de datos públicos: transporte, ruido, aire, servicios, antigüedad del edificio…</li>
+      <li>La <b>nota de la vivienda</b> y la de la <b>experiencia de alquiler</b> salen de lo que cuentan quienes viven o han vivido allí.</li>
+      <li>Las tres siguen el <b>índice Yingo</b>: se parte de 10 y cada carencia resta. Lo normal no suma.</li>
+      <li>Con pocas opiniones, una vivienda se parece a las de su alrededor; con más, a lo que cuentan sus opiniones.</li>
+      <li>La propiedad nunca puntúa su vivienda, y nadie paga por cambiar una nota.</li>
+    </ul></div>
+
+  <h2>Las tres notas</h2>
+  <div class="tabla-scroll"><table class="tabla">
+    <caption>Qué mide cada nota y de dónde salen los datos</caption>
+    <thead><tr><th scope="col">Nota</th><th scope="col">Qué mide</th><th scope="col">De dónde salen los datos</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Del sitio</th><td>Dónde está el edificio: transporte, ruido, aire, servicios cercanos, antigüedad</td><td>Datos públicos (Catastro, Ayuntamiento de Madrid, INE, Ministerio de Vivienda, OpenStreetMap, Inside Airbnb). Existe para cualquier dirección.</td></tr>
+      <tr><th scope="row">De la vivienda</th><td>Cómo es la casa: luz, humedades, estado, ascensor, aislamiento, el edificio y la calle</td><td>Quienes viven o han vivido allí (inquilinos y antiguos propietarios)</td></tr>
+      <tr><th scope="row">De la experiencia de alquiler</th><td>Cómo se vive de alquiler: subidas, fianza, averías, contrato, empadronamiento, ruido, confort</td><td>Solo quienes viven o han vivido allí de alquiler</td></tr>
+    </tbody></table></div>
+  <p>Con esas tres se calculan la <b>nota de alquiler</b> y la <b>nota de compra</b> (más abajo te explicamos cómo).</p>
+
+  <h2>El índice Yingo: se parte de 10 y se resta</h2>
+  <p>Cada criterio se puntúa de 0 a 10 y tiene un máximo que puede restar. Tener algo bien (un 10) no suma nada: es lo normal. Tener algo mal resta, y las restas se multiplican:</p>
+  <div class="formula">factor = 1 − «puede restar hasta» × (1 − puntos ÷ 10)<br>nota = 10 × factor₁ × factor₂ × factor₃ × …</div>
+  <p><b>Ejemplo:</b> el metro más cercano está a 800 metros, que son 4 puntos. El metro puede restar hasta un 25 %, así que resta el 25 % × (1 − 0,4) = 15 %: la nota se multiplica por 0,85.</p>
+  <p><b>¿Por qué multiplicar y no hacer la media?</b> Con una media, muchas cosas buenas tapan una muy mala: un piso con metro, parque y farmacia al lado sacaría buena nota aunque tuviera un ruido insoportable. Multiplicando, una carencia grave se nota siempre. La idea viene de la geotecnia, donde la calidad de una roca se mide multiplicando sus defectos (el índice Q de Barton).</p>
+
+  <div class="calc" id="calc-indice" aria-labelledby="tit-calc1">
+    <b id="tit-calc1">Pruébalo: un edificio con tres criterios</b>
+    <label><span>Metro (resta hasta 25 %)</span><input type="range" min="0" max="10" step="1" value="10" data-r="0.25" aria-label="Puntos del metro"><output>10</output></label>
+    <label><span>Ruido (resta hasta 25 %)</span><input type="range" min="0" max="10" step="1" value="10" data-r="0.25" aria-label="Puntos del ruido"><output>10</output></label>
+    <label><span>Parque (resta hasta 10 %)</span><input type="range" min="0" max="10" step="1" value="10" data-r="0.10" aria-label="Puntos del parque"><output>10</output></label>
+    <div>Nota: <span class="resultado" id="res-indice" aria-live="polite">10,0</span></div>
+  </div>
+
+  <h2>La nota del sitio</h2>
+  <p>Estos son los criterios, lo que puede restar cada uno y cómo se pasa de la medida a los puntos. Entre dos valores de la tabla, los puntos cambian poco a poco, sin saltos.</p>
+  <div class="tabla-scroll"><table class="tabla"><caption>Criterios de la nota del sitio. «Medida → puntos»: entre dos valores, los puntos cambian en línea recta.</caption><thead><tr><th scope="col">Criterio</th><th scope="col">Qué medimos</th><th scope="col" class="num">Puede restar hasta</th><th scope="col">Medida → puntos</th></tr></thead><tbody><tr><th scope="row">Metro o Cercanías</th><td>Distancia al acceso más cercano</td><td class="num">25 %</td><td>200 m → 10 · 400 m → 8 · 800 m → 4 · 1.200 m → 1 · 1.600 m → 0</td></tr><tr><th scope="row">Autobús</th><td>Distancia a la parada más cercana</td><td class="num">10 %</td><td>150 m → 10 · 300 m → 7 · 500 m → 3 · 800 m → 0</td></tr><tr><th scope="row">Ruido del tráfico</th><td>Lden en la fachada más expuesta</td><td class="num">25 %</td><td>50 dB → 10 · 55 dB → 8 · 60 dB → 5,5 · 65 dB → 3 · 70 dB → 1 · 75 dB → 0</td></tr><tr><th scope="row">Aire</th><td>NO₂, media anual</td><td class="num">15 %</td><td>10 µg/m³ → 10 · 20 µg/m³ → 7 · 30 µg/m³ → 4 · 40 µg/m³ → 1 · 50 µg/m³ → 0</td></tr><tr><th scope="row">Parque de más de 1 ha</th><td>Distancia a su borde</td><td class="num">10 %</td><td>100 m → 10 · 300 m → 8 · 600 m → 5 · 1.000 m → 2 · 1.500 m → 0</td></tr><tr><th scope="row">Centro de salud</th><td>Distancia al más cercano</td><td class="num">15 %</td><td>300 m → 10 · 600 m → 8 · 1.000 m → 5 · 1.500 m → 2 · 2.000 m → 0</td></tr><tr><th scope="row">Colegio público</th><td>Distancia al más cercano</td><td class="num">10 %</td><td>300 m → 10 · 600 m → 7 · 1.000 m → 3 · 1.500 m → 0</td></tr><tr><th scope="row">Supermercado y farmacia</th><td>Cada distancia con esta curva; luego la media</td><td class="num">10 %</td><td>150 m → 10 · 300 m → 8 · 600 m → 4 · 1.000 m → 0</td></tr><tr><th scope="row">Pisos turísticos</th><td>Por cada 100 viviendas de la sección censal</td><td class="num">15 %</td><td>0 → 10 · 1 → 9 · 3 → 7 · 6 → 4,5 · 10 → 2 · 20 → 0</td></tr><tr><th scope="row">Antigüedad del edificio</th><td>Año de construcción (Catastro)</td><td class="num">20 %</td><td>1900 → 2,5 · 1940 → 3 · 1979 → 4 · 1988 → 5,5 · 2006 → 7 · 2009 → 8,5 · 2015 → 9,3 · 2021 → 10</td></tr><tr><th scope="row">Depuradora o vertedero</th><td>Distancia a la instalación más cercana</td><td class="num">20 %</td><td>250 m → 0 · 1.000 m → 10</td></tr></tbody></table></div>
+  <p>Si a un edificio le falta un dato (por ejemplo, no hay medida de ruido en su fachada), lo estimamos con los puntos de medida más cercanos o, si no los hay, con la media del barrio o del distrito. En la ficha verás que ese dato es estimado.</p>
+  <p>El alquiler habitual de la zona y la renta media de sus vecinos se muestran como contexto, pero no puntúan.</p>
+
+  <h2>La nota de la vivienda y la de la experiencia de alquiler</h2>
+  <p>Funcionan igual que la del sitio: se parte de 10 y cada respuesta solo puede restar. Lo que puede restar cada pregunta depende de su impacto: alto, hasta un 20 %; medio, hasta un 12 %; bajo, hasta un 6 %.</p>
+  <ul>
+    <li>Si respondes «no lo sé» o la pregunta no aplica (por ejemplo, el ascensor en una casa), esa pregunta no resta.</li>
+    <li>Lo que se cuenta del edificio (derramas, inspección técnica, fachada, plagas) vale para todas sus viviendas.</li>
+    <li>Si dos personas cuentan cosas distintas, se hace la media de sus respuestas, y las opiniones verificadas pesan más.</li>
+    <li>Quien vivía de subarriendo (alquilaba una habitación a otro inquilino) cuenta para cómo es la vivienda, pero no para la gestión del alquiler: su casero no era la propiedad.</li>
+  </ul>
+  <details><summary>Ver las preguntas de la vivienda y lo que puede restar cada una</summary><div class="tabla-scroll"><table class="tabla"><thead><tr><th scope="col">Pregunta</th><th scope="col">Impacto</th><th scope="col" class="num">Puede restar hasta</th><th scope="col">Vale para</th></tr></thead><tbody><tr><th scope="row">Luz natural</th><td>medio</td><td class="num">12 %</td><td>vivienda</td></tr><tr><th scope="row">Ventanas al exterior</th><td>bajo</td><td class="num">6 %</td><td>vivienda</td></tr><tr><th scope="row">Agua caliente y presión</th><td>bajo</td><td class="num">6 %</td><td>vivienda</td></tr><tr><th scope="row">Estado y acabados</th><td>medio</td><td class="num">12 %</td><td>vivienda</td></tr><tr><th scope="row">Humedades o moho</th><td>alto</td><td class="num">20 %</td><td>vivienda</td></tr><tr><th scope="row">Ascensor</th><td>medio</td><td class="num">12 %</td><td>vivienda</td></tr><tr><th scope="row">Seguridad en la calle de día</th><td>alto</td><td class="num">20 %</td><td>vivienda</td></tr><tr><th scope="row">Seguridad en la calle de noche</th><td>alto</td><td class="num">20 %</td><td>vivienda</td></tr><tr><th scope="row">Derramas</th><td>alto</td><td class="num">20 %</td><td>edificio</td></tr><tr><th scope="row">Inspección técnica del edificio</th><td>alto</td><td class="num">20 %</td><td>edificio</td></tr><tr><th scope="row">Tejado, fachada y bajantes</th><td>medio</td><td class="num">12 %</td><td>edificio</td></tr><tr><th scope="row">Aislamiento</th><td>medio</td><td class="num">12 %</td><td>vivienda</td></tr><tr><th scope="row">Plagas</th><td>medio</td><td class="num">12 %</td><td>edificio</td></tr></tbody></table></div></details>
+  <details><summary>Ver las preguntas de la experiencia de alquiler y lo que puede restar cada una</summary><div class="tabla-scroll"><table class="tabla"><thead><tr><th scope="col">Pregunta</th><th scope="col">Impacto</th><th scope="col" class="num">Puede restar hasta</th><th scope="col">Vale para</th></tr></thead><tbody><tr><th scope="row">Subida al renovar</th><td>alto</td><td class="num">20 %</td><td>vivienda</td></tr><tr><th scope="row">Fianza y garantías</th><td>alto</td><td class="num">20 %</td><td>vivienda</td></tr><tr><th scope="row">Honorarios de agencia</th><td>alto</td><td class="num">20 %</td><td>vivienda</td></tr><tr><th scope="row">Luz y gas en invierno</th><td>medio</td><td class="num">12 %</td><td>vivienda</td></tr><tr><th scope="row">Luz y gas en verano</th><td>medio</td><td class="num">12 %</td><td>vivienda</td></tr><tr><th scope="row">Arreglo de averías</th><td>alto</td><td class="num">20 %</td><td>vivienda</td></tr><tr><th scope="row">Claridad del contrato</th><td>medio</td><td class="num">12 %</td><td>vivienda</td></tr><tr><th scope="row">Devolución de la fianza</th><td>alto</td><td class="num">20 %</td><td>vivienda</td></tr><tr><th scope="row">Ruido de vecinos</th><td>alto</td><td class="num">20 %</td><td>vivienda</td></tr><tr><th scope="row">Confort en invierno</th><td>medio</td><td class="num">12 %</td><td>vivienda</td></tr><tr><th scope="row">Confort en verano</th><td>medio</td><td class="num">12 %</td><td>vivienda</td></tr><tr><th scope="row">Valoración global</th><td>alto</td><td class="num">20 %</td><td>vivienda</td></tr><tr><th scope="row">La recomendarían</th><td>medio</td><td class="num">12 %</td><td>vivienda</td></tr><tr><th scope="row">Tipo de contrato</th><td>medio</td><td class="num">12 %</td><td>vivienda</td></tr><tr><th scope="row">Empadronamiento</th><td>medio</td><td class="num">12 %</td><td>vivienda</td></tr></tbody></table></div></details>
+
+  <h2>Cuantas más opiniones, más se parece a lo que cuentan</h2>
+  <p>Una sola opinión, buena o mala, no debería decidir la nota de una vivienda. Por eso cada vivienda empieza con la nota de las viviendas de su alrededor y se va acercando a lo que dicen sus opiniones a medida que llegan:</p>
+  <div class="formula">nota = (n × lo que dicen sus n opiniones + 3 × media del entorno) ÷ (n + 3)</div>
+  <p>El entorno son las viviendas con nota a menos de 300 m, 600 m o 1.000 m (lo primero que reúna al menos 5 viviendas). Si no hay bastantes, se usa la media de todas las viviendas con nota; y si todavía no hay ninguna, se parte de 6. Así, muchas opiniones que coinciden acercan la nota a lo que dicen, pero nunca la llevan más allá.</p>
+  <div class="calc" id="calc-bayes" aria-labelledby="tit-calc2">
+    <b id="tit-calc2">Pruébalo: una vivienda en un entorno de 6</b>
+    <label><span>Opiniones</span><input type="range" min="1" max="20" step="1" value="1" id="b-n" aria-label="Número de opiniones"><output id="o-n">1</output></label>
+    <label><span>Lo que dicen</span><input type="range" min="0" max="10" step="0.5" value="10" id="b-m" aria-label="Nota que dan las opiniones"><output id="o-m">10</output></label>
+    <div>Nota: <span class="resultado" id="res-bayes" aria-live="polite">—</span></div>
+  </div>
+
+  <h2>La fiabilidad, aparte</h2>
+  <p>Junto a cada nota verás una etiqueta de fiabilidad (Alta, Buena, Media, Baja o Insuficiente). Dice cuánta información hay y cuánto coincide entre sí. <b>No sube ni baja la nota</b>: es para que sepas cuánto fiarte de ella. Con menos de 3 opiniones, la fiabilidad es «Insuficiente».</p>
+
+  <h2>Cuánto pesa cada opinión</h2>
+  <p>Las opiniones verificadas pesan más. Así, unas pocas opiniones verificadas pesan más que muchas sin verificar, y es más difícil inflar o hundir una nota con cuentas falsas.</p>
+  <div class="tabla-scroll"><table class="tabla"><caption>Peso de cada opinión según cómo se ha verificado</caption><thead><tr><th scope="col">Nivel</th><th scope="col">Qué hace falta</th><th scope="col" class="num">Peso en la nota de la vivienda</th><th scope="col" class="num">Peso en la experiencia de alquiler</th></tr></thead><tbody><tr><th scope="row">Sin verificar</th><td>Una cuenta con correo</td><td class="num">0,50</td><td class="num">0,30</td></tr><tr><th scope="row">Teléfono verificado</th><td>Un código por SMS</td><td class="num">0,65</td><td class="num">0,55</td></tr><tr><th scope="row">Inquilino verificado</th><td>El contrato de alquiler, revisado y borrado</td><td class="num">0,90</td><td class="num">1,90 (×2)</td></tr><tr><th scope="row">Antiguo propietario verificado</th><td>La escritura de venta o una nota simple antigua, revisada y borrada</td><td class="num">0,90</td><td class="num">no opina sobre el alquiler</td></tr></tbody></table></div>
+  <p>Los documentos de verificación (contrato, escritura) se revisan y se borran: solo guardamos que se comprobaron. Las opiniones de hace más de 5 años dejan de contar.</p>
+
+  <h2>La nota de alquiler y la de compra</h2>
+  <div class="formula">Alquiler = sitio × 35 % + vivienda × 25 % + experiencia × 40 % − penalizaciones<br>Compra = sitio × 60 % + vivienda × 40 % − penalizaciones del edificio</div>
+  <p>Sin opiniones de inquilinos no hay nota de alquiler: se muestra la del sitio. Las penalizaciones se restan al final y, entre todas, no pueden quitar más de 4 puntos.</p>
+
+  <h2>Sellos y penalizaciones</h2>
+  <p>Con al menos 3 opiniones en un edificio, y cuando afectan al 20 % o más de sus viviendas, aparecen estos sellos. Un sello nunca dice que algo sea ilegal.</p><ul><li><b>🐝 Colmena:</b> muchas viviendas en alquiler convencional. Solo informa.</li><li><b>🐓 Granja:</b> muchas viviendas alquiladas por habitaciones. Resta 0,5 puntos a la nota de la vivienda.</li><li><b>🐟 Pecera:</b> muchas viviendas anunciadas en plataformas de alquiler turístico. Resta 0,5 puntos a la nota final. No indica si tienen licencia.</li></ul><p>Además, si el Catastro dice que el uso del edificio no es residencial, se restan 2,5 puntos. La cercanía a una depuradora o un vertedero ya no es una penalización aparte: es un criterio más del índice del sitio.</p>
+
+  <h2>Las etiquetas</h2>
+  <div class="tabla-scroll"><table class="tabla" style="max-width:360px"><caption>Etiqueta de cada nota</caption><thead><tr><th scope="col">Etiqueta</th><th scope="col" class="num">Nota</th></tr></thead><tbody><tr><th scope="row">Excepcional</th><td class="num">9,0 – 10,0</td></tr><tr><th scope="row">Muy bueno</th><td class="num">7,5 – 8,9</td></tr><tr><th scope="row">Bueno</th><td class="num">6,0 – 7,4</td></tr><tr><th scope="row">Regular</th><td class="num">4,5 – 5,9</td></tr><tr><th scope="row">Bajo</th><td class="num">3,0 – 4,4</td></tr><tr><th scope="row">Muy bajo</th><td class="num">0,0 – 2,9</td></tr></tbody></table></div>
+
+  <h2>Lo que aún estamos ajustando</h2>
+  <p>Lo que puede restar cada criterio, el peso del entorno (que vale como 3 opiniones), el punto de partida y los radios son propuestas. Las ajustaremos con las primeras opiniones reales y lo publicaremos aquí, con fecha.</p>
+  <p class="nota-legal">La nota Yingo es orientativa: no sustituye a una inspección técnica, una tasación ni asesoramiento legal. El código que calcula las notas es público: <a href="https://github.com/Yingoadmin/yingo-motor">github.com/Yingoadmin/yingo-motor</a>. Método 0.3.1.</p>
+</article>
+</main>
+<script>
+montarPaginaInfo('cómo puntuamos', 'como-puntuamos.html');
+const fmt = (x) => x.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const ci = document.getElementById('calc-indice');
+const pintaIndice = () => {
+  let f = 1;
+  ci.querySelectorAll('input').forEach((i) => { i.nextElementSibling.value = i.value; f *= 1 - Number(i.dataset.r) * (1 - Number(i.value) / 10); });
+  document.getElementById('res-indice').textContent = fmt(10 * f);
+};
+ci.addEventListener('input', pintaIndice); pintaIndice();
+const K = Number('3') || 3, PREVIA = 6;
+const pintaBayes = () => {
+  const n = Number(document.getElementById('b-n').value), m = Number(document.getElementById('b-m').value);
+  document.getElementById('o-n').value = n; document.getElementById('o-m').value = m;
+  document.getElementById('res-bayes').textContent = fmt((n * m + K * PREVIA) / (n + K));
+};
+document.getElementById('calc-bayes').addEventListener('input', pintaBayes); pintaBayes();
+</script>
+</body>
+</html>

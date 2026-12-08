@@ -107,7 +107,9 @@ function clasificarFicha(ficha, hoy, config) {
     if (new Date(ficha.fechaSalida) < limite) return { motivo: `Opinión de más de ${config.caducidadAnios} años (L08)` };
   }
   if (ficha.rol === 'antiguo_propietario') return { bloques: ['A2'] };
-  if (ficha.rol === 'inquilino') return { bloques: ['A2', 'B'] };
+  // D39: quien vivía de subarriendo cuenta para cómo es la vivienda (A2), pero no para la gestión
+  // del alquiler (B): su casero era otro inquilino, no la propiedad.
+  if (ficha.rol === 'inquilino') return { bloques: ficha.soloVivienda ? ['A2'] : ['A2', 'B'] };
   return { motivo: `Rol desconocido: «${ficha.rol}»` };
 }
 
@@ -338,7 +340,7 @@ export function calcular(entrada, datos, config = CONFIG) {
 
   const nota = (x) => (x === null ? null : { valor: redondear1(x), exacto: x, etiqueta: etiqueta(x, config) });
   return {
-    version: datos.version, motor: '0.3.0',
+    version: datos.version, motor: '0.3.1',
     A1: A1.nota === null ? { valor: null, detalle: [] } : { ...nota(A1.nota), detalle: A1.detalle, sinValor: A1.sinValor },
     A2: A2.nota === null ? null : { ...nota(A2.nota), ...A2 },
     B: B.nota === null ? null : { ...nota(B.nota), ...B },

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Yingo · Transparencia</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="comun.js"></script>
+</head>
+<body>
+<header class="cab" id="cabecera"></header>
+<main id="contenido" class="info" tabindex="-1">
+<article>
+  <h1>Transparencia</h1>
+  <p class="entradilla">Todo lo que hace el equipo de Yingo queda anotado en un registro público que nadie puede cambiar. Aquí puedes comprobarlo, ver las cifras de la moderación y, cuando las haya, las cuentas.</p>
+
+  <div class="resumen-caja"><h2>En pocas palabras</h2>
+    <ul>
+      <li>Cada opinión recibida, cada decisión y cada recálculo de una nota se anota en un registro encadenado.</li>
+      <li>Si alguien cambiara o borrara una anotación antigua, la cadena se rompería y se vería aquí.</li>
+      <li>El registro no lleva correos ni respuestas: solo referencias como «F-0012 publicada por M-02».</li>
+      <li>El código es público y las cuentas, cuando haya movimientos, también.</li>
+    </ul></div>
+
+  <h2>El registro público</h2>
+  <div class="tarjeta" id="estado-cadena" aria-live="polite"><p class="ayuda">Comprobando el registro…</p></div>
+  <details><summary>Cómo funciona el registro encadenado</summary>
+    <p>Cada anotación lleva un número, la fecha, quién la hizo, qué hizo y sobre qué. Además lleva una «huella»: un código de 64 caracteres que se calcula (con el algoritmo SHA-256) a partir de todo lo anterior y de la huella de la anotación previa.</p>
+    <p>Si alguien cambiara una anotación antigua, su huella dejaría de cuadrar, y con ella todas las siguientes. Por eso basta con guardar la última huella para poder comprobar que nada de lo anterior ha cambiado. Funciona como una cadena de bloques, pero sin criptomonedas.</p>
+    <p>En «Quién», <b>M-01</b>, <b>M-02</b>… son personas del equipo; <b>autor</b> es quien envió una opinión o una solicitud; <b>sistema</b> son los cálculos automáticos, como recalcular una nota.</p>
+  </details>
+  <h3>Últimas anotaciones</h3>
+  <div class="tabla-scroll" id="ultimas"><p class="ayuda">Cargando…</p></div>
+
+  <h2>Las cifras de la moderación</h2>
+  <div class="indice-info" id="cifras"><div><span class="ayuda">Cargando…</span></div></div>
+
+  <h2>El equipo</h2>
+  <p id="equipo">Cargando…</p>
+  <p>Cada persona del equipo tiene un código fijo que aparece en todo lo que hace. Nadie puede moderar sus propias opiniones o solicitudes.</p>
+
+  <h2>Las cuentas</h2>
+  <p>Todavía no hay movimientos que publicar. Cuando Yingo tenga ingresos o gastos, cada uno aparecerá aquí con su fecha, su importe y su concepto.</p>
+  <ul>
+    <li>Sin publicidad y sin vender datos.</li>
+    <li>Sin dinero de quien tenga intereses en el mercado de la vivienda.</li>
+    <li>Si sobra dinero, la mitad irá a vivienda o acción social y la otra mitad a una reserva. Lo explicamos en el <a href="manifiesto.html">manifiesto</a>.</li>
+  </ul>
+
+  <h2>El código</h2>
+  <p>El código que calcula las notas es público en <a href="https://github.com/Yingoadmin/yingo-motor">github.com/Yingoadmin/yingo-motor</a>. Cualquiera puede leerlo, usarlo y modificarlo sin fines comerciales (licencia PolyForm Noncommercial 1.0.0). Versión del método en uso: <span class="mono" id="version">—</span>. Cómo se calcula cada nota, en <a href="como-puntuamos.html">Cómo puntuamos</a>.</p>
+
+  <h2>Los datos públicos que usamos</h2>
+  <div class="tabla-scroll"><table class="tabla">
+    <caption>Fuentes de la nota del sitio</caption>
+    <thead><tr><th scope="col">Fuente</th><th scope="col">Qué datos</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="https://www.sedecatastro.gob.es/">Catastro</a></th><td>Edificios, año de construcción, número de viviendas y uso</td></tr>
+      <tr><th scope="row"><a href="https://datos.madrid.es/">Ayuntamiento de Madrid</a></th><td>Mapa estratégico de ruido, calidad del aire y callejero oficial</td></tr>
+      <tr><th scope="row"><a href="https://www.ine.es/">Instituto Nacional de Estadística</a></th><td>Secciones censales y renta media de los hogares</td></tr>
+      <tr><th scope="row"><a href="https://www.mivau.gob.es/">Ministerio de Vivienda y Agenda Urbana</a></th><td>Alquiler habitual de la zona (sistema estatal de referencia del precio del alquiler)</td></tr>
+      <tr><th scope="row"><a href="https://www.openstreetmap.org/">OpenStreetMap</a></th><td>Metro, autobús, parques, centros de salud, colegios, supermercados y farmacias</td></tr>
+      <tr><th scope="row"><a href="https://insideairbnb.com/">Inside Airbnb</a></th><td>Pisos turísticos por zona</td></tr>
+    </tbody></table></div>
+  <p>No usamos datos de portales inmobiliarios: solo entrarían con un acuerdo o una licencia oficial.</p>
+</article>
+</main>
+<script>
+const ACCIONES_PUBLICAS = { inicio: 'Inicio del registro', ficha_recibida: 'Opinión recibida', ficha_asignada: 'Opinión asignada a una persona del equipo',
+  ficha_cambiada_por_autor: 'Su autor cambió la opinión', ficha_retirada: 'Su autor retiró la opinión', ficha_borrada: 'Su autor borró la opinión',
+  publicar: 'Opinión publicada', publicar_sin_comentario: 'Opinión publicada sin el comentario', pedir_cambio: 'Se pide un cambio a su autor',
+  corregir: 'Dato corregido', rechazar: 'Opinión no publicada', despublicar: 'Opinión retirada por el equipo', nota_recalculada: 'Nota recalculada',
+  nivel_verificacion: 'Verificación comprobada', alta_equipo: 'Alta en el equipo', baja_equipo: 'Baja del equipo', cambio_puesto: 'Cambio de puesto',
+  motor_actualizado: 'Método actualizado', yingo_actualizado: 'Yingo actualizado',
+  solape_preguntar: 'Fechas coincidentes: se pregunta a su autor', solape_respondido: 'Fechas coincidentes: su autor respondió',
+  solape_mantener: 'Fechas coincidentes: cuentan las dos', solape_solo_vivienda: 'Fechas coincidentes: cuenta solo para la vivienda',
+  solape_retirar: 'Fechas coincidentes: opinión retirada', solicitud_recibida: 'Solicitud recibida', solicitud_respondida: 'Solicitud completada',
+  solicitud_retirada: 'Solicitud retirada por quien la envió', solicitud_asignada: 'Solicitud asignada', solicitud_publicar: 'Solicitud publicada',
+  solicitud_aceptar: 'Solicitud aceptada', solicitud_rechazar: 'Solicitud no aceptada', solicitud_pedir_info: 'Se pide más información',
+  solicitud_despublicar: 'Solicitud despublicada', acreditacion: 'Acreditación de la propiedad', cuenta_borrada: 'Una persona borró su cuenta' };
+
+async function pintar() {
+  const est = document.getElementById('estado-cadena');
+  try {
+    const [t, ult] = await Promise.all([llamar('transparencia'), llamar('cadena_publica', { p_limite: 25 })]);
+    const c = t.cadena;
+    est.innerHTML = `<div class="vivo"><span class="punto" aria-hidden="true" ${c.integra ? '' : 'style="background:var(--rojo)"'}></span>
+        <b>${c.integra ? 'Registro íntegro: ninguna anotación se ha cambiado ni borrado' : `Registro roto en la anotación n.º ${c.primera_rota}`}</b></div>
+      <p style="margin:0">${c.anotaciones} anotaciones · la última, el ${fechaHora(c.ultima_fecha)} · comprobado el ${fechaHora(t.comprobada)}</p>
+      <p class="ayuda" style="margin:0">Última huella:</p><p class="mono" style="margin:0;word-break:break-all">${esc(c.ultima_huella || '—')}</p>
+      <div class="fila"><button class="boton peq sec" id="comprobar">Comprobar otra vez</button></div>`;
+    document.getElementById('comprobar').onclick = pintar;
+    document.getElementById('ultimas').innerHTML = `<table class="tabla"><caption>Las 25 anotaciones más recientes</caption>
+      <thead><tr><th scope="col" class="num">N.º</th><th scope="col">Fecha</th><th scope="col">Quién</th><th scope="col">Qué</th><th scope="col">Sobre qué</th><th scope="col">Huella</th></tr></thead>
+      <tbody>${ult.map((a) => `<tr><td class="num mono">${a.n}</td><td>${fechaHora(a.fecha)}</td><td class="mono">${esc(a.actor)}</td>
+        <td>${esc(ACCIONES_PUBLICAS[a.accion] || a.accion)}</td><td class="mono">${esc(a.objeto || '—')}</td><td class="mono">${esc(a.huella.slice(0, 12))}…</td></tr>`).join('')}</tbody></table>`;
+    const f = t.fichas, s = t.solicitudes;
+    const caja = (n, txt) => `<div><b>${n}</b>${txt}</div>`;
+    document.getElementById('cifras').innerHTML = [
+      caja(f.recibidas, 'opiniones recibidas'), caja(f.publicadas, 'publicadas ahora'), caja(f.verificadas, 'publicadas y verificadas con contrato o escritura'),
+      caja(f.en_revision, 'en revisión'), caja(f.rechazadas, 'no publicadas o retiradas por el equipo'), caja(f.retiradas + f.borradas, 'retiradas o borradas por sus autores'),
+      caja(f.cambios_pedidos, 'veces que se pidió un cambio a su autor'), caja(f.publicadas_sin_comentario, 'publicadas sin el comentario'), caja(t.solapes_resueltos, 'casos de fechas coincidentes resueltos'),
+      caja(s.recibidas, 'solicitudes de la propiedad o de derechos'), caja(s.resueltas_en_plazo, 'resueltas en plazo (30 días)'), caja(s.resueltas_fuera_de_plazo, 'resueltas fuera de plazo'),
+      caja(s.datos_publicados + s.respuestas_publicadas, 'datos o respuestas de la propiedad publicados'), caja(t.cuentas_borradas, 'cuentas borradas por sus titulares'),
+    ].join('');
+    const eq = t.equipo || {};
+    const partes = [['dueno', 'dueño', 'dueños'], ['administracion', 'en administración', 'en administración'], ['moderacion', 'en moderación', 'en moderación']]
+      .filter(([k]) => eq[k]).map(([k, uno, varios]) => `${eq[k]} ${eq[k] === 1 ? uno : varios}`);
+    const total = Object.values(eq).reduce((a, b) => a + b, 0);
+    document.getElementById('equipo').textContent = total ? `Ahora mismo, ${total} ${total === 1 ? 'persona' : 'personas'}: ${partes.join(', ')}.` : 'Todavía no hay equipo.';
+    document.getElementById('version').textContent = t.motor ? `${String(t.motor.motor).replace('-sql', '')} · criterios ${String(t.motor.excel).replace('YCI ', '').replace(' MVP', '')}` : '—';
+  } catch (e) { est.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+}
+montarPaginaInfo('transparencia', 'transparencia.html');
+pintar();
+</script>
+</body>
+</html>

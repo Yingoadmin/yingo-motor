@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Yingo · la propiedad y la gestora</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="comun.js"></script>
+</head>
+<body>
+<header class="cab" id="cabecera"></header>
+<main id="contenido" tabindex="-1"><p class="sub">Cargando…</p></main>
+<script>
+const main = document.getElementById('contenido');
+const params = new URLSearchParams(location.search);
+const est = { pantalla: 'edificio', edificio: null, quien: null, tipo: null, unidad: params.get('unidad') || null,
+  datos: {}, ficha: null, texto: '', que: null, dato: '', pide: null, acreditar: false, yo: null, enviada: null,
+  fe: null, edificios: [], acreditada: false };
+const PLANTAS = ['Sótano', 'Bajo', 'Entreplanta', ...Array.from({ length: 15 }, (_, i) => `${i + 1}º`), 'Ático'];
+const OPCIONES_QUE = [
+  ['datos', 'Aportar datos de la vivienda o del edificio', 'Reformas, certificado energético, ascensor, inspección técnica… Se muestran aparte y no cambian la nota.'],
+  ['respuesta', 'Responder a una opinión', 'Tu respuesta se publica debajo de la opinión, después de revisarla.'],
+  ['correccion', 'Pedir que corrijamos un dato', 'Si algo de la ficha (un dato del sitio o de una opinión) no es correcto.'],
+  ['oposicion', 'Oponerte a la publicación', 'Explica tu situación. La estudiamos y te respondemos con un razonamiento.'],
+];
+const OPCIONES_QUE_DATO = [['sitio', 'Un dato del sitio (año, ruido, distancias, alquiler de la zona…)'], ['opinion', 'Un dato de una opinión'], ['otro', 'Otra cosa']];
+const OPCIONES_PIDE = [['ocultar_puerta', 'Que no se muestren el piso y la puerta'], ['ocultar_opiniones', 'Que no se muestren las opiniones de mi vivienda'], ['otra', 'Otra cosa']];
+const dirTxt = () => `${est.edificio.calle}, ${est.edificio.numero}`;
+const esCasa = () => est.edificio?.tipo === 'unifamiliar';
+const necesitaAcreditar = () => ['datos', 'respuesta', 'oposicion'].includes(est.tipo);
+
+function cabeceraPaso(titulo, intro) {
+  return `${est.edificio ? `<div class="paso-num">${esc(dirTxt())}${est.unidad ? ` · ${esc(est.unidad)}` : ''}</div>` : ''}
+    <div><h1>${esc(titulo)}</h1>${intro ? `<p class="sub">${intro}</p>` : ''}</div>`;
+}
+const pie = (seguir = 'Seguir', desactivado = false) => `<div class="error" id="error-paso" role="alert"></div>
+  <div class="pie-paso"><button type="button" class="boton sec" id="atras">Atrás</button><button type="button" class="boton" id="seguir" ${desactivado ? 'disabled' : ''}>${seguir}</button></div>`;
+const fallo = (t) => { document.getElementById('error-paso').textContent = t; };
+const op = (grupo, valor, texto, ayuda, activo) => `<button type="button" class="op" data-grupo="${grupo}" data-v="${esc(valor)}" aria-pressed="${activo}">${esc(texto)}${ayuda ? `<small>${esc(ayuda)}</small>` : ''}</button>`;
+
+// ── Pantallas ──
+function pintarEdificio() {
+  main.innerHTML = `<div><h1>¿De qué vivienda o edificio eres la propiedad?</h1><p class="sub">Escribe la calle y el número. Por ahora, Yingo cubre el barrio de Sol.</p></div>
+    <label class="campo">Dirección<input type="search" id="buscar" placeholder="Por ejemplo: Calle del Arenal 18" autocomplete="off"></label>
+    <div class="resultados" id="resultados"></div>`;
+  const inp = document.getElementById('buscar');
+  const res = document.getElementById('resultados');
+  const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const pinta = () => {
+    const t = norm(inp.value).split(/\s+/).filter(Boolean);
+    const hits = est.edificios.filter((e) => t.every((w) => e.buscar.includes(w))).slice(0, 40);
+    res.innerHTML = hits.map((e) => `<button type="button" data-id="${e.edificio_id}">${esc(e.calle)}, ${esc(e.numero)}<br><small>${e.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio'}</small></button>`).join('')
+      || '<p class="ayuda" style="padding:10px 14px">No encuentro esa dirección.</p>';
+  };
+  inp.addEventListener('input', pinta);
+  res.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('button[data-id]');
+    if (b) await elegirEdificio(est.edificios.find((e) => String(e.edificio_id) === b.dataset.id));
+  });
+  pinta();
+  inp.focus();
+}
+
+async function elegirEdificio(e) {
+  est.edificio = { edificio_id: e.edificio_id, calle: e.calle, numero: e.numero, tipo: e.tipo };
+  if (e.tipo === 'unifamiliar') est.unidad = 'Casa';
+  try { est.fe = await llamar('mapa_ficha_edificio', { p_edificio: e.edificio_id }); } catch (err) { est.fe = { viviendas: [], opiniones: [] }; }
+  est.pantalla = 'quien';
+  pintar();
+}
+
+function pintarQuien() {
+  main.innerHTML = cabeceraPaso('¿Quién eres?', null)
+    + `<div class="opciones" role="group" aria-label="Quién eres">
+        ${op('quien', 'propietario', 'Soy la propietaria o el propietario', 'La vivienda o el edificio está a tu nombre.', est.quien === 'propietario')}
+        ${op('quien', 'gestora', 'Soy la gestora o la agencia', 'La gestionas por encargo de la propiedad.', est.quien === 'gestora')}</div>
+      <div class="tarjeta verde"><p class="ayuda" style="margin:0">Lo que aportes se muestra aparte, como <b>«declarado por la propiedad»</b>, y <b>no cambia la nota</b>: la nota la ponen los datos públicos y quienes viven o han vivido allí. Yingo nunca cobra por nada que afecte a una nota ni a cómo se ve una vivienda en el mapa.</p></div>`
+    + pie();
+  document.getElementById('atras').onclick = () => { est.pantalla = 'edificio'; pintar(); };
+  document.getElementById('seguir').onclick = () => { if (!est.quien) return fallo('Elige una opción.'); est.pantalla = 'que'; pintar(); };
+}
+
+function pintarQue() {
+  main.innerHTML = cabeceraPaso('¿Qué quieres hacer?', null)
+    + `<div class="opciones" role="group" aria-label="Qué quieres hacer">${OPCIONES_QUE.map(([v, t, a]) => op('tipo', v, t, a, est.tipo === v)).join('')}</div>`
+    + pie();
+  document.getElementById('atras').onclick = () => { est.pantalla = 'quien'; pintar(); };
+  document.getElementById('seguir').onclick = () => {
+    if (!est.tipo) return fallo('Elige una opción.');
+    est.pantalla = esCasa() ? 'detalle' : 'vivienda';
+    pintar();
+  };
+}
+
+function unidadesConocidas() {
+  const u = new Set([...(est.fe?.viviendas || []).map((v) => v.unidad), ...(est.fe?.opiniones || []).map((o) => o.unidad)]);
+  return [...u].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+}
+
+function pintarVivienda() {
+  const conocidas = unidadesConocidas();
+  const otra = est.unidad && est.unidad !== 'Todo el edificio' && !conocidas.includes(est.unidad);
+  const [pl, pu] = otra ? [est.unidad.split(' ')[0], est.unidad.split(' ').slice(1).join(' ')] : ['', ''];
+  main.innerHTML = cabeceraPaso('¿De qué vivienda se trata?', 'Elige una vivienda del edificio o todo el edificio.')
+    + `<div class="opciones" role="group" aria-label="Vivienda">
+        ${op('unidad', 'Todo el edificio', 'Todo el edificio', 'Lo que vale para todas sus viviendas: ascensor, inspección técnica, derramas…', est.unidad === 'Todo el edificio')}
+        ${conocidas.map((u) => op('unidad', u, u, 'Tiene opiniones en Yingo', est.unidad === u)).join('')}
+        ${op('unidad', '__otra', 'Otra vivienda del edificio', null, otra)}</div>
+      <div class="dos ${otra || est.unidad === '__otra' ? '' : 'oculto'}" id="otra-vivienda">
+        <label class="campo">Planta<select id="planta"><option value="">Elige…</option>${PLANTAS.map((p) => `<option ${p === pl ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
+        <label class="campo">Puerta<input type="text" id="puerta" maxlength="6" value="${esc(pu)}" placeholder="B, 2, Izq…"></label></div>`
+    + pie();
+  document.getElementById('atras').onclick = () => { est.pantalla = 'que'; pintar(); };
+  document.getElementById('seguir').onclick = () => {
+    if (!est.unidad) return fallo('Elige una opción.');
+    if (est.unidad === '__otra' || otra) {
+      const p = document.getElementById('planta').value; const d = document.getElementById('puerta').value.trim().toUpperCase();
+      if (!p || !d) return fallo('Indica la planta y la puerta.');
+      est.unidad = `${p} ${d}`;
+    }
+    est.pantalla = 'detalle';
+    pintar();
+  };
+}
+
+function pintarDetalle() {
+  const t = est.tipo;
+  let cuerpo = '';
+  let titulo = '';
+  if (t === 'datos') {
+    titulo = 'Datos que quieres aportar';
+    const deEdificio = est.unidad === 'Todo el edificio';
+    const campos = CAMPOS_PROPIEDAD.filter(([, , , ambito]) => !deEdificio || ambito === 'edificio');
+    const html = (c) => {
+      const [k, etq, tipo] = c;
+      const v = est.datos[k] ?? '';
+      if (Array.isArray(tipo)) return `<label class="campo">${etq}<select data-dato="${k}"><option value="">Sin indicar</option>${tipo.map((o) => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+      if (tipo === 'texto') return `<label class="campo">${etq} <span class="ayuda">(opcional, hasta 300 caracteres, sin nombres ni datos de contacto)</span><textarea data-dato="${k}" maxlength="300" style="min-height:80px">${esc(v)}</textarea></label>`;
+      return `<label class="campo">${etq} <span class="ayuda">(${tipo})</span><input type="number" inputmode="numeric" data-dato="${k}" value="${esc(v)}" ${tipo === 'año' ? 'min="1900" max="2026"' : 'min="10" max="2000"'}></label>`;
+    };
+    cuerpo = `<p class="ayuda" style="margin:0">Rellena solo lo que sepas. Todo es opcional, pero hace falta al menos un dato.</p>
+      ${deEdificio ? '' : `<fieldset><legend>La vivienda</legend>${campos.filter((c) => c[3] === 'vivienda').map(html).join('')}</fieldset>`}
+      <fieldset><legend>El edificio</legend>${campos.filter((c) => c[3] === 'edificio').map(html).join('')}</fieldset>`;
+  } else if (t === 'respuesta') {
+    titulo = '¿A qué opinión respondes?';
+    const ops = (est.fe?.opiniones || []).filter((o) => est.unidad === 'Todo el edificio' || o.unidad === est.unidad);
+    cuerpo = ops.length ? `<div class="opciones" role="group" aria-label="Opiniones">${ops.map((o) => op('ficha', o.codigo,
+        `${o.unidad} · ${o.rol === 'inquilino' ? 'inquilino' : 'antiguo propietario'} · ${o.desde}–${o.hasta || 'hoy'}`,
+        o.comentario ? `«${o.comentario.slice(0, 140)}${o.comentario.length > 140 ? '…' : ''}»` : `Opinión ${o.codigo} · sin comentario`, est.ficha === o.codigo)).join('')}</div>
+      <label class="campo">Tu respuesta <span class="ayuda">(hasta 1.000 caracteres)</span><textarea id="texto" maxlength="1000">${esc(est.texto)}</textarea></label>
+      <p class="ayuda" style="margin:0">Responde a los hechos. No pongas nombres, datos de contacto ni nada que identifique a quien escribió la opinión. Una persona del equipo la revisa antes de publicarla.</p>`
+      : `<div class="tarjeta ambar"><p class="ayuda" style="margin:0">Esta vivienda aún no tiene opiniones publicadas. Cuando las tenga, podrás responder aquí. Mientras tanto, puedes aportar datos de la vivienda.</p></div>`;
+  } else if (t === 'correccion') {
+    titulo = '¿Qué dato no es correcto?';
+    const ops = est.fe?.opiniones || [];
+    cuerpo = `<div class="opciones" role="group" aria-label="Qué dato">${OPCIONES_QUE_DATO.map(([v, tx]) => op('que', v, tx, null, est.que === v)).join('')}</div>
+      ${est.que === 'opinion' ? (ops.length ? `<label class="campo">¿Qué opinión?<select id="ficha"><option value="">Elige…</option>${ops.map((o) => `<option value="${esc(o.codigo)}" ${est.ficha === o.codigo ? 'selected' : ''}>${esc(o.codigo)} · ${esc(o.unidad)} · ${o.desde}–${o.hasta || 'hoy'}</option>`).join('')}</select></label>` : '<p class="ayuda">Este edificio no tiene opiniones publicadas.</p>') : ''}
+      <label class="campo">¿Qué dato? <span class="ayuda">(por ejemplo: año de construcción, renta, ascensor)</span><input type="text" id="dato" maxlength="120" value="${esc(est.dato)}"></label>
+      <label class="campo">Explica qué está mal y cuál es el dato correcto<textarea id="texto" maxlength="1500">${esc(est.texto)}</textarea></label>
+      <p class="ayuda" style="margin:0">Si tienes un documento que lo demuestre, te lo pediremos por un canal seguro. Lo revisamos y lo borramos.</p>`;
+  } else if (t === 'oposicion') {
+    titulo = '¿Qué pides?';
+    cuerpo = `<div class="opciones" role="group" aria-label="Qué pides">${OPCIONES_PIDE.map(([v, tx]) => op('pide', v, tx, null, est.pide === v)).join('')}</div>
+      <label class="campo">Explica tu situación<textarea id="texto" maxlength="1500">${esc(est.texto)}</textarea></label>
+      <p class="ayuda" style="margin:0">Puedes oponerte a que publiquemos información sobre tu vivienda por motivos de tu situación particular. Lo estudiamos caso por caso, frente al interés de quien busca vivienda, y te respondemos en 30 días como máximo con un razonamiento que queda guardado.</p>`;
+  }
+  main.innerHTML = cabeceraPaso(titulo, null) + cuerpo + pie();
+  document.getElementById('atras').onclick = () => { est.pantalla = esCasa() ? 'que' : 'vivienda'; pintar(); };
+  document.getElementById('seguir').onclick = () => {
+    guardarCampos();
+    if (t === 'datos' && !Object.keys(est.datos).length) return fallo('Rellena al menos un dato.');
+    if (t === 'respuesta') {
+      if (!(est.fe?.opiniones || []).length) return fallo('Esta vivienda aún no tiene opiniones a las que responder.');
+      if (!est.ficha) return fallo('Elige la opinión a la que respondes.');
+    }
+    if (t === 'correccion' && !est.que) return fallo('Elige qué tipo de dato es.');
+    if (t === 'correccion' && est.que === 'opinion' && !est.ficha) return fallo('Elige la opinión.');
+    if (t === 'oposicion' && !est.pide) return fallo('Elige qué pides.');
+    if (t !== 'datos' && est.texto.trim().length < 10) return fallo('Explícalo con algo más de detalle.');
+    est.pantalla = necesitaAcreditar() && !est.acreditada ? 'acreditar' : 'revisar';
+    pintar();
+  };
+}
+
+function guardarCampos() {
+  main.querySelectorAll('[data-dato]').forEach((c) => {
+    const v = c.value.trim();
+    if (v === '') delete est.datos[c.dataset.dato]; else est.datos[c.dataset.dato] = c.type === 'number' ? Number(v) : v;
+  });
+  const t = document.getElementById('texto'); if (t) est.texto = t.value;
+  const d = document.getElementById('dato'); if (d) est.dato = d.value;
+  const f = document.getElementById('ficha'); if (f) est.ficha = f.value || null;
+}
+
+function pintarAcreditar() {
+  main.innerHTML = cabeceraPaso('Acredita que eres la propiedad', null)
+    + `<div class="tarjeta"><p style="margin:0">Para publicar datos o una respuesta, y para estudiar una oposición, comprobamos que eres ${est.quien === 'gestora' ? 'la gestora' : 'la propiedad'}:
+        ${est.quien === 'gestora' ? 'con la autorización o el contrato de gestión firmado por la propiedad' : 'con una nota simple del Registro de la Propiedad'}.</p>
+        <p class="ayuda" style="margin:0">Una persona del equipo revisa el documento y <b>lo borra al terminar</b>: solo guardamos que lo comprobó. Basta con hacerlo una vez por edificio.</p></div>
+      <label class="casilla"><input type="checkbox" id="acreditar" ${est.acreditar ? 'checked' : ''}> Quiero acreditarme: enviaré el documento cuando el equipo me lo pida.</label>
+      <p class="ayuda" style="margin:0">Si no te acreditas, el equipo recibirá tu solicitud, pero no podrá publicarla.</p>`
+    + pie();
+  document.getElementById('atras').onclick = () => { est.pantalla = 'detalle'; pintar(); };
+  document.getElementById('seguir').onclick = () => { est.acreditar = document.getElementById('acreditar').checked; est.pantalla = 'revisar'; pintar(); };
+}
+
+function resumen() {
+  const filas = [['Dirección', dirTxt()], ['Vivienda', est.unidad], ['Quién', QUIEN[est.quien]], ['Qué', TIPOS_SOLICITUD[est.tipo]]];
+  if (est.tipo === 'datos') for (const [k, etq] of CAMPOS_PROPIEDAD) if (est.datos[k] !== undefined) filas.push([etq, textoDatoPropiedad(k, est.datos[k])]);
+  if (est.ficha) filas.push(['Opinión', est.ficha]);
+  if (est.tipo === 'correccion') { filas.push(['Tipo de dato', (OPCIONES_QUE_DATO.find((o) => o[0] === est.que) || [, ''])[1]]); if (est.dato) filas.push(['Dato', est.dato]); }
+  if (est.tipo === 'oposicion') filas.push(['Pides', (OPCIONES_PIDE.find((o) => o[0] === est.pide) || [, ''])[1]]);
+  if (est.texto.trim() && est.tipo !== 'datos') filas.push(['Texto', `«${est.texto.trim()}»`]);
+  if (necesitaAcreditar()) filas.push(['Acreditación', est.acreditada ? 'Ya acreditada para este edificio' : est.acreditar ? 'La enviarás cuando te la pidamos' : 'Sin acreditar']);
+  return `<div class="tarjeta resumen"><dl>${filas.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`;
+}
+
+async function pintarRevisar() {
+  const s = await sesion();
+  if (s && !est.yo) { try { est.yo = await llamar('yo'); pintarCabecera('la propiedad', est.yo); } catch (e) {} }
+  main.innerHTML = cabeceraPaso('Revisa y envía', 'Te responderemos en 30 días como máximo.') + resumen()
+    + `<label class="casilla"><input type="checkbox" id="c1" ${est.c1 ? 'checked' : ''}> Lo que cuento es cierto y puedo hablar en nombre de la propiedad de esta vivienda.</label>
+       <label class="casilla"><input type="checkbox" id="c2" ${est.c2 ? 'checked' : ''}> Entiendo que una persona del equipo lo revisa y que, si se publica, aparece aparte y no cambia la nota.</label>
+       <div id="entrar-aqui"></div>`
+    + pie('Enviar', true);
+  const b = document.getElementById('seguir');
+  const chk = () => {
+    est.c1 = document.getElementById('c1').checked; est.c2 = document.getElementById('c2').checked;
+    b.disabled = !(est.c1 && est.c2 && est.yo);
+  };
+  document.getElementById('c1').onchange = chk; document.getElementById('c2').onchange = chk;
+  chk();
+  if (!est.yo) {
+    formularioEntrar(document.getElementById('entrar-aqui'), async () => { est.yo = await llamar('yo'); pintarCabecera('la propiedad', est.yo); await comprobarAcreditada(); pintar(); },
+      'Entra con tu correo y tu contraseña para enviarla. Lo que has escrito sigue aquí.');
+  }
+  document.getElementById('atras').onclick = () => { est.pantalla = necesitaAcreditar() && !est.acreditada ? 'acreditar' : 'detalle'; pintar(); };
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      est.enviada = await llamar('enviar_solicitud', { p: { origen: 'propiedad', tipo: est.tipo, edificio_id: est.edificio.edificio_id,
+        unidad: est.unidad, quien: est.quien, ficha: est.ficha, datos: est.tipo === 'datos' ? est.datos
+          : est.tipo === 'correccion' ? { que: est.que, dato: est.dato } : est.tipo === 'oposicion' ? { pide: est.pide } : {},
+        texto: est.tipo === 'datos' ? null : est.texto, acreditar: est.acreditar } });
+      est.pantalla = 'enviada';
+      est.c1 = est.c2 = false;
+      pintar();
+    } catch (e) { fallo(e.message); b.disabled = false; }
+  };
+}
+
+function pintarEnviada() {
+  main.innerHTML = `<div class="tarjeta verde"><h1>Solicitud ${esc(est.enviada.codigo)} recibida</h1>
+      <p style="margin:0">Te responderemos antes del <b>${fechaLarga(est.enviada.plazo)}</b>.</p></div>
+    <ol class="tarjeta" style="margin:0;padding-left:36px">
+      ${necesitaAcreditar() && !est.acreditada ? '<li>Si pediste acreditarte, el equipo te indicará cómo enviar el documento de forma segura.</li>' : ''}
+      <li>Una persona del equipo la revisa. Si falta algo, te lo pedirá: lo verás en «Mis solicitudes».</li>
+      <li>${est.tipo === 'datos' || est.tipo === 'respuesta' ? 'Si se publica, aparece en la ficha del edificio, aparte y sin cambiar la nota.' : 'Te responderemos con la decisión y su razonamiento.'}</li>
+      <li>Cada paso queda anotado en el <a href="transparencia.html">registro público</a> de Yingo (anotación n.º ${esc(est.enviada.cadena)}).</li>
+    </ol>
+    <div class="fila"><a class="boton" href="index.html">Ver mis solicitudes</a><a class="boton sec" href="mapa.html#e${est.edificio.edificio_id}">Ver el edificio en el mapa</a></div>`;
+}
+
+async function comprobarAcreditada() {
+  est.acreditada = false;
+  if (!est.yo || !est.edificio) return;
+  try {
+    const mias = await llamar('mis_solicitudes');
+    est.acreditada = mias.some((s) => s.origen === 'propiedad' && s.edificio_id === est.edificio.edificio_id && s.acreditacion === 'acreditada');
+  } catch (e) {}
+}
+
+async function pintar() {
+  window.scrollTo(0, 0);
+  if (est.pantalla === 'quien' || est.pantalla === 'acreditar' || est.pantalla === 'revisar') await comprobarAcreditada();
+  if (est.pantalla === 'acreditar' && est.acreditada) est.pantalla = 'revisar';
+  ({ edificio: pintarEdificio, quien: pintarQuien, que: pintarQue, vivienda: pintarVivienda, detalle: pintarDetalle,
+     acreditar: pintarAcreditar, revisar: pintarRevisar, enviada: pintarEnviada })[est.pantalla]();
+}
+
+main.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button.op[data-grupo]');
+  if (!b) return;
+  guardarCampos();
+  const g = b.dataset.grupo;
+  const v = b.dataset.v;
+  if (g === 'quien') est.quien = v;
+  else if (g === 'tipo') { if (est.tipo !== v) { est.ficha = null; est.texto = ''; } est.tipo = v; }
+  else if (g === 'unidad') est.unidad = v;
+  else if (g === 'ficha') est.ficha = v;
+  else if (g === 'que') { est.que = v; if (v !== 'opinion') est.ficha = null; }
+  else if (g === 'pide') est.pide = v;
+  const y = window.scrollY;
+  ({ quien: pintarQuien, que: pintarQue, vivienda: pintarVivienda, detalle: pintarDetalle })[est.pantalla]?.();
+  if (g === 'unidad' && v === '__otra') document.getElementById('otra-vivienda')?.classList.remove('oculto');
+  window.scrollTo(0, y);
+});
+
+async function arrancar() {
+  pintarPie();
+  if (!sb) { pintarCabecera('la propiedad', null); avisoSinConfigurar(main); return; }
+  est.yo = await quienSoy();
+  pintarCabecera('la propiedad', est.yo);
+  try {
+    const { data, error } = await sb.from('mapa_a1').select('edificio_id,calle,numero,tipo').order('calle').order('numero').limit(1000);
+    if (error) throw new Error(error.message);
+    const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    est.edificios = data.map((e) => ({ ...e, buscar: norm(`${e.calle} ${e.numero}`) }));
+    const pedido = params.get('edificio');
+    const e = pedido && est.edificios.find((x) => String(x.edificio_id) === pedido);
+    if (e) return elegirEdificio(e);
+    pintar();
+  } catch (e) {
+    main.innerHTML = `<div class="tarjeta ambar"><h2>Algo ha fallado</h2><p class="ayuda">${esc(e.message)}</p><a class="boton sec" href="index.html">Volver al inicio</a></div>`;
+  }
+}
+arrancar();
+</script>
+</body>
+</html>

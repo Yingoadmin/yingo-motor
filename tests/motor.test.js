@@ -216,6 +216,15 @@ test('el antiguo propietario solo aporta a A2', () => {
   assert.equal(r.alquiler, null);
 });
 
+test('subarriendo: la ficha cuenta para la vivienda (A2) y no para la gestión del alquiler (B) (D39)', () => {
+  const principal = inquilino({ id: 'f1' });
+  const subarrendado = inquilino({ id: 'f2', nivel: 0, soloVivienda: true, respuestas: { V01: 4, E13: 0 } });
+  const r = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [principal, subarrendado], hoy: HOY }, datos);
+  assert.equal(r.A2.fichas, 2); // las dos cuentan para la vivienda
+  assert.equal(r.B.fichas, 1); // solo la del inquilino principal cuenta para la gestión
+  cerca(r.B.media, B_FICHA); // el 0 de E13 del subarrendado no entra
+});
+
 test('los elementos comunes valen para todo el edificio (L10)', () => {
   const vecina = inquilino({ id: 'v', unidad: '1ºB', respuestas: { V15: 'Recurrentes', V01: 10 } });
   const r = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [inquilino(), vecina], hoy: HOY }, datos);

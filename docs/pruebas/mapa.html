@@ -74,6 +74,9 @@ button{background:none;border:0;cursor:pointer}
 .opinion{border-top:1px solid var(--crema-200);padding:10px 0;font-size:12.5px;line-height:1.45}.opinion:first-child{border-top:0}
 .opinion .op-cab{font-weight:500}.opinion .op-meta{color:var(--tinta-60);font-size:11.5px}.opinion q{display:block;margin-top:5px;font-style:italic;quotes:"«" "»"}
 .sello.activo{border-color:var(--verde);background:var(--verde-50)}
+.respuesta-prop{margin-top:7px;padding:7px 10px;border-left:3px solid var(--oro);background:var(--crema-100);border-radius:0 8px 8px 0}.respuesta-prop q{margin-top:3px}
+.decl{margin-top:8px;font-size:12.5px;line-height:1.5}.decl dt{color:var(--tinta-60);font-size:11.5px;margin-top:5px}.decl dd{margin:0}
+.meta a{color:inherit}
 .panel{position:absolute;z-index:8;background:transparent;transition:transform .35s cubic-bezier(.4,0,.2,1)}
 @media (min-width:861px){.panel{top:12px;right:12px;bottom:12px;width:412px;transform:translateX(calc(100% + 24px))}.panel.abierto{transform:none}}
 @media (max-width:860px){.panel{left:0;right:0;bottom:0;max-height:82vh;transform:translateY(105%)}.panel.abierto{transform:none}.leyenda{bottom:22px}.barra{flex-wrap:wrap}.buscador{order:3;flex-basis:100%;max-width:none}}
@@ -191,10 +194,9 @@ button{background:none;border:0;cursor:pointer}
 </head>
 <body>
 <div id="mapa" aria-label="Mapa de notas Yingo"></div>
-<a class="banda-pruebas" href="index.html"><b>Entorno de pruebas</b> · datos inventados · ir al portal</a>
 
 <div class="barra">
-  <div class="marca-caja"><div class="marca">Yingo</div><div class="marca-sub">Sol · entorno de pruebas</div></div>
+  <a class="marca-caja" href="index.html" aria-label="Yingo: ir al inicio" style="text-decoration:none"><div class="marca">Yingo</div><div class="marca-sub">Sol · versión de pruebas</div></a>
   <div class="buscador">
     <span id="ico-buscar"></span>
     <input id="buscar" type="search" placeholder="Busca una calle y número" autocomplete="off" aria-label="Buscar dirección">
@@ -398,7 +400,7 @@ caja.addEventListener('input', () => {
     .sort((a, b) => a.buscar.localeCompare(b.buscar, 'es', { numeric: true })).slice(0, 8);
   res.innerHTML = coincidencias.length ? coincidencias.map((e, i) =>
     `<button class="res" data-res="${i}"><span>${esc(e.calle)}, ${esc(e.numero)}<br><small>${e.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio'} · ${esc(e.distrito || '')}</small></span><b style="color:${colorNota(estado.modo === 'alquiler' ? e.nota : e.compra)}">${num(estado.modo === 'alquiler' ? e.nota : e.compra)}</b></button>`).join('')
-    : `<div class="res"><small>No encuentro esa dirección. El entorno de pruebas solo tiene el barrio de Sol.</small></div>`;
+    : `<div class="res"><small>No encuentro esa dirección. Por ahora, el mapa cubre el barrio de Sol.</small></div>`;
   res.classList.add('visible');
 });
 caja.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && coincidencias[0]) irA(coincidencias[0]); if (ev.key === 'Escape') res.classList.remove('visible'); });
@@ -519,7 +521,16 @@ function pintarFicha(id) {
   const fecha = f.calculado ? new Date(f.calculado).toLocaleDateString('es-ES') : '';
   const filasBloque = (b, icono) => (b && b.detalle ? b.detalle.map((c) => `<div class="fila">${ico(icono)}<div><div class="fila-nom">${esc(CRIT[c.id] || c.id)}</div><div class="fila-val">${c.respuestas} respuesta${c.respuestas === 1 ? '' : 's'} · ${c.resta >= 0.005 ? `resta ${pct(c.resta)} %` : 'no resta'} · máx. ${pct(c.restaHasta)} %</div></div><div class="fila-pts">${num(c.puntos, Math.abs(c.puntos - Math.round(c.puntos)) < 0.05 ? 0 : 1)}<small>/10</small></div></div>`).join('') : '');
   const cuentaBloque = (b) => (b && b.previa ? `<div class="nota-pie"><b>Cómo sale.</b> Como en el sitio, se parte de 10 y cada respuesta solo puede restar: lo normal no suma. Lo que dicen ${b.fichas === 1 ? 'su ficha' : `sus ${b.fichas} fichas`}: <b>${num(b.media)}</b>. La vivienda parte de <b>${num(b.previa.valor)}</b>, ${b.previa.origen === 'entorno' ? `la media de ${b.previa.viviendas} viviendas a menos de ${ent(b.previa.radio)} m` : b.previa.origen === 'ciudad' ? `la media de las ${b.previa.viviendas} viviendas con nota` : 'el punto de partida mientras no haya viviendas con nota alrededor'}, que vale como ${b.k} fichas: (${b.fichas} × ${num(b.media)} + ${b.k} × ${num(b.previa.valor)}) ÷ ${b.fichas + b.k} = <b>${num(b.nota)}</b>. Con cada ficha nueva se parece más a lo que cuentan, sin pasar de ahí. La fiabilidad (${esc(String(b.fiabilidad).toLowerCase())}) no cambia la nota.</div>` : '');
-  const opinionesHtml = fe.opiniones.map((o) => `<div class="opinion"><div class="op-cab">${esc(o.unidad)} · ${o.rol === 'inquilino' ? 'inquilino' : 'antiguo propietario'} · ${o.desde}–${o.hasta || 'hoy'}</div><div class="op-meta">${o.nivel === '2A' || o.nivel === '2C' ? 'Verificada' : 'Sin verificar'} · publicada el ${new Date(o.publicada).toLocaleDateString('es-ES')} · ${esc(o.codigo)}</div>${o.comentario ? `<q>${esc(o.comentario)}</q>` : ''}</div>`).join('');
+  const opinionesHtml = fe.opiniones.map((o) => `<div class="opinion"><div class="op-cab">${esc(o.unidad)} · ${o.rol === 'inquilino' ? 'inquilino' : 'antiguo propietario'} · ${o.desde}–${o.hasta || 'hoy'}</div><div class="op-meta">${o.nivel === '2A' || o.nivel === '2C' ? 'Verificada' : 'Sin verificar'} · publicada el ${new Date(o.publicada).toLocaleDateString('es-ES')} · ${esc(o.codigo)}</div>${o.comentario ? `<q>${esc(o.comentario)}</q>` : ''}${o.respuesta ? `<div class="respuesta-prop"><b>Respuesta de ${o.respuesta.quien === 'gestora' ? 'la gestora' : 'la propiedad'}</b> · ${new Date(o.respuesta.fecha).toLocaleDateString('es-ES')}<q>${esc(o.respuesta.texto)}</q></div>` : ''}</div>`).join('');
+  const ETQ_PROP = {"superficie": "Superficie útil", "reforma": "Última reforma integral", "certificado": "Certificado energético", "calefaccion": "Calefacción", "climatizacion": "Aire acondicionado", "ventanas": "Ventanas", "amueblada": "Amueblada", "ascensor": "Ascensor", "accesible": "Acceso sin escalones", "ite": "Última inspección técnica", "derramas": "Derramas", "mejoras": "Mejoras recientes"};
+  const decls = (fe.propiedad || []).filter((d) => d.unidad === 'Todo el edificio' || !u || d.unidad === u.unidad);
+  const nResp = fe.opiniones.filter((o) => o.respuesta).length;
+  const propiedadHtml = `<div class="propiedad"><div class="prop-cab">${ico('briefcase')}Lo que dice la propiedad</div>`
+    + (decls.length ? decls.map((d) => `<dl class="decl"><dt>${esc(d.unidad)} · ${d.quien === 'gestora' ? 'declarado por la gestora' : 'declarado por la propiedad'} el ${new Date(d.fecha).toLocaleDateString('es-ES')}</dt>`
+        + Object.entries(d.datos).map(([k, v]) => `<dd><b>${esc(ETQ_PROP[k] || k)}:</b> ${esc(k === 'superficie' ? v + ' m²' : v)}</dd>`).join('') + '</dl>').join('')
+      : (nResp ? '' : '<div class="fila-val" style="margin-top:7px">La propiedad o la gestora todavía no ha aportado datos ni respuestas.</div>'))
+    + (nResp ? `<div class="fila-val" style="margin-top:7px">Ha respondido a ${nResp} opinión${nResp === 1 ? '' : 'es'}: las verás en «Lo que cuentan».</div>` : '')
+    + '<span class="prop-sello">Declarado por la propiedad · No se incluye en la nota Yingo</span></div>';
 
 
   panelScroll.innerHTML = `<article class="tarjeton">
@@ -563,16 +574,14 @@ function pintarFicha(id) {
     u && u.b !== null ? filasBloque(u.desglose.B, 'key') + cuentaBloque(u.desglose.B)
       : `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Subidas de renta, fianza, respuesta a averías, devolución de la fianza, ruido o confort: lo cuentan solo quienes han vivido aquí de alquiler.</span></div>`) : ''}
   ${fe.opiniones.length ? plegable('op', 'quote', 'Lo que cuentan', `${fe.opiniones.length} ficha${fe.opiniones.length === 1 ? '' : 's'} publicada${fe.opiniones.length === 1 ? '' : 's'} · revisada${fe.opiniones.length === 1 ? '' : 's'} por el equipo`, '', opinionesHtml) : ''}
-  <div class="propiedad"><div class="prop-cab">${ico('briefcase')}Lo que dice la propiedad</div>
-    <div class="fila-val" style="margin-top:7px">La propiedad o la gestora todavía no ha aportado datos ni respuestas.</div>
-    <span class="prop-sello">Declarado por la propiedad · No se incluye en la nota Yingo</span></div>
+  ${propiedadHtml}
   <div class="acciones">
     <button class="accion a-prin" data-accion="ficha">${ico('user')}<span><b>Vivo o he vivido aquí</b><small>Añade tu ficha · es la que puntúa</small></span>${ico('arrow-right', 'flecha')}</button>
     <button class="accion a-sec" data-accion="propiedad">${ico('briefcase')}<span><b>Soy la propiedad o la gestora</b><small>Responde o aporta datos · se muestran aparte</small></span>${ico('arrow-right', 'flecha')}</button>
     <div class="aviso-fase" id="aviso-fase"></div>
   </div>
   <footer class="legal"><b>La nota Yingo es orientativa.</b> Se calcula con datos públicos y con lo que cuentan personas que han vivido o han sido propietarias de la vivienda. No sustituye a una inspección técnica, una tasación ni asesoramiento legal. Antes de comprar o alquilar, comprueba la información por tu cuenta.
-    <div class="meta">Calculada el ${fecha} · Motor Yingo ${esc(f.version_motor)} · Criterios ${esc(f.version_excel)}<br>Datos en directo de la base de datos de Yingo (UE)</div></footer>
+    <div class="meta">Calculada el ${fecha} · <a href="como-puntuamos.html">Cómo calculamos esta nota</a> · <a href="normas.html">Cómo revisamos las opiniones</a></div></footer>
   </article>`;
 }
 
@@ -582,6 +591,7 @@ document.addEventListener('click', (ev) => {
   if (!t) return;
   if (t.dataset.unidad) { estado.unidad = t.dataset.unidad; pintarFicha(estado.abierto); return; }
   if (t.dataset.accion === 'ficha') { location.href = `aportar.html?edificio=${estado.abierto}`; return; }
+  if (t.dataset.accion === 'propiedad') { location.href = `propiedad.html?edificio=${estado.abierto}${estado.unidad ? '&unidad=' + encodeURIComponent(estado.unidad) : ''}`; return; }
   if (t.dataset.modo) cambiarModo(t.dataset.modo);
   else if (t.dataset.res !== undefined) irA(coincidencias[Number(t.dataset.res)]);
   else if (t.dataset.cerrar !== undefined) cerrarFicha();
@@ -607,7 +617,7 @@ document.getElementById('ico-buscar').outerHTML = ico('search');
 
 async function arrancar() {
   if (SUPABASE_URL.includes('/*') || SUPABASE_KEY.includes('/*')) {
-    avisar('Falta conectar con Supabase', '<p>Este archivo todavía no tiene la dirección del proyecto ni la clave publicable.</p>');
+    avisar('El mapa no está disponible ahora mismo', '<p>Inténtalo de nuevo más tarde.</p>');
     return;
   }
   const est = document.getElementById('estado');
@@ -615,9 +625,9 @@ async function arrancar() {
     estado.edificios = await cargarEdificios((n, t) => { est.innerHTML = `Cargando las notas… <b>${ent(n)}</b>${t ? ` de ${ent(t)}` : ''}`; });
   } catch (err) {
     if (err.tipo === 'red') {
-      avisar('No he podido conectar con la base de datos', '<p>Comprueba que tienes internet.</p><p>Si es así, puede que el proyecto de Supabase esté <b>en pausa</b>: en el plan gratuito se pausa tras una semana sin uso. Entra en el panel de Supabase y pulsa <b>Restore</b>; tarda un par de minutos.</p>');
+      avisar('No hay conexión con Yingo ahora mismo', '<p>Comprueba que tienes internet e inténtalo de nuevo en unos minutos.</p>');
     } else if (err.estado === 401 || err.estado === 403) {
-      avisar('La base de datos no deja leer las notas', `<p>La clave no es válida o la tabla <code>mapa_a1</code> no tiene lectura pública.</p><p>Detalle: ${esc(err.message)}</p>`);
+      avisar('No se pueden leer las notas ahora mismo', '<p>Inténtalo de nuevo en unos minutos.</p>');
     } else {
       avisar('Algo ha fallado al leer las notas', `<p>Detalle: ${esc(err.message)}</p>`);
     }
@@ -627,7 +637,7 @@ async function arrancar() {
   let conFichas = [];
   try { conFichas = await rpcPublica('mapa_con_fichas'); } catch (err) { console.warn(err); }
   for (const c of conFichas) { const e = estado.porId.get(c.edificio_id); if (e) e.fichas = c.fichas; }
-  est.innerHTML = `<span class="punto-vivo"></span><b>${ent(estado.edificios.length)} edificios</b> · <b>${conFichas.length}</b> con fichas (anillo oscuro) · proyecto de pruebas`;
+  est.innerHTML = `<span class="punto-vivo"></span><b>${ent(estado.edificios.length)} edificios</b> · <b>${conFichas.length}</b> con opiniones (anillo oscuro)`;
   pintarLeyenda();
   if (mapaListo) pintarCapa(); // si el mapa aún no ha cargado, lo pinta su evento «load»
   const m = location.hash.match(/^#e(\d+)/);

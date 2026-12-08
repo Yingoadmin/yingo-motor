@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Yingo · aportar una ficha (pruebas)</title>
+<title>Yingo · aportar una ficha</title>
 <link rel="stylesheet" href="estilo.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="comun.js"></script>
@@ -12,7 +12,7 @@
 </head>
 <body>
 <header class="cab" id="cabecera"></header>
-<main id="contenido"><p class="sub">Cargando…</p></main>
+<main id="contenido" tabindex="-1"><p class="sub">Cargando…</p></main>
 <script>
 const main = document.getElementById('contenido');
 const params = new URLSearchParams(location.search);
@@ -111,7 +111,7 @@ function faltas(paso) {
 
 function pintarEdificio() {
   const lista = est.edificios;
-  main.innerHTML = `<div><h1>¿De qué vivienda nos hablas?</h1><p class="sub">En el entorno de pruebas solo está el barrio de Sol. Escribe la calle y el número.</p></div>
+  main.innerHTML = `<div><h1>¿De qué vivienda nos hablas?</h1><p class="sub">Escribe la calle y el número. Por ahora, Yingo cubre el barrio de Sol.</p></div>
     <label class="campo">Dirección<input type="search" id="buscar" placeholder="Por ejemplo: Calle del Arenal 18" autocomplete="off"></label>
     <div class="resultados" id="resultados"></div>`;
   const inp = document.getElementById('buscar');
@@ -121,7 +121,7 @@ function pintarEdificio() {
     const t = norm(inp.value).split(/\s+/).filter(Boolean);
     const hits = lista.filter((e) => t.every((w) => e.buscar.includes(w))).slice(0, 40);
     res.innerHTML = hits.map((e) => `<button type="button" data-id="${e.edificio_id}">${esc(e.calle)}, ${esc(e.numero)}<br><small>${e.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio'} · Sol</small></button>`).join('')
-      || '<p class="ayuda" style="padding:10px 14px">No encuentro esa dirección en Sol.</p>';
+      || '<p class="ayuda" style="padding:10px 14px">No encuentro esa dirección. Por ahora, Yingo cubre el barrio de Sol.</p>';
   };
   inp.addEventListener('input', pinta);
   res.addEventListener('click', (ev) => {
@@ -163,8 +163,8 @@ function pintarPaso(idx) {
 }
 
 function pintarPropietario() {
-  main.innerHTML = `<div><h1>No publicamos esta ficha</h1><p class="sub">Si la propiedad vive en la vivienda o en la misma parcela, una ficha diría cosas de su casa y de su vida. Para proteger su intimidad, no la publicamos (criterio F02).</p></div>
-    <div class="tarjeta verde"><p class="ayuda">En la versión real, tus respuestas solo contarían en los datos agregados de la zona, sin señalar ninguna vivienda.</p></div>
+  main.innerHTML = `<div><h1>No publicamos esta ficha</h1><p class="sub">Si la propiedad vive en la vivienda o en la misma parcela, una ficha diría cosas de su casa y de su vida. Para proteger su intimidad, no publicamos fichas de esa vivienda.</p></div>
+    <div class="tarjeta verde"><p class="ayuda" style="margin:0">Gracias por querer contarlo. Si tienes un problema con tu alquiler, en <a href="normas.html">Normas y moderación</a> te explicamos qué publicamos y por qué.</p></div>
     <div class="pie-paso"><button class="boton sec" id="atras">Atrás</button><a class="boton" href="index.html">Volver al inicio</a></div>`;
   document.getElementById('atras').onclick = () => { est.pantalla = 0; pintar(); };
 }
@@ -201,23 +201,23 @@ async function pintarCuenta() {
   if (s && est.yo) {
     main.innerHTML = cabeceraPaso(0, 0, 'Tu cuenta', null)
       + `<div class="tarjeta verde"><p>Vas a enviar la ficha con la cuenta <b>${esc(est.yo.alias)}</b>.</p>
-         <p class="ayuda">El equipo solo verá este seudónimo. En la versión real, aquí se crea la cuenta con tu correo al final del cuestionario (decisión D33).</p></div>
+         <p class="ayuda">El equipo solo verá este seudónimo, nunca tu correo.</p></div>
       <div class="pie-paso"><button class="boton sec" id="atras">Atrás</button><button class="boton" id="seguir">Seguir</button></div>`;
     document.getElementById('seguir').onclick = () => { est.pantalla = 'verificar'; pintar(); };
   } else {
     main.innerHTML = cabeceraPaso(0, 0, 'Entra para enviarla', 'Tus respuestas siguen aquí.') + '<div id="entrar"></div><div class="pie-paso"><button class="boton sec" id="atras">Atrás</button></div>';
     formularioEntrar(document.getElementById('entrar'), async () => { est.yo = await llamar('yo'); pintarCabeceraOtraVez(); pintar(); },
-      'En pruebas no se crean cuentas: entra con una de las que creaste en Supabase (por ejemplo, la de prueba1).');
+      'Entra con tu correo y tu contraseña para enviarla. Por ahora, las cuentas se crean por invitación.');
   }
   document.getElementById('atras').onclick = () => { est.pantalla = 'revisar'; pintar(); };
 }
 
 function pintarVerificar() {
   main.innerHTML = cabeceraPaso(0, 0, '¿Quieres que tu ficha cuente más?', 'Es opcional. Las fichas verificadas pesan más en la nota.')
-    + `<div class="tarjeta"><span class="etq">Ahora · sin sello</span><h2>Solo con tu correo</h2><p class="ayuda">Tu ficha cuenta, pero menos que una verificada.</p></div>
-    <div class="tarjeta"><span class="etq">Sello básico</span><h2>Verifica tu teléfono</h2><p class="ayuda">En pruebas no se envían SMS.</p></div>
-    <div class="tarjeta"><span class="etq publicada">Inquilino verificado</span><h2>Sube tu contrato de alquiler</h2>
-      <p class="ayuda">En pruebas no se suben contratos: el equipo puede simular la verificación desde el panel para ver cómo cambia el peso de la ficha.</p></div>
+    + `<div class="tarjeta"><span class="etq">Ahora · sin verificar</span><h2>Solo con tu correo</h2><p class="ayuda">Tu ficha cuenta, pero menos que una verificada.</p></div>
+    <div class="tarjeta"><span class="etq">Sello básico · próximamente</span><h2>Verifica tu teléfono</h2><p class="ayuda">Te enviaremos un código por SMS. Así sabemos que detrás de cada ficha hay una persona distinta.</p></div>
+    <div class="tarjeta"><span class="etq publicada">Inquilino verificado</span><h2>Tu contrato de alquiler</h2>
+      <p class="ayuda">Es la verificación que más pesa y la que tiene prioridad si dos opiniones de la misma vivienda coinciden en fechas. Una persona del equipo comprueba la dirección y las fechas y <b>borra el documento</b> al terminar: solo guardamos que lo comprobó. Si quieres verificarte, te lo pediremos por un canal seguro cuando revisemos tu ficha.</p></div>
     <div class="error" id="error-enviar" role="alert"></div>
     <div class="pie-paso"><button class="boton sec" id="atras">Atrás</button><button class="boton" id="enviar">${est.editar ? 'Guardar los cambios' : 'Enviar la ficha'}</button></div>`;
   document.getElementById('atras').onclick = () => { est.pantalla = 'cuenta'; pintar(); };
@@ -238,17 +238,17 @@ function pintarVerificar() {
 
 function pintarEnviada() {
   main.innerHTML = `<div class="tarjeta verde"><h1>${est.editar ? 'Cambios guardados' : 'Ficha enviada'}: ${esc(est.enviada.codigo)}</h1>
-      <p>Ya está en la base de datos, pero <b>nadie la ve todavía</b>: espera a que alguien del equipo la revise.</p></div>
+      <p>La hemos recibido, pero <b>nadie la ve todavía</b>: espera a que alguien del equipo la revise.</p></div>
     <ol class="tarjeta" style="margin:0;padding-left:36px">
-      <li>Una persona del equipo la lee en el panel de moderación.</li>
-      <li>La publica, te pide un cambio o la rechaza. Lo verás en «Mis fichas».</li>
+      <li>Una persona del equipo la lee.</li>
+      <li>La publica, te pide un cambio o no la publica, siempre con un motivo. Lo verás en «Mis fichas».</li>
       <li>Si se publica, la nota de la vivienda se recalcula al momento y aparece en el mapa.</li>
-      <li>Cada paso queda anotado en la cadena de Yingo (n.º ${esc(est.enviada.cadena)} para este envío).</li>
+      <li>Cada paso queda anotado en el <a href="transparencia.html">registro público</a> de Yingo (anotación n.º ${esc(est.enviada.cadena)} para este envío), sin tu correo ni tus respuestas.</li>
     </ol>
     <div class="fila"><a class="boton" href="index.html">Ver mis fichas</a><a class="boton sec" href="mapa.html">Ir al mapa</a></div>`;
 }
 
-function pintarCabeceraOtraVez() { pintarCabecera('aportar una ficha', est.yo); }
+function pintarCabeceraOtraVez() { pintarCabecera('aportar una ficha', est.yo, 'aportar.html'); }
 
 function pintar() {
   guardarBorrador();
@@ -304,10 +304,11 @@ main.addEventListener('input', (ev) => {
 });
 
 async function arrancar() {
-  if (!sb) { pintarCabecera('aportar una ficha', null); avisoSinConfigurar(main); return; }
+  pintarPie();
+  if (!sb) { pintarCabecera('aportar una ficha', null, 'aportar.html'); avisoSinConfigurar(main); return; }
   const s = await sesion();
   if (s) { try { est.yo = await llamar('yo'); } catch (e) {} }
-  pintarCabecera(est.editar ? 'cambiar una ficha' : 'aportar una ficha', est.yo);
+  pintarCabecera(est.editar ? 'cambiar una ficha' : 'aportar una ficha', est.yo, 'aportar.html');
   try {
     if (est.editar) {
       if (!s) { formularioEntrar(main, () => location.reload(), 'Entra con la cuenta que envió la ficha.'); return; }

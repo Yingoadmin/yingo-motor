@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Yingo · Tus derechos</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="comun.js"></script>
+</head>
+<body>
+<header class="cab" id="cabecera"></header>
+<main id="contenido" class="info" tabindex="-1">
+<article>
+  <h1>Tus derechos</h1>
+  <p class="entradilla">Lo que aportas es tuyo. Puedes retirarlo, borrarlo, descargarlo o irte cuando quieras, sin dar explicaciones y sin coste.</p>
+
+  <div class="resumen-caja"><h2>En pocas palabras</h2>
+    <ul>
+      <li><b>Retirar o borrar una opinión:</b> desde «Mis fichas», en el momento.</li>
+      <li><b>Descargar tus datos:</b> desde «Mi cuenta», en el momento.</li>
+      <li><b>Borrar tu cuenta:</b> desde «Mi cuenta», en el momento. Darte de baja es tan fácil como darte de alta.</li>
+      <li><b>Cualquier otra cosa:</b> con el formulario de esta página. Te respondemos en un mes como máximo.</li>
+    </ul>
+    <p style="margin:8px 0 0"><a class="boton peq" href="index.html">Ir a «Mi cuenta»</a></p></div>
+
+  <h2>Lo que puedes hacer tú mismo</h2>
+  <div class="tabla-scroll"><table class="tabla">
+    <caption>Qué puedes hacer desde tu cuenta, sin esperar a nadie</caption>
+    <thead><tr><th scope="col">Quieres…</th><th scope="col">Cómo</th><th scope="col">Qué pasa</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Cambiar tu opinión</th><td>«Mis fichas» → Cambiar la ficha (mientras se revisa o si te pedimos un cambio)</td><td>Vuelve a revisión con los cambios</td></tr>
+      <tr><th scope="row">Retirar tu opinión</th><td>«Mis fichas» → Retirar</td><td>Deja de verse y de contar en la nota al momento</td></tr>
+      <tr><th scope="row">Borrar tu opinión del todo</th><td>«Mis fichas» → Borrar del todo</td><td>Desaparece; en el registro público solo queda que se borró</td></tr>
+      <tr><th scope="row">Saber qué datos tenemos (acceso) y llevártelos (portabilidad)</th><td>«Mi cuenta» → Descargar mis datos</td><td>Te descargas un archivo con todo: tu cuenta, tus opiniones, tus solicitudes y su historial</td></tr>
+      <tr><th scope="row">Irte de Yingo (supresión)</th><td>«Mi cuenta» → Borrar mi cuenta</td><td>Se borran tu cuenta, tus opiniones y tus solicitudes, y las notas se recalculan</td></tr>
+    </tbody></table></div>
+
+  <h2>Lo que nos puedes pedir</h2>
+  <p>Para corregir un dato que ya no puedes cambiar tú, oponerte a un uso de tus datos, pedir que dejemos de usarlos mientras se revisa algo, o cualquier otra consulta, escríbenos con este formulario. Te respondemos en un mes como máximo y la respuesta te llega a «Mis solicitudes».</p>
+  <section class="tarjeta" id="formulario" aria-labelledby="tit-form" tabindex="-1">
+    <h2 id="tit-form" style="font-family:var(--sans);font-size:18px;margin:0">Ejercer un derecho o escribir al equipo</h2>
+    <div id="form-derechos"><p class="ayuda">Cargando…</p></div>
+  </section>
+  <p>Si eres la propiedad o la gestora de una vivienda y quieres responder a una opinión, pedir una corrección u oponerte a la publicación, usa el <a href="propiedad.html">espacio de la propiedad</a>.</p>
+
+  <h2>El derecho de desistimiento</h2>
+  <p>Usar Yingo es gratis: no contratas nada de pago, así que puedes dejarlo cuando quieras, sin plazos, sin explicaciones y sin coste, con el botón «Borrar mi cuenta».</p>
+  <p>Si algún día Yingo ofrece algo de pago (por ejemplo, hacerte socio), tendrás 14 días naturales para desistir sin dar explicaciones, y un botón para hacerlo igual de fácil que fue contratarlo.</p>
+
+  <h2>Si no estás de acuerdo</h2>
+  <p>Si no te convence nuestra respuesta, puedes reclamar ante la <a href="https://www.aepd.es/">Agencia Española de Protección de Datos</a>. Cómo tratamos tus datos, en <a href="privacidad.html">Protección de datos</a>.</p>
+  <p class="nota-legal">Texto en revisión jurídica. Última actualización: 8 de diciembre de 2026.</p>
+</article>
+</main>
+<script>
+const caja = document.getElementById('form-derechos');
+async function pintarForm(yo) {
+  if (!sb) { caja.innerHTML = '<p class="ayuda">Este formulario no está disponible ahora mismo.</p>'; return; }
+  if (!yo) {
+    formularioEntrar(caja, async () => { const y = await llamar('yo'); pintarCabecera('tus derechos', y, 'tus-derechos.html'); pintarForm(y); },
+      'Entra con tu cuenta para enviarlo: así sabemos que los datos son tuyos y te llega la respuesta.');
+    return;
+  }
+  caja.innerHTML = `<form id="f-derechos">
+    <fieldset><legend>¿Qué quieres?</legend>${Object.entries(DERECHOS).map(([k, t]) => `<label class="casilla"><input type="radio" name="derecho" value="${k}" required> ${esc(t)}</label>`).join('')}</fieldset>
+    <label class="campo" style="margin-top:10px">Cuéntanoslo<textarea name="texto" maxlength="1500" required placeholder="Por ejemplo: en mi ficha F-0012 la renta está mal; pagaba 850 €, no 950 €."></textarea></label>
+    <div class="error" id="error-derechos" role="alert"></div>
+    <div class="fila" style="margin-top:8px"><button class="boton" type="submit">Enviar</button></div></form>`;
+  document.getElementById('f-derechos').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    const err = document.getElementById('error-derechos');
+    err.textContent = '';
+    const derecho = f.querySelector('input[name=derecho]:checked')?.value;
+    if (!derecho) { err.textContent = 'Elige qué quieres.'; return; }
+    try {
+      const r = await llamar('enviar_solicitud', { p: { origen: 'persona', tipo: 'derechos', datos: { derecho }, texto: f.texto.value } });
+      caja.innerHTML = `<div class="tarjeta verde"><b>Solicitud ${esc(r.codigo)} recibida.</b>
+        <p class="ayuda" style="margin:0">Te responderemos antes del ${fechaLarga(r.plazo)}. Puedes seguirla en <a href="index.html">«Mis solicitudes»</a>.</p></div>`;
+    } catch (e) { err.textContent = e.message; }
+  };
+}
+montarPaginaInfo('tus derechos', 'tus-derechos.html').then(pintarForm);
+</script>
+</body>
+</html>

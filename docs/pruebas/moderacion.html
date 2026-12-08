@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=1280">
 <meta name="robots" content="noindex, nofollow">
-<title>Yingo · moderación (pruebas)</title>
+<title>Yingo · moderación</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="comun.js"></script>
 <script src="preguntas.js"></script>
@@ -15,7 +15,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 a{color:#1f6f46}
 .banda-pruebas{background:#FFE08A;color:#3d2c00;font-size:12.5px;padding:5px 16px;text-align:center;border-bottom:1px solid #e5c55e}
 .barra{height:48px;background:#fff;border-bottom:1px solid #d9ddd8;display:flex;align-items:center;gap:16px;padding:0 16px}
-.barra .marca{font-weight:600;white-space:nowrap}
+.barra .marca{font-weight:600;white-space:nowrap;color:#1d2420;text-decoration:none}
+.barra .marca:hover{color:#1f6f46}
 .barra .marca span{font-weight:400;color:#6b746e}
 .barra form{flex:1;max-width:420px}
 .barra input{width:100%;height:32px;border:1px solid #c9cfca;border-radius:6px;padding:0 10px;background:#fafbfa}
@@ -44,6 +45,10 @@ td.mono a{white-space:nowrap}
 .etq{display:inline-block;font-size:12px;padding:1px 7px;border-radius:4px;background:#eceeeb;color:#3f4842;white-space:nowrap}
 .etq.pendiente{background:#fff0c7;color:#6d4b00}.etq.cambio_pedido{background:#ffe1c9;color:#7d3700}.etq.publicada{background:#dcefe3;color:#14533a}
 .etq.rechazada{background:#f9dcd9;color:#8c2119}.etq.retirada{background:#eceeeb;color:#59625c}
+.etq.info_pedida{background:#ffe1c9;color:#7d3700}.etq.aceptada{background:#dcefe3;color:#14533a}
+.plazo-mal{color:#9b2a20;font-weight:600}.plazo-justo{color:#7d3700;font-weight:600}
+.caja.solape{border-color:#e6b4ae;background:#fffaf9}
+.sugerencia{background:#eef4fb;border-radius:6px;padding:8px 10px;margin:8px 0}
 .etq.atencion{background:#fff0c7;color:#6d4b00}.etq.alerta{background:#f9dcd9;color:#8c2119}.etq.info{background:#e3ecf7;color:#1d4673}
 .caja{background:#fff;border:1px solid #d9ddd8;border-radius:6px;padding:12px 14px;margin-bottom:14px}
 .rejilla{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
@@ -73,13 +78,16 @@ textarea{min-height:70px;resize:vertical}
 .puntos{font-variant-numeric:tabular-nums;font-weight:600}
 .vacio{padding:24px;text-align:center;color:#6b746e;background:#fff;border:1px solid #d9ddd8}
 .ok{color:#14533a;font-weight:600}.mal{color:#9b2a20;font-weight:600}
+.nw{white-space:nowrap}
+.saltar{position:absolute;left:-9999px;top:0;background:#fff;padding:8px 12px;z-index:50}.saltar:focus{left:0}
+:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
 </style>
 </head>
 <body>
-<div class="barra" id="barra"><span class="marca">Yingo · Moderación <span>· pruebas</span></span></div>
+<div class="barra" id="barra"><a class="marca" href="index.html" title="Ir al inicio de Yingo">Yingo · Moderación</a></div>
 <div class="app">
   <nav id="nav"></nav>
-  <section class="vista" id="vista"><p>Cargando…</p></section>
+  <section class="vista" id="vista"><span id="contenido" tabindex="-1"></span><p>Cargando…</p></section>
 </div>
 <script>
 const vista = document.getElementById('vista');
@@ -91,20 +99,32 @@ const ACCIONES = {
 const NOMBRE_ACCION = { ...ACCIONES, inicio: 'Inicio del entorno', ficha_recibida: 'Ficha recibida', ficha_asignada: 'Ficha asignada',
   ficha_cambiada_por_autor: 'El autor cambió la ficha', ficha_retirada: 'El autor retiró la ficha', ficha_borrada: 'El autor borró la ficha',
   nota_recalculada: 'Nota recalculada', nivel_verificacion: 'Nivel de verificación', alta_equipo: 'Alta en el equipo',
-  baja_equipo: 'Baja del equipo', cambio_puesto: 'Cambio de puesto' };
+  baja_equipo: 'Baja del equipo', cambio_puesto: 'Cambio de puesto', motor_actualizado: 'Motor actualizado', yingo_actualizado: 'Yingo actualizado',
+  solape_preguntar: 'Solape: pregunta al autor', solape_respondido: 'Solape: el autor respondió', solape_mantener: 'Solape: se mantienen las dos',
+  solape_solo_vivienda: 'Solape: solo para la vivienda', solape_retirar: 'Solape: ficha retirada',
+  solicitud_recibida: 'Solicitud recibida', solicitud_respondida: 'Solicitud completada por su autor', solicitud_retirada: 'Solicitud retirada por su autor',
+  solicitud_asignada: 'Solicitud asignada', solicitud_publicar: 'Solicitud publicada', solicitud_aceptar: 'Solicitud aceptada',
+  solicitud_rechazar: 'Solicitud no aceptada', solicitud_pedir_info: 'Se pide más información', solicitud_despublicar: 'Solicitud despublicada',
+  acreditacion: 'Acreditación de la propiedad', cuenta_borrada: 'Cuenta borrada por su titular' };
+const RESP_SOLAPE = { convivencia: 'Vivían juntos y compartían el contrato', subarriendo: 'Uno alquilaba una habitación al otro (subarriendo)',
+  fechas: 'Se equivocó en las fechas', no_conozco: 'No conoce a nadie más que viviera allí' };
+const RESOL_SOLAPE = { mantener: 'se mantienen las dos', solo_vivienda: 'solo cuenta para la vivienda (subarriendo)', retirada: 'ficha retirada' };
+const ACC_SOLAPE = { preguntar: 'Preguntar a esta cuenta qué pasó', mantener: 'Mantener las dos (convivían o compartían contrato)',
+  solo_vivienda: 'Contar esta solo para la vivienda (subarriendo)', retirar: 'Retirar esta ficha' };
+const ACC_SOL = { publicar: 'Publicar', aceptar: 'Aceptar', rechazar: 'No aceptar (o no publicar)', pedir_info: 'Pedir más información', despublicar: 'Despublicar' };
 
 function pintarBarra() {
   const y = est.yo.equipo;
   pintarCabecera('moderación', null);
-  document.getElementById('barra').innerHTML = `<span class="marca">Yingo · Moderación <span>· pruebas</span></span>
-    <form id="form-buscar"><input type="search" id="buscar" placeholder="Buscar ficha (F-0001), calle o cuenta (U-1234)"></form>
+  document.getElementById('barra').innerHTML = `<a class="marca" href="index.html" title="Ir al inicio de Yingo">Yingo · Moderación</a>
+    <form id="form-buscar"><input type="search" id="buscar" placeholder="Buscar ficha (F-0001), solicitud (S-0001), calle o cuenta (U-1234)"></form>
     <span class="quien"><b>${esc(y.codigo)} · ${esc(y.nombre)}</b> · ${esc(ROLES_EQUIPO[y.rol])} · sesión desde ${est.inicioSesion.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>
     <button class="boton" id="salir">Salir</button>`;
   document.getElementById('salir').onclick = salir;
   document.getElementById('form-buscar').onsubmit = (ev) => {
     ev.preventDefault();
     const t = document.getElementById('buscar').value.trim();
-    location.hash = /^F-\d+$/i.test(t) ? `ficha/${t.toUpperCase()}` : `buscar/${encodeURIComponent(t)}`;
+    location.hash = /^F-\d+$/i.test(t) ? `ficha/${t.toUpperCase()}` : /^S-\d+$/i.test(t) ? `solicitud/${t.toUpperCase()}` : `buscar/${encodeURIComponent(t)}`;
   };
 }
 
@@ -113,13 +133,16 @@ async function pintarNav() {
   const r = est.resumen;
   const h = location.hash.slice(1) || 'pendientes';
   const a = (ruta, texto, n) => `<a href="#${ruta}" class="${h.startsWith(ruta) ? 'activa' : ''}"><span>${texto}</span>${n !== undefined ? `<b>${n}</b>` : ''}</a>`;
-  document.getElementById('nav').innerHTML = `<div class="grupo">Pendiente</div>
-    ${a('pendientes', 'Por revisar', r.pendientes)}${a('cambios', 'Esperando al autor', r.cambio_pedido)}
+  document.getElementById('nav').innerHTML = `<div class="grupo">Fichas</div>
+    ${a('pendientes', 'Por revisar', r.pendientes)}${a('cambios', 'Esperando al autor', r.cambio_pedido)}${a('solapes', 'Solapes', r.solapes)}
+    <div class="grupo">Propiedad y derechos</div>
+    ${a('solicitudes-abiertas', 'Por resolver', r.solicitudes_abiertas)}${a('solicitudes-info', 'Esperando respuesta', r.solicitudes_info)}${a('solicitudes-cerradas', 'Resueltas', r.solicitudes_cerradas)}
+    ${r.solicitudes_vencen ? `<div style="font-size:12px;color:#7d3700;padding:2px 9px">${r.solicitudes_vencen} vence(n) en 5 días o menos</div>` : ''}
     <div class="grupo">Consultar</div>
-    ${a('publicadas', 'Fichas publicadas', r.publicadas)}${a('cerradas', 'Rechazadas y retiradas', r.rechazadas + r.retiradas)}
+    ${a('publicadas', 'Fichas publicadas', r.publicadas)}${a('cerradas', 'No publicadas y retiradas', r.rechazadas + r.retiradas)}
     <div class="grupo">Control</div>
     ${a('registro', 'Registro de acciones', r.cadena)}${a('equipo', 'Equipo')}
-    <div class="pie"><a href="mapa.html">Mapa de pruebas</a> · <a href="index.html">Portal</a><br>Las fichas propias no se pueden moderar.</div>`;
+    <div class="pie"><a href="mapa.html">Mapa</a> · <a href="index.html">Inicio</a> · <a href="normas.html">Normas</a><br>Nadie modera lo suyo.</div>`;
 }
 
 // ── Listas ───────────────────────────────────────────────────────────────────
@@ -183,6 +206,7 @@ async function pintarFicha(codigo) {
     ${f.propia ? '<div class="aviso alerta"><b>Es una ficha tuya.</b> No puedes moderarla: tiene que hacerlo otra persona del equipo.</div>' : ''}
     ${f.motivo ? `<div class="aviso atencion"><b>Último mensaje al autor:</b> ${esc(f.motivo)}</div>` : ''}
     <div class="caja"><h2>Avisos</h2>${f.avisos.length ? f.avisos.map((a) => `<div class="aviso ${esc(a.tipo)}">${esc(a.texto)}</div>`).join('') : '<span class="sub">Ninguno.</span>'}</div>
+    ${cajaSolape(f)}
     <div class="caja"><h2>La vivienda y el edificio (A2)</h2>${tablaRespuestas(f, 'A2')}</div>
     ${f.rol === 'inquilino' ? `<div class="caja"><h2>La experiencia de alquiler (B)</h2>${tablaRespuestas(f, 'B')}</div>` : ''}
     <div class="caja"><h2>Datos de contexto</h2><dl class="datos">
@@ -198,8 +222,8 @@ async function pintarFicha(codigo) {
   <aside class="lateral">
     <div class="caja"><h2>Edificio</h2><dl class="datos"><dt>Nota del sitio (A1)</dt><dd><b>${num(e.a1)}</b> · ${esc(e.etiqueta_a1)}</dd>
       <dt>Viviendas</dt><dd>${esc(e.viviendas ?? '—')}</dd><dt>Año</dt><dd>${esc(e.anio ?? '—')}</dd><dt>Alquiler en la zona</dt><dd>${esc(zona)}</dd></dl>
-      <p style="margin:8px 0 0"><a href="mapa.html#e${e.id}" target="_blank">Ver en el mapa de pruebas</a></p></div>
-    ${disponibles.length && !f.propia ? `<div class="caja"><h2>Decisión</h2>
+      <p style="margin:8px 0 0"><a href="mapa.html#e${e.id}" target="_blank">Ver en el mapa</a></p></div>
+    ${disponibles.length && !f.propia ? `<div class="caja"><h2>Decisión</h2>${f.solape_abierto ? '<div class="aviso alerta" style="margin-bottom:8px">Coincide en fechas con otra ficha: para publicarla, resuelve antes el solape.</div>' : ''}
       <div class="acciones-dec">${disponibles.map((a, i) => `<label><input type="radio" name="accion" value="${a}" ${i === 0 ? 'checked' : ''}> ${esc(ACCIONES[a])}</label>`).join('')}</div>
       <div id="zona-corregir" style="display:none;margin-top:10px"><label>Dato<select id="campo-corregir">${opcionesCorregir(f)}</select></label>
         <label style="display:block;margin-top:6px">Valor nuevo<span id="hueco-valor"></span></label></div>
@@ -210,10 +234,10 @@ async function pintarFicha(codigo) {
       <div class="hecho" id="hecho-dec" style="margin-top:6px"></div>
       <div style="display:flex;gap:8px;margin-top:10px"><button class="boton prin" id="confirmar">Confirmar</button>
         ${f.asignada_a !== yo.codigo && f.estado !== 'publicada' ? '<button class="boton" id="asignar">Asignármela</button>' : `<span class="sub" style="align-self:center">${f.asignada_a ? `Asignada a ${esc(f.asignada_a)}` : ''}</span>`}</div></div>` : ''}
-    ${!f.propia && ['pendiente', 'publicada'].includes(f.estado) ? `<div class="caja"><h2>Verificación (simulada)</h2>
-      <p class="sub" style="margin-bottom:6px">En pruebas no se suben contratos. Cambia el nivel para ver cómo pesa la ficha en la nota.</p>
+    ${!f.propia && ['pendiente', 'publicada'].includes(f.estado) ? `<div class="caja"><h2>Verificación</h2>
+      <p class="sub" style="margin-bottom:6px">Cambia el nivel cuando hayas comprobado el documento (contrato, escritura o teléfono). El documento se borra al terminar: aquí solo queda el resultado.</p>
       <select id="nivel">${Object.entries(NIVELES).map(([k, v]) => `<option value="${k}" ${k === f.nivel ? 'selected' : ''}>${k} · ${esc(v)}</option>`).join('')}</select>
-      <input type="text" id="motivo-nivel" placeholder="Motivo (por ejemplo: contrato comprobado)" style="margin-top:6px">
+      <input type="text" id="motivo-nivel" placeholder="Motivo (por ejemplo: contrato comprobado y borrado)" style="margin-top:6px">
       <div class="error" id="error-nivel"></div><button class="boton" id="aplicar-nivel" style="margin-top:8px">Aplicar nivel</button></div>` : ''}
   </aside></div>`;
 
@@ -267,6 +291,188 @@ async function pintarFicha(codigo) {
       await pintarNav(); await pintarFicha(f.codigo);
     } catch (e) { document.getElementById('error-nivel').textContent = e.message; }
   };
+  atarSolape(f);
+}
+
+// ── Solapes (D39) ────────────────────────────────────────────────────────────
+const conContrato = (x) => x.nivel === '2A';
+const fechasDe = (x) => `${esc(x.entrada)} → ${esc(x.salida || 'hoy')}`;
+function estadoSolapeTxt(s) {
+  if (!s) return '—';
+  if (s.estado === 'pregunta') return `Preguntado el ${fecha(s.preguntada)} por ${esc(s.por)} · esperando respuesta`;
+  if (s.estado === 'respondida') return `Respondió: <b>${esc(RESP_SOLAPE[s.respuesta] || s.respuesta)}</b>${s.texto ? ` · «${esc(s.texto)}»` : ''}`;
+  if (s.estado === 'resuelta') return `Resuelto: ${esc(RESOL_SOLAPE[s.resolucion] || s.resolucion)} (${esc(s.resuelta_por)}, ${fecha(s.resuelta)})${s.respuesta ? ` · había respondido: ${esc(RESP_SOLAPE[s.respuesta] || s.respuesta)}` : ''}`;
+  return '—';
+}
+function cajaSolape(f) {
+  if (!f.solapes.length && !f.solape) return '';
+  const abiertos = f.solapes.filter((x) => !x.resuelto);
+  const yo = { codigo: f.codigo, estado: f.estado, nivel: f.nivel, tipo: f.tipo, entrada: f.fecha_entrada.slice(0, 7),
+    salida: f.fecha_salida ? f.fecha_salida.slice(0, 7) : null, cuenta: f.cuenta?.alias, solape: f.solape, esta: true };
+  let sug = '';
+  if (abiertos.length) {
+    const otros2A = abiertos.filter(conContrato);
+    if (conContrato(f) && otros2A.length === abiertos.length) sug = 'Todas tienen contrato: lo normal es que compartieran el contrato. Puedes mantenerlas.';
+    else if (conContrato(f)) sug = `Esta ficha tiene contrato y tiene prioridad. Revisa ${abiertos.filter((x) => !conContrato(x)).map((x) => `<a href="#ficha/${esc(x.codigo)}">${esc(x.codigo)}</a>`).join(', ')}: pregunta a su autor o retírala.`;
+    else if (otros2A.length) sug = `${otros2A.map((x) => `<a href="#ficha/${esc(x.codigo)}">${esc(x.codigo)}</a>`).join(', ')} tiene contrato y tiene prioridad. Pregunta a esta cuenta qué pasó o retira esta ficha.`;
+    else sug = 'Ninguna tiene contrato. Pregunta a las cuentas qué pasó y, si pueden, que se verifiquen con su contrato.';
+  }
+  const fila = (x) => `<tr${x.esta ? ' style="background:#fff4f2"' : ''}><td class="mono">${x.esta ? `<b>${esc(x.codigo)}</b> (esta)` : `<a href="#ficha/${esc(x.codigo)}">${esc(x.codigo)}</a>`}</td>
+    <td><span class="etq ${esc(x.estado)}">${esc(ESTADOS[x.estado])}</span></td><td>${conContrato(x) ? '<b>Sí</b>' : 'No'}</td>
+    <td>${esc(etiquetaDe('F01', x.tipo))}</td><td class="mono nw">${fechasDe(x)}</td><td class="num nw">${x.esta ? '' : `${x.meses} mes(es)`}</td>
+    <td class="mono nw">${esc(x.cuenta || '—')}</td><td>${x.esta ? estadoSolapeTxt(x.solape) : x.resuelto ? 'resuelto' : estadoSolapeTxt(x.solape)}</td></tr>`;
+  const acciones = abiertos.length && !f.propia && ['pendiente', 'cambio_pedido', 'publicada'].includes(f.estado)
+    ? ['preguntar', 'mantener', 'solo_vivienda', 'retirar'].filter((a) => a !== 'preguntar' || f.solape?.estado !== 'pregunta') : [];
+  return `<div class="caja solape" id="caja-solape"><h2>Solape: ${abiertos.length ? `coincide en fechas con ${abiertos.length} ficha(s) de la misma vivienda` : 'resuelto'}</h2>
+    <p class="sub" style="margin:0 0 8px">Dos inquilinos de la misma vivienda (que no sean dos habitaciones) no deberían coincidir más de un mes. La ficha con contrato tiene prioridad: la otra puede ser de alguien subarrendado o un intento de inflar o hundir la nota.</p>
+    <table><thead><tr><th>Ficha</th><th>Estado</th><th>Contrato</th><th>Tipo</th><th>Fechas</th><th class="num">Coinciden</th><th>Cuenta</th><th>Solape</th></tr></thead>
+      <tbody>${fila(yo)}${f.solapes.map(fila).join('')}</tbody></table>
+    ${sug ? `<div class="sugerencia"><b>Sugerencia:</b> ${sug}</div>` : ''}
+    ${acciones.length ? `<div class="acciones-dec" style="margin-top:8px">${acciones.map((a, i) => `<label><input type="radio" name="accion-solape" value="${a}" ${i === 0 ? 'checked' : ''}> ${esc(ACC_SOLAPE[a])}</label>`).join('')}</div>
+      <label style="display:block;margin-top:8px">Nota <span class="sub" id="nota-solape-obl">(opcional: se añade al mensaje para la cuenta)</span><textarea id="motivo-solape" placeholder="Por ejemplo: si tienes el contrato, puedes verificarte."></textarea></label>
+      <div class="error" id="error-solape"></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="boton prin" id="confirmar-solape">Confirmar</button></div>` : ''}
+  </div>`;
+}
+function atarSolape(f) {
+  const b = document.getElementById('confirmar-solape');
+  if (!b) return;
+  const nota = () => {
+    const a = vista.querySelector('input[name=accion-solape]:checked')?.value;
+    document.getElementById('nota-solape-obl').textContent = a === 'preguntar' ? '(opcional: se añade al mensaje para la cuenta)' : a === 'retirar' ? '(obligatorio: lo verá quien envió la ficha)' : '(opcional: queda en el historial)';
+  };
+  vista.querySelectorAll('input[name=accion-solape]').forEach((r) => (r.onchange = nota));
+  nota();
+  b.onclick = async () => {
+    const accion = vista.querySelector('input[name=accion-solape]:checked').value;
+    b.disabled = true;
+    try {
+      const r = await llamar('mod_solape', { p_codigo: f.codigo, p_accion: accion, p_motivo: document.getElementById('motivo-solape').value });
+      await pintarNav();
+      await pintarFicha(f.codigo);
+      const aviso = document.createElement('div');
+      aviso.className = 'aviso info';
+      aviso.innerHTML = `<b>Hecho:</b> ${esc(ACC_SOLAPE[accion])}. Anotado en la cadena como n.º ${r.cadena}.${r.recalculo ? ' Nota recalculada.' : ''}`;
+      vista.querySelector('.rejilla > div').prepend(aviso);
+    } catch (e) { document.getElementById('error-solape').textContent = e.message; b.disabled = false; }
+  };
+}
+async function pintarSolapes() {
+  const pares = await llamar('mod_solapes');
+  const celda = (x) => `<td class="mono"><a href="#ficha/${esc(x.codigo)}"><b>${esc(x.codigo)}</b></a><br><span class="etq ${esc(x.estado)}">${esc(ESTADOS[x.estado])}</span></td>
+    <td>${conContrato(x) ? '<b>Sí</b>' : 'No'}</td><td class="mono">${fechasDe(x)}<br>${esc(x.cuenta || '')}</td>
+    <td>${x.respuesta ? esc(RESP_SOLAPE[x.respuesta]) : x.solape === 'pregunta' ? 'Preguntado' : '—'}</td>`;
+  vista.innerHTML = `<h1>Solapes</h1><p class="sub">Parejas de fichas de la misma vivienda cuyas fechas coinciden más de un mes. Abre una ficha para preguntar, mantener las dos, contarla solo para la vivienda o retirarla.</p>`
+    + (pares.length ? `<table><thead><tr><th>Dirección · vivienda</th><th>Ficha</th><th>Contrato</th><th>Fechas · cuenta</th><th>Respuesta</th><th>Ficha</th><th>Contrato</th><th>Fechas · cuenta</th><th>Respuesta</th><th class="num">Coinciden</th></tr></thead>
+      <tbody>${pares.map((p) => `<tr><td>${esc(p.direccion)} · <b>${esc(p.unidad)}</b></td>${celda(p.fichas[0])}${celda(p.fichas[1])}<td class="num">${p.meses} mes(es)</td></tr>`).join('')}</tbody></table>`
+      : '<div class="vacio">No hay solapes sin resolver.</div>');
+}
+
+// ── Solicitudes de la propiedad y de derechos (D38) ──────────────────────────
+const plazoTxt = (d, abierta) => !abierta ? '—' : d < 0 ? `<span class="plazo-mal">vencido hace ${-d} d</span>` : d <= 5 ? `<span class="plazo-justo">${d} d</span>` : `${d} d`;
+async function pintarSolicitudes(titulo, explica, estados, buscar = null) {
+  const filas = await llamar('mod_solicitudes', { p_estados: estados, p_buscar: buscar });
+  vista.innerHTML = `<h1>${titulo}</h1><p class="sub">${explica}</p>` + (filas.length ? `<table>
+    <thead><tr><th>Solicitud</th><th>Tipo</th><th>Estado</th><th>Dirección · vivienda</th><th>Quién</th><th>Acreditación</th><th>Cuenta</th><th>Recibida</th><th class="num">Plazo</th><th>Avisos</th><th>Asignada</th></tr></thead>
+    <tbody>${filas.map((s) => `<tr class="clic" data-ir="solicitud/${esc(s.codigo)}">
+      <td class="mono"><b>${esc(s.codigo)}</b></td><td>${esc(TIPOS_SOLICITUD[s.tipo])}</td><td><span class="etq ${esc(s.estado)}">${esc(ESTADOS_SOLICITUD[s.estado])}</span></td>
+      <td>${s.direccion ? `${esc(s.direccion)} · <b>${esc(s.unidad)}</b>` : '—'}${s.ficha ? ` · ${esc(s.ficha)}` : ''}</td>
+      <td>${s.origen === 'propiedad' ? esc(QUIEN[s.quien]) : 'Persona'}</td><td>${s.origen === 'propiedad' ? esc(ACREDITACION[s.acreditacion]) : '—'}</td>
+      <td class="mono">${esc(s.cuenta)}${s.propia ? ' <span class="etq">tuya</span>' : ''}</td><td>${fechaHora(s.creada)}</td>
+      <td class="num">${plazoTxt(s.dias, ['pendiente', 'info_pedida'].includes(s.estado))}</td>
+      <td>${s.avisos ? `<span class="etq atencion">${s.avisos}</span>` : '—'}</td><td class="mono">${esc(s.asignada_a || '—')}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="vacio">No hay solicitudes aquí.</div>');
+}
+
+function contenidoSolicitud(s) {
+  const d = s.datos || {};
+  if (s.tipo === 'datos') {
+    const filas = CAMPOS_PROPIEDAD.filter(([k]) => d[k] !== undefined).map(([k, etq, , ambito]) => `<tr><td>${esc(etq)}</td><td>${esc(textoDatoPropiedad(k, d[k]))}</td><td class="sub">${ambito === 'edificio' ? 'edificio' : 'vivienda'}</td></tr>`);
+    return `<table><thead><tr><th>Dato</th><th>Lo que declara</th><th>Ámbito</th></tr></thead><tbody>${filas.join('')}</tbody></table>
+      <p class="sub" style="margin:8px 0 0">Si se publica, se muestra aparte como «declarado por la propiedad» y no entra en la nota.</p>`;
+  }
+  const ref = s.ficha_ref ? `<div class="aviso info"><b>Opinión ${esc(s.ficha_ref.codigo)}</b> · ${esc(s.ficha_ref.unidad)} · ${s.ficha_ref.rol === 'inquilino' ? 'inquilino' : 'antiguo propietario'} · ${esc(s.ficha_ref.entrada)} → ${esc(s.ficha_ref.salida || 'hoy')} · ${esc(ESTADOS[s.ficha_ref.estado])}
+      ${s.ficha_ref.comentario ? `<div class="comentario" style="margin-top:6px">${esc(s.ficha_ref.comentario)}</div>` : ''} <a href="#ficha/${esc(s.ficha_ref.codigo)}">Abrir la ficha</a></div>` : '';
+  const extra = s.tipo === 'correccion' ? `<dl class="datos"><dt>Tipo de dato</dt><dd>${esc({ sitio: 'Del sitio', opinion: 'De una opinión', otro: 'Otro' }[d.que] || '—')}</dd><dt>Dato</dt><dd>${esc(d.dato || '—')}</dd></dl>`
+    : s.tipo === 'oposicion' ? `<dl class="datos"><dt>Pide</dt><dd>${esc({ ocultar_puerta: 'Que no se muestren el piso y la puerta', ocultar_opiniones: 'Que no se muestren las opiniones de su vivienda', otra: 'Otra cosa' }[d.pide] || '—')}</dd></dl>`
+    : s.tipo === 'derechos' ? `<dl class="datos"><dt>Derecho</dt><dd>${esc(DERECHOS[d.derecho] || d.derecho)}</dd></dl>` : '';
+  return `${ref}${extra}${s.texto ? `<div class="comentario" style="margin-top:8px">${esc(s.texto)}</div>` : ''}`;
+}
+
+async function pintarSolicitud(codigo) {
+  const s = await llamar('mod_solicitud', { p_codigo: codigo });
+  const yo = est.yo.equipo;
+  const abierta = ['pendiente', 'info_pedida'].includes(s.estado);
+  const disponibles = s.estado === 'pendiente' ? (['datos', 'respuesta'].includes(s.tipo) ? ['publicar', 'pedir_info', 'rechazar'] : ['aceptar', 'pedir_info', 'rechazar'])
+    : s.estado === 'info_pedida' ? ['rechazar'] : s.estado === 'publicada' ? ['despublicar'] : [];
+  const hist = [...s.historial].reverse().map((h) => `<tr><td>${fechaHora(h.fecha)}</td><td class="mono">${esc(h.quien)}</td><td>${esc(ACC_SOL[h.que] || h.que)}</td><td>${esc(h.motivo || '')}</td></tr>`).join('');
+  const cadena = s.cadena.map((c) => `<tr><td class="mono">${c.n}</td><td>${fechaHora(c.fecha)}</td><td class="mono">${esc(c.actor)}</td><td>${esc(NOMBRE_ACCION[c.accion] || c.accion)}</td><td class="mono">${esc(c.huella)}…</td></tr>`).join('');
+  vista.innerHTML = `<div class="rejilla"><div>
+    <h1><span class="mono">${esc(s.codigo)}</span> · ${esc(TIPOS_SOLICITUD[s.tipo])} <span class="etq ${esc(s.estado)}">${esc(ESTADOS_SOLICITUD[s.estado])}</span></h1>
+    <p class="sub">${s.edificio ? `${esc(s.edificio.calle)}, ${esc(s.edificio.numero)} · <b>${esc(s.unidad)}</b> · ` : ''}${s.origen === 'propiedad' ? `${esc(QUIEN[s.quien])} · ${esc(ACREDITACION[s.acreditacion])}` : 'Persona'}
+      · cuenta <b class="mono">${esc(s.cuenta?.alias)}</b> (${s.cuenta?.solicitudes} solicitud(es), ${s.cuenta?.fichas} ficha(s)) · recibida el ${fechaHora(s.creada)}
+      ${abierta ? ` · plazo hasta el ${fecha(s.plazo)} (${plazoTxt(s.dias, true)})` : s.resuelta ? ` · resuelta el ${fecha(s.resuelta)}` : ''}</p>
+    ${s.propia ? '<div class="aviso alerta"><b>Es una solicitud tuya.</b> Tiene que gestionarla otra persona del equipo.</div>' : ''}
+    ${s.motivo ? `<div class="aviso atencion"><b>Último mensaje a quien la envió:</b> ${esc(s.motivo)}</div>` : ''}
+    <div class="caja"><h2>Avisos</h2>${s.avisos.length ? s.avisos.map((a) => `<div class="aviso ${esc(a.tipo)}">${esc(a.texto)}</div>`).join('') : '<span class="sub">Ninguno.</span>'}</div>
+    <div class="caja"><h2>Lo que envía</h2>${contenidoSolicitud(s)}</div>
+    ${s.resolucion ? `<div class="caja"><h2>Decisión y razonamiento</h2><div class="comentario">${esc(s.resolucion)}</div></div>` : ''}
+    <div class="caja"><h2>Historial</h2>${hist ? `<table><thead><tr><th>Fecha</th><th>Quién</th><th>Qué</th><th>Motivo</th></tr></thead><tbody>${hist}</tbody></table>` : '<span class="sub">Sin movimientos todavía.</span>'}
+      <p class="sub" style="margin:8px 0 0">En la cadena solo quedan las referencias:</p>
+      <table><thead><tr><th>N.º</th><th>Fecha</th><th>Actor</th><th>Acción</th><th>Huella</th></tr></thead><tbody>${cadena}</tbody></table></div>
+  </div>
+  <aside class="lateral">
+    ${s.edificio ? `<div class="caja"><h2>Edificio</h2><dl class="datos"><dt>Nota del sitio</dt><dd><b>${num(s.edificio.a1)}</b></dd><dt>Viviendas</dt><dd>${esc(s.edificio.viviendas ?? '—')}</dd><dt>Año</dt><dd>${esc(s.edificio.anio ?? '—')}</dd></dl>
+      ${s.otras.length ? `<p class="sub" style="margin:8px 0 4px">Otras solicitudes de este edificio:</p>${s.otras.map((o) => `<div><a class="mono" href="#solicitud/${esc(o.codigo)}">${esc(o.codigo)}</a> · ${esc(TIPOS_SOLICITUD[o.tipo])} · ${esc(o.unidad)} · ${esc(ESTADOS_SOLICITUD[o.estado])}</div>`).join('')}` : ''}
+      <p style="margin:8px 0 0"><a href="mapa.html#e${s.edificio.id}" target="_blank">Ver en el mapa</a></p></div>` : ''}
+    ${s.origen === 'propiedad' && !s.propia && s.estado !== 'retirada' ? `<div class="caja"><h2>Acreditación</h2>
+      <p class="sub" style="margin-bottom:6px">Nota simple (propiedad) o autorización de la propiedad (gestora). Revisa el documento y bórralo: aquí solo queda el resultado. Vale para todas las solicitudes de esta cuenta en este edificio.</p>
+      <select id="acred">${Object.entries(ACREDITACION).map(([k, v]) => `<option value="${k}" ${k === s.acreditacion ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+      <input type="text" id="motivo-acred" placeholder="Motivo (por ejemplo: nota simple comprobada y borrada)" style="margin-top:6px">
+      <div class="error" id="error-acred"></div><button class="boton" id="aplicar-acred" style="margin-top:8px">Aplicar</button></div>` : ''}
+    ${disponibles.length && !s.propia ? `<div class="caja"><h2>Decisión</h2>
+      <div class="acciones-dec">${disponibles.map((a, i) => `<label><input type="radio" name="accion-sol" value="${a}" ${i === 0 ? 'checked' : ''}> ${esc(ACC_SOL[a])}</label>`).join('')}</div>
+      <label style="display:block;margin-top:10px">Motivo <span class="sub" id="motivo-sol-obl"></span>
+        <textarea id="motivo-sol" placeholder="Lo verá quien envió la solicitud. Al cerrarla, queda como razonamiento de la decisión."></textarea></label>
+      <div class="cadena-linea" id="linea-sol" style="margin-top:8px"></div>
+      <div class="error" id="error-sol" style="margin-top:6px"></div>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="boton prin" id="confirmar-sol">Confirmar</button>
+        ${s.asignada_a !== yo.codigo && abierta ? '<button class="boton" id="asignar-sol">Asignármela</button>' : `<span class="sub" style="align-self:center">${s.asignada_a ? `Asignada a ${esc(s.asignada_a)}` : ''}</span>`}</div></div>` : ''}
+  </aside></div>`;
+
+  const linea = () => {
+    const a = vista.querySelector('input[name=accion-sol]:checked')?.value;
+    if (!a) return;
+    document.getElementById('motivo-sol-obl').textContent = a === 'publicar' ? '(opcional)' : '(obligatorio)';
+    document.getElementById('linea-sol').innerHTML = `Se registrará en la cadena como: <b>${esc(yo.codigo)} · ${esc(yo.nombre)}</b> · ${esc(ACC_SOL[a])} · ${esc(s.codigo)}`;
+  };
+  vista.querySelectorAll('input[name=accion-sol]').forEach((r) => (r.onchange = linea));
+  linea();
+  const conf = document.getElementById('confirmar-sol');
+  if (conf) conf.onclick = async () => {
+    const accion = vista.querySelector('input[name=accion-sol]:checked').value;
+    conf.disabled = true;
+    try {
+      const r = await llamar('mod_decidir_solicitud', { p_codigo: s.codigo, p_accion: accion, p_motivo: document.getElementById('motivo-sol').value });
+      await pintarNav(); await pintarSolicitud(s.codigo);
+      const aviso = document.createElement('div');
+      aviso.className = 'aviso info';
+      aviso.innerHTML = `<b>Hecho:</b> ${esc(ACC_SOL[accion])}. Anotado en la cadena como n.º ${r.cadena}.`;
+      vista.querySelector('.rejilla > div').prepend(aviso);
+    } catch (e) { document.getElementById('error-sol').textContent = e.message; conf.disabled = false; }
+  };
+  const asig = document.getElementById('asignar-sol');
+  if (asig) asig.onclick = async () => {
+    try { await llamar('mod_asignar_solicitud', { p_codigo: s.codigo }); await pintarNav(); await pintarSolicitud(s.codigo); }
+    catch (e) { document.getElementById('error-sol').textContent = e.message; }
+  };
+  const acr = document.getElementById('aplicar-acred');
+  if (acr) acr.onclick = async () => {
+    try {
+      await llamar('mod_acreditar', { p_codigo: s.codigo, p_estado: document.getElementById('acred').value, p_motivo: document.getElementById('motivo-acred').value });
+      await pintarNav(); await pintarSolicitud(s.codigo);
+    } catch (e) { document.getElementById('error-acred').textContent = e.message; }
+  };
 }
 
 // ── Registro (cadena) ────────────────────────────────────────────────────────
@@ -280,7 +486,7 @@ async function pintarRegistro() {
     const filas = await llamar('mod_cadena', { p_objeto: document.getElementById('f-objeto').value, p_actor: document.getElementById('f-actor').value, p_limite: 300 });
     document.getElementById('tabla-cadena').innerHTML = `<table><thead><tr><th>N.º</th><th>Fecha</th><th>Actor</th><th>Acción</th><th>Objeto</th><th>Detalle</th><th>Huella anterior</th><th>Huella</th></tr></thead>
       <tbody>${filas.map((c) => `<tr><td class="mono">${c.n}</td><td>${fechaHora(c.fecha)}</td><td class="mono">${esc(c.actor)}</td><td>${esc(NOMBRE_ACCION[c.accion] || c.accion)}</td>
-        <td class="mono">${c.objeto ? `<a href="${/^F-/.test(c.objeto) ? `#ficha/${esc(c.objeto)}` : '#registro'}">${esc(c.objeto)}</a>` : '—'}</td>
+        <td class="mono">${c.objeto ? `<a href="${/^F-/.test(c.objeto) ? `#ficha/${esc(c.objeto)}` : /^S-/.test(c.objeto) ? `#solicitud/${esc(c.objeto)}` : '#registro'}">${esc(c.objeto)}</a>` : '—'}</td>
         <td class="mono" style="font-size:11.5px">${esc(JSON.stringify(c.detalle) === '{}' ? '' : JSON.stringify(c.detalle))}</td>
         <td class="mono">${esc(c.huella_anterior.slice(0, 10))}…</td><td class="mono"><b>${esc(c.huella.slice(0, 10))}</b>…</td></tr>`).join('')}</tbody></table>`;
   };
@@ -308,7 +514,7 @@ async function pintarEquipo() {
       <td>${puedeAltas && !m.baja && !m.soy_yo ? `<button class="boton peligro" data-baja="${esc(m.codigo)}">Dar de baja</button>` : ''}</td></tr>`).join('')}</tbody></table>
     <div class="error" id="error-equipo" style="margin-top:8px"></div>
     ${puedeAltas ? `<div class="caja" style="margin-top:16px;max-width:620px"><h2>Dar de alta a alguien</h2>
-      <p class="sub">La cuenta tiene que existir antes en Supabase (Authentication → Users). Aquí solo se le da un puesto.</p>
+      <p class="sub">La persona tiene que tener ya su cuenta en Yingo. Aquí solo se le da un puesto.</p>
       <div style="display:grid;grid-template-columns:1fr 1fr 170px;gap:8px"><input type="email" id="alta-correo" placeholder="Correo de la cuenta"><input type="text" id="alta-nombre" placeholder="Nombre visible para el equipo">
       <select id="alta-rol"><option value="moderacion">Moderación</option>${yo.rol === 'dueno' ? '<option value="administracion">Administración</option><option value="dueno">Dueño</option>' : ''}</select></div>
       <button class="boton prin" id="alta" style="margin-top:8px">Dar de alta</button></div>` : ''}`;
@@ -337,8 +543,18 @@ async function rutear() {
     if (h === 'pendientes') await pintarLista('Por revisar', 'Fichas pendientes, de la más antigua a la más nueva. Ábrela para decidir.', ['pendiente']);
     else if (h === 'cambios') await pintarLista('Esperando al autor', 'Se le pidió un cambio. Cuando la corrija, vuelve a «Por revisar».', ['cambio_pedido']);
     else if (h === 'publicadas') await pintarLista('Fichas publicadas', 'Cuentan en la nota. Se pueden corregir o despublicar con motivo.', ['publicada']);
-    else if (h === 'cerradas') await pintarLista('Rechazadas y retiradas', 'Ya no cuentan en la nota.', ['rechazada', 'retirada']);
-    else if (h.startsWith('buscar/')) await pintarLista('Búsqueda', `Resultados para «${esc(h.slice(7))}» en todas las fichas.`, ['pendiente', 'cambio_pedido', 'publicada', 'rechazada', 'retirada'], h.slice(7));
+    else if (h === 'cerradas') await pintarLista('No publicadas y retiradas', 'Ya no cuentan en la nota.', ['rechazada', 'retirada']);
+    else if (h === 'solapes') await pintarSolapes();
+    else if (h === 'solicitudes-abiertas') await pintarSolicitudes('Por resolver', 'Solicitudes de la propiedad y de derechos, por plazo: primero las que vencen antes. Hay 30 días para responder.', ['pendiente']);
+    else if (h === 'solicitudes-info') await pintarSolicitudes('Esperando respuesta', 'Se pidió más información a quien la envió. Cuando la complete, vuelve a «Por resolver».', ['info_pedida']);
+    else if (h === 'solicitudes-cerradas') await pintarSolicitudes('Resueltas', 'Publicadas, aceptadas, no aceptadas o retiradas por quien las envió.', ['publicada', 'aceptada', 'rechazada', 'retirada']);
+    else if (h.startsWith('solicitud/')) await pintarSolicitud(h.slice(10));
+    else if (h.startsWith('buscar/')) {
+      await pintarLista('Búsqueda', `Resultados para «${esc(h.slice(7))}» en todas las fichas.`, ['pendiente', 'cambio_pedido', 'publicada', 'rechazada', 'retirada'], h.slice(7));
+      const fichasHtml = vista.innerHTML;
+      await pintarSolicitudes('Solicitudes', `Resultados para «${esc(h.slice(7))}» en todas las solicitudes.`, ['pendiente', 'info_pedida', 'publicada', 'aceptada', 'rechazada', 'retirada'], h.slice(7));
+      vista.innerHTML = fichasHtml + '<div style="height:18px"></div>' + vista.innerHTML;
+    }
     else if (h.startsWith('ficha/')) await pintarFicha(h.slice(6));
     else if (h === 'registro') await pintarRegistro();
     else if (h === 'equipo') await pintarEquipo();
@@ -359,7 +575,7 @@ async function arrancar() {
   try { est.yo = await llamar('yo'); } catch (e) { vista.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
   if (!est.yo.equipo) {
     pintarCabecera('moderación', est.yo);
-    vista.innerHTML = `<h1>Esta zona es solo para el equipo</h1><p class="sub">La cuenta ${esc(est.yo.alias)} no tiene puesto en el equipo de moderación.</p><a href="index.html">Volver al portal</a>`;
+    vista.innerHTML = `<h1>Esta zona es solo para el equipo</h1><p class="sub">La cuenta ${esc(est.yo.alias)} no tiene puesto en el equipo de moderación.</p><a href="index.html">Volver al inicio</a>`;
     return;
   }
   pintarBarra();
