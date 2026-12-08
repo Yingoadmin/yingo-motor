@@ -24,11 +24,17 @@ const A1_BASE = 10 * 0.9875 * 0.8625 * 0.97 * (1 - 0.2 * (1 - (3 + 35 / 39) / 10
 
 const inquilino = (extra = {}) => ({
   id: 'f1', unidad: '4ºA', rol: 'inquilino', nivel: '2A', tipo: 'piso', planta: 4,
-  // A2: V01 8 (peso 2) · V06 leves → 5 (peso 3) · V08 sin ascensor en un 4º → 1 (peso 2)
-  // B:  E03 2 meses → 7 · E04 no → 10 · E13 6 (los tres con peso 3)
+  // Índice Yingo en A2 y B (D36): factor = 1 − resta × (1 − puntos/10); resta según el impacto del
+  // Excel: Alto 20 %, Medio 12 %, Bajo 6 %.
+  // A2: V01 8 (Medio) → 0,976 · V06 leves → 5 (Alto) → 0,90 · V08 sin ascensor en un 4º → 1 (Medio) → 0,892
+  // B:  E03 2 meses → 7 (Alto) → 0,94 · E04 no → 10 (Alto) → 1 · E13 6 (Alto) → 0,92
   respuestas: { V01: 8, V06: 'Leves', V08: 'No', E03: 2, E04: 'No', E13: 6 },
   ...extra,
 });
+const A2_FICHA = 10 * 0.976 * 0.9 * 0.892; // 7,835: lo que dice la ficha
+const B_FICHA = 10 * 0.94 * 1 * 0.92; // 8,648
+// Media bayesiana (D35): sin entorno, la previa es 6 y pesa como 3 fichas
+const bayes = (n, mediaFichas, previa = 6, k = 3) => (n * mediaFichas + k * previa) / (n + k);
 
 test('el Excel y el código de los baremos coinciden', () => {
   const enIndice = new Set(datos.indiceYingo.criterios.map((c) => c.id));
@@ -43,9 +49,9 @@ test('el Excel y el código de los baremos coinciden', () => {
   }
 });
 
-test('recuento del Excel v2.2: 51 criterios, 37 puntúan, 11 en el índice Yingo', () => {
-  assert.equal(datos.criterios.length, 51);
-  assert.equal(datos.criterios.filter((c) => c.pesoBruto > 0).length, 37);
+test('recuento del Excel v2.3: 53 criterios, 39 puntúan, 11 en el índice Yingo', () => {
+  assert.equal(datos.criterios.length, 53);
+  assert.equal(datos.criterios.filter((c) => c.pesoBruto > 0).length, 39);
   assert.equal(datos.indiceYingo.criterios.length, 11);
   assert.ok(!datos.penalizaciones.some((p) => p.id === 'P02')); // P02 pasa al índice
 });
@@ -108,62 +114,77 @@ test('solo datos públicos: hay nota del sitio y de compra, no de alquiler', () 
   cerca(r.compra.exacto, A1_BASE);
 });
 
-test('una ficha verificada: A2, B y nota de alquiler; β solo como etiqueta', () => {
+test('una ficha: A2 y B parten de la previa y se acercan a lo que dice la ficha (D35, D36)', () => {
   const r = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [inquilino()], hoy: HOY }, datos);
-  cerca(r.A2.exacto, (16 + 15 + 2) / 7); // 4,714
-  cerca(r.B.exacto, (21 + 30 + 18) / 9); // 7,667: β no toca la nota
+  cerca(r.A2.media, A2_FICHA);
+  cerca(r.A2.exacto, bayes(1, A2_FICHA)); // (7,835 + 3 × 6) / 4 = 6,459
+  cerca(r.B.media, B_FICHA);
+  cerca(r.B.exacto, bayes(1, B_FICHA)); // (8,648 + 18) / 4 = 6,662
+  assert.equal(r.B.previa.origen, 'sin datos');
   cerca(r.B.beta, 0.5);
   assert.equal(r.B.fiabilidad, 'Insuficiente');
-  cerca(r.alquiler.exacto, A1_BASE * 0.35 + 4.7143 * 0.25 + 7.6667 * 0.40); // 6,496
+  cerca(r.alquiler.exacto, A1_BASE * 0.35 + bayes(1, A2_FICHA) * 0.25 + bayes(1, B_FICHA) * 0.40); // 6,818
   assert.equal(r.alquiler.etiqueta, 'Bueno');
-  cerca(r.compra.exacto, A1_BASE * 0.6 + 4.7143 * 0.4);
+  cerca(r.compra.exacto, A1_BASE * 0.6 + bayes(1, A2_FICHA) * 0.4);
+  assert.ok(r.avisos.some((a) => a.includes('parte de 6')));
 });
 
-test('modo «umbral»: β multiplica la nota B solo con más de tres cuestionarios', () => {
-  const f = (id, v) => inquilino({ id, nivel: 1, respuestas: { E13: v } });
-  const tres = [f('a', 9), f('b', 9), f('c', 6)];
-  const umbral = { ...CONFIG, modoBeta: 'umbral' };
-  const r3 = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: tres, hoy: HOY }, datos, umbral);
-  assert.equal(r3.B.betaAplicada, false);
-  cerca(r3.B.exacto, 8); // media de 9, 9 y 6; β (0,717) solo informa
-  const r4 = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [...tres, f('d', 9)], hoy: HOY }, datos, umbral);
-  assert.equal(r4.B.betaAplicada, true);
-  // media 8,25 · σ = 1,299 · β = 1 − 1,299/5 = 0,740 → 6,107
-  cerca(r4.B.exacto, 8.25 * (1 - 1.29904 / 5));
+test('índice Yingo en B: lo normal no suma y cada pega resta (D36)', () => {
+  const f = (respuestas) => inquilino({ respuestas });
+  // un alquiler sin abusos (contrato habitual, empadronado, fianza entera) no gana puntos por ello
+  const normal = calcular({ edificio: edificioBase, unidad: '4ºA', hoy: HOY,
+    fichas: [f({ E16: 'De vivienda habitual', E17: 'Sí, sin problema', E09: 'Completa' })] }, datos);
+  cerca(normal.B.media, 10);
+  // las pegas se multiplican: E07 más de un mes (2, Alto) × E12 verano 3 (Medio)
+  const pegas = calcular({ edificio: edificioBase, unidad: '4ºA', hoy: HOY,
+    fichas: [f({ E16: 'De vivienda habitual', E07: 'Más de 1 mes', E12: 3 })] }, datos);
+  cerca(pegas.B.media, 10 * (1 - 0.2 * 0.8) * (1 - 0.12 * 0.7)); // 7,694
+  const d = pegas.B.detalle.find((x) => x.id === 'E07');
+  cerca(d.resta, 0.16);
+  cerca(d.restaHasta, 0.2);
 });
-
-test('β acerca la nota B a la media del entorno con más de tres cuestionarios (decisión del 15 nov 2026)', () => {
+test('media bayesiana: parte del entorno, se acerca a las fichas y nunca va más allá (D35)', () => {
   const f = (id, nivel, v) => inquilino({ id, nivel, respuestas: { E13: v } });
-  const entorno = { mediaB: 6, viviendas: 8, radio: 300 };
+  const entorno = { A2: null, B: { media: 6, viviendas: 8, radio: 300 } };
   const base = { edificio: edificioBase, unidad: '4ºA', hoy: HOY, entorno };
-  const tres = [f('a', 1, 9), f('b', 1, 9), f('c', 1, 6)];
-  const r3 = calcular({ ...base, fichas: tres }, datos);
-  cerca(r3.B.exacto, 8); // con 3 cuestionarios, β solo informa
-  const r4 = calcular({ ...base, fichas: [...tres, f('d', 1, 9)] }, datos);
-  // media 8,25 · β = 0,740 → 0,740 × 8,25 + 0,260 × 6 = 7,665
-  cerca(r4.B.exacto, 0.74019 * 8.25 + 0.25981 * 6);
-  assert.equal(r4.B.ajuste, 'entorno');
-  // sabotaje: tres de 9 (sello básico) y una de 2 sin sello → media 7,917 · β = 0,40 → 6,567
+  const mediaNueve = 10 * (1 - 0.2 * 0.1); // E13 = 9 → 9,8
+  const notas = [1, 2, 4, 10, 40].map((n) => {
+    const fichas = Array.from({ length: n }, (_, i) => f(`a${i}`, 1, 9));
+    const r = calcular({ ...base, fichas }, datos);
+    cerca(r.B.media, mediaNueve);
+    cerca(r.B.exacto, bayes(n, mediaNueve));
+    assert.equal(r.B.previa.origen, 'entorno');
+    return r.B.exacto;
+  });
+  // 6,95 · 7,52 · 8,17 · 8,92 · 9,53: sube con cada ficha que confirma, sin saltos y sin pasar de 9,8
+  for (let i = 1; i < notas.length; i++) assert.ok(notas[i] > notas[i - 1] && notas[i] < mediaNueve);
+  // una sola ficha de todo dieces no da un 10
+  const diez = calcular({ ...base, fichas: [f('x', 1, 10)] }, datos);
+  cerca(diez.B.exacto, (10 + 18) / 4); // 7,0
+  // sabotaje: tres de 9 (sello básico) y una de 2 sin sello → E13 = 7,92 → media 9,58 → 6,05 con el entorno
   const s = calcular({ ...base, fichas: [f('a', 1, 9), f('b', 1, 9), f('c', 1, 9), f('x', 0, 2)] }, datos);
-  cerca(s.B.exacto, 0.4 * (27 * 0.55 + 2 * 0.30) / (3 * 0.55 + 0.30) + 0.6 * 6);
-  // sin entorno suficiente, la nota no se toca y se avisa
-  const sin = calcular({ ...base, entorno: { mediaB: 6, viviendas: 2 }, fichas: [...tres, f('d', 1, 9)] }, datos);
-  cerca(sin.B.exacto, 8.25);
-  assert.ok(sin.avisos.some((a) => a.includes('entorno')));
+  const e13 = (27 * 0.55 + 2 * 0.30) / (3 * 0.55 + 0.30);
+  cerca(s.B.exacto, bayes(4, 10 * (1 - 0.2 * (1 - e13 / 10))));
 });
 
+test('la fiabilidad es una etiqueta aparte: no cambia la nota (D35)', () => {
+  const f = (id, v) => inquilino({ id, nivel: 1, respuestas: { E13: v } });
+  const dispersas = calcular({ edificio: edificioBase, unidad: '4ºA', hoy: HOY, fichas: [f('a', 0), f('b', 10), f('c', 5)] }, datos);
+  const iguales = calcular({ edificio: edificioBase, unidad: '4ºA', hoy: HOY, fichas: [f('a', 5), f('b', 5), f('c', 5)] }, datos);
+  cerca(dispersas.B.exacto, iguales.B.exacto); // misma media, mismas fichas → misma nota
+  assert.equal(dispersas.B.fiabilidad, 'Baja');
+  assert.equal(iguales.B.fiabilidad, 'Alta');
+  assert.deepEqual(dispersas.penalizaciones, []); // P04 ya no resta
+});
 test('el entorno se busca por distancia, ampliando el radio hasta reunir 5 viviendas', () => {
-  const v = (distancia, notaB) => ({ distancia, notaB });
+  const v = (distancia, nota) => ({ distancia, nota });
   const vecinas = [v(100, 8), v(250, 6), v(400, 5), v(500, 7), v(580, 4), v(900, 1)];
   const e = mediaEntorno(vecinas); // en 300 m hay 2; en 600 m hay 5 → media 6
-  assert.deepEqual(e, { mediaB: 6, viviendas: 5, radio: 600 });
+  assert.deepEqual(e, { media: 6, viviendas: 5, radio: 600 });
+  // si ni a 1.000 m hay 5, se usa la media de todas las viviendas con nota
+  const lejos = [v(100, 8), v(2000, 6), v(3000, 5), v(4000, 7), v(5000, 4)];
+  assert.deepEqual(mediaEntorno(lejos), { media: 6, viviendas: 5, radio: null });
   assert.equal(mediaEntorno(vecinas.slice(0, 3)), null);
-});
-
-test('con modoBeta «multiplica» (lectura literal del Excel), β reduce la nota B', () => {
-  const r = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [inquilino()], hoy: HOY }, datos,
-    { ...CONFIG, modoBeta: 'multiplica' });
-  cerca(r.B.exacto, 7.6667 * 0.5); // 3,833
 });
 
 test('dos fichas verificadas pesan más que diez sin verificar (manifiesto, 9.1)', () => {
@@ -171,8 +192,8 @@ test('dos fichas verificadas pesan más que diez sin verificar (manifiesto, 9.1)
   for (let i = 0; i < 10; i++) fichas.push(inquilino({ id: `falsa${i}`, nivel: 0, respuestas: { E13: 10 } }));
   for (let i = 0; i < 2; i++) fichas.push(inquilino({ id: `real${i}`, respuestas: { E13: 0 } }));
   const r = calcular({ edificio: edificioBase, unidad: '4ºA', fichas, hoy: HOY }, datos);
-  // pesos: 10 × 0,30 = 3,0 frente a 2 × 0,95 × 2 = 3,8 → media 30 / 6,8 = 4,41
-  cerca(r.B.mediaSinBeta, 30 / 6.8);
+  // pesos: 10 × 0,30 = 3,0 frente a 2 × 0,95 × 2 = 3,8 → E13 = 30 / 6,8 = 4,41
+  cerca(r.B.detalle.find((d) => d.id === 'E13').puntos, 30 / 6.8);
   assert.equal(r.bajaConfianza, true); // 10 de 12 son de nivel 0 (> 80%)
 });
 
@@ -190,7 +211,7 @@ test('fichas que no cuentan: F02, propietario actual y caducadas', () => {
 test('el antiguo propietario solo aporta a A2', () => {
   const f = inquilino({ rol: 'antiguo_propietario', nivel: '2C' });
   const r = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [f], hoy: HOY }, datos);
-  cerca(r.A2.exacto, 33 / 7);
+  cerca(r.A2.exacto, bayes(1, A2_FICHA));
   assert.equal(r.B, null);
   assert.equal(r.alquiler, null);
 });
@@ -198,8 +219,9 @@ test('el antiguo propietario solo aporta a A2', () => {
 test('los elementos comunes valen para todo el edificio (L10)', () => {
   const vecina = inquilino({ id: 'v', unidad: '1ºB', respuestas: { V15: 'Recurrentes', V01: 10 } });
   const r = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [inquilino(), vecina], hoy: HOY }, datos);
-  // V15 (plagas, peso 2) entra con 0; V01 de la vecina no entra porque es de su vivienda
-  cerca(r.A2.exacto, (16 + 15 + 2 + 0) / 9);
+  // V15 (plagas, Medio) entra con 0 → × 0,88; V01 de la vecina no entra porque es de su vivienda.
+  // Cuentan 2 fichas (la propia y la de la vecina, por lo común).
+  cerca(r.A2.exacto, bayes(2, A2_FICHA * 0.88));
 });
 
 test('sellos: Granja resta 0,5 en A2 y Pecera 0,5 al final', () => {
@@ -246,3 +268,15 @@ test('etiquetas y tramos de renta', () => {
   assert.equal(etiqueta(4.44), 'Bajo');
   assert.equal(tramoRenta(1150), '1100–1200 €');
 });
+
+test('tipo de contrato y empadronamiento (D32): la temporada solo resta si era la vivienda habitual', () => {
+  assert.equal(BAREMOS.E16.puntuar('De vivienda habitual'), 10);
+  assert.equal(BAREMOS.E16.puntuar('De temporada, aunque era mi vivienda habitual'), 2);
+  assert.equal(BAREMOS.E16.puntuar('Sin contrato escrito'), 0);
+  assert.equal(BAREMOS.E16.puntuar('De temporada, porque solo la necesitaba unos meses'), null);
+  assert.equal(BAREMOS.E17.puntuar('Sí, con pegas'), 4);
+  assert.equal(BAREMOS.E17.puntuar('No lo intenté'), null);
+  const e16 = datos.criterios.find((c) => c.id === 'E16');
+  assert.equal(e16.aplica.habitacion, false); // no se pregunta en habitaciones
+});
+

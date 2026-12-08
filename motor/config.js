@@ -8,7 +8,7 @@ export const CONFIG = {
   formulaCompra: { A1: 0.60, A2: 0.40 },
   topePenalizaciones: -4.0,
   // Excel «Resumen»: «Nota de compra … − penalizaciones de edificio».
-  // INTERPRETACIÓN: en compra se aplican P01 y P03; P04 (fiabilidad) solo en alquiler.
+  // INTERPRETACIÓN: en compra se aplican P01 y P03. P04 (fiabilidad) ya no se aplica desde la v0.3 (D35).
   // P02 (depuradora o vertedero) ya no resta aquí: desde la v0.2 es un factor del índice Yingo (D29).
   penalizacionesCompra: ['P01', 'P03'],
 
@@ -20,21 +20,27 @@ export const CONFIG = {
   nivelesVerificados: ['2A', '2C'],
   pesoVerificadoEnB: 2, // hoja «Sellos»: la ficha verificada pesa ×2 en B
 
-  // D17: β = max(0,40; 1 − (σ/5) × (1 − V × 0,30)); con menos de 3 respuestas, 0,50 fijo.
-  beta: { minimo: 0.40, fijoConPocas: 0.50, minimoRespuestas: 3, fichasParaMultiplicar: 4 },
-  // Excel «Resumen»: «Score B = media ponderada del bloque B × β».
-  //   'multiplica' → se aplica tal cual (la nota B baja cuando hay pocas fichas o mucha dispersión)
-  //   'etiqueta'   → β solo se muestra como etiqueta de fiabilidad y no toca la nota
-  //   'umbral'     → β es informativa hasta que hay más de tres cuestionarios (fichasParaMultiplicar);
-  //                  a partir de ahí multiplica la nota B
-  //   'entorno'    → informativa hasta que hay más de tres cuestionarios; a partir de ahí acerca la
-  //                  nota B a la media del entorno físico: B = β × vivienda + (1 − β) × entorno
-  // Decidido el 15 nov 2026: 'entorno' (D20). Recogido en el Excel v2.2.
-  modoBeta: 'entorno',
-  // Entorno físico: viviendas con nota B alrededor de la vivienda, por distancia y no por distrito.
-  // Se prueba el radio más pequeño y se amplía hasta reunir el mínimo de viviendas.
+  // D17: β = max(0,40; 1 − (σ/5) × (1 − V × 0,30)); con menos de 3 fichas, 0,50 fijo.
+  // Desde la v0.3 (D35) β solo da la etiqueta de fiabilidad: no sube ni baja la nota.
+  beta: { minimo: 0.40, fijoConPocas: 0.50, minimoRespuestas: 3 },
+
+  // D36 (08/12/2026): índice Yingo también en A2 y B, como en A1 (D29). Cada criterio puede restar
+  // hasta un porcentaje según su impacto en el Excel (columna «Impacto»). Lo normal no suma.
+  // Propuesta a calibrar con fichas reales (P2).
+  indiceOpiniones: { restaPorImpacto: { Alto: 0.20, Medio: 0.12, Bajo: 0.06 } },
+
+  // D35 (08/12/2026): media bayesiana. Sustituye a D20 (β acercaba la nota B al entorno con 4 fichas).
+  //   nota = (n × media de sus fichas + k × previa) / (n + k)
+  // n = fichas usadas; k = fichasPrevia. La previa es la media de su entorno; si no hay datos,
+  // previaSinDatos. Con pocas fichas la nota se parece a la de su entorno; con muchas, a la de sus
+  // fichas, y nunca va más allá de lo que dicen. Propuesta a calibrar (P2, P13).
+  mediaBayesiana: { fichasPrevia: 3, previaSinDatos: 6 },
+
+  // Entorno físico (D21, D22): viviendas con nota alrededor, por distancia y no por distrito.
+  // Se prueba el radio más pequeño y se amplía hasta reunir el mínimo de viviendas; si ni en el mayor
+  // las hay, se usa la media de todas las viviendas con nota (todaLaCiudad).
   // INTERPRETACIÓN (propuesta a calibrar): radios de 300, 600 y 1.000 m y mínimo de 5 viviendas.
-  entorno: { radios: [300, 600, 1000], minimoViviendas: 5 },
+  entorno: { radios: [300, 600, 1000], minimoViviendas: 5, todaLaCiudad: true },
   // D17 pide mostrar la fiabilidad como etiqueta pero no fija los cortes. INTERPRETACIÓN (propuesta):
   etiquetasFiabilidad: [[0.85, 'Alta'], [0.70, 'Buena'], [0.55, 'Media'], [0, 'Baja']],
 
@@ -47,7 +53,7 @@ export const CONFIG = {
   ],
 
   // D18 (propuesta, aún no está en el Excel): la valoración global E13 pesa ×1,5 en B.
-  // Se deja en 1 hasta que se valide; para activarlo, poner 1.5.
+  // Con el índice (D36), E13 podría restar ×1,5. Se deja en 1 hasta que se valide.
   multiplicadorE13: 1,
 
   // L08 (propuesta): las opiniones de más de 5 años dejan de contar.

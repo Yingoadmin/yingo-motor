@@ -1,0 +1,70 @@
+/* Yingo · entorno de pruebas · estilos comunes (portal y cuestionario) */
+:root{--verde:#166C43;--verde-900:#082A1A;--verde-50:#EAF4EE;--crema:#FAF8F3;--tinta:#14231a;--tinta-60:#4a5850;--borde:#dbe2dc;--rojo:#b3261e;--ambar:#8a5a00;--ambar-50:#fdf3dc}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--crema);color:var(--tinta);font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.5}
+a{color:var(--verde)}
+button,input,select,textarea{font:inherit;color:inherit}
+.banda-pruebas{background:#FFE08A;color:#3d2c00;font-size:13px;padding:7px 16px;text-align:center;border-bottom:1px solid #e5c55e}
+.banda-pruebas b{font-weight:600}
+.cab{background:var(--verde-900);color:var(--crema);padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.cab .marca{font-weight:600;font-size:18px;letter-spacing:.01em;text-decoration:none;color:var(--crema)}
+.cab .marca small{font-weight:400;opacity:.7;font-size:13px;margin-left:6px}
+.cab .yo{margin-left:auto;font-size:13px;opacity:.85}
+.cab button,.cab a.boton-cab{background:transparent;border:1px solid rgba(255,255,255,.35);color:var(--crema);border-radius:8px;padding:5px 11px;font-size:13px;cursor:pointer;text-decoration:none}
+main{max-width:720px;margin:0 auto;padding:24px 18px 60px;display:flex;flex-direction:column;gap:18px}
+h1{font-size:24px;font-weight:600;margin:0;line-height:1.25}
+h2{font-size:18px;font-weight:600;margin:0}
+.sub{color:var(--tinta-60);margin:4px 0 0;font-size:15px}
+.tarjeta{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.tarjeta.verde{background:var(--verde-50);border-color:#cfe5d7}
+.tarjeta.ambar{background:var(--ambar-50);border-color:#f0dcae}
+.fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+label.campo{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:500}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=month],input[type=search],select,textarea{border:1px solid #c3cdc6;border-radius:10px;padding:10px 12px;background:#fff;font-size:15px;width:100%}
+textarea{resize:vertical;min-height:120px}
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:none;background:var(--verde);color:#fff;font-weight:500;cursor:pointer;text-decoration:none;font-size:15px}
+.boton.sec{background:#fff;color:var(--verde);border:1px solid #b7cfc0}
+.boton.peligro{background:#fff;color:var(--rojo);border:1px solid #e3b4b0}
+.boton:disabled{opacity:.45;cursor:not-allowed}
+.boton.peq{min-height:34px;padding:0 12px;font-size:13px;border-radius:9px}
+.error{color:var(--rojo);font-size:14px}
+.error:empty{display:none}
+.ok{color:var(--verde);font-size:14px}
+.ayuda{font-size:13px;color:var(--tinta-60);line-height:1.45}
+.etq{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:#eef0ed;color:#3f4d45;font-weight:500}
+.etq.pendiente{background:#fff4d6;color:#7a5200}.etq.cambio_pedido{background:#fde7d2;color:#8a3b00}
+.etq.publicada{background:var(--verde-50);color:var(--verde)}.etq.rechazada{background:#fbe4e2;color:var(--rojo)}.etq.retirada{background:#eef0ed;color:#566359}
+.lista-fichas{display:flex;flex-direction:column;gap:10px}
+.ficha-mia{border:1px solid var(--borde);border-radius:12px;padding:12px 14px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.ficha-mia .motivo{background:#fff4d6;border-radius:8px;padding:8px 10px;font-size:14px}
+.losetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.loseta{display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:16px;text-decoration:none;color:var(--tinta)}
+.loseta:hover{border-color:var(--verde)}
+.loseta b{font-size:16px}.loseta span{font-size:13px;color:var(--tinta-60)}
+.oculto{display:none!important}
+
+/* Cuestionario */
+.barra{height:6px;background:#e2e6df;border-radius:3px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--verde);transition:width .2s}
+.paso-num{font-family:'DM Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-60)}
+.pregunta{display:flex;flex-direction:column;gap:10px;padding:4px 0}
+.pregunta .t{font-size:16px;font-weight:500;line-height:1.35}
+.pregunta .t small{font-family:'DM Mono',ui-monospace,monospace;font-size:11px;color:var(--tinta-60);font-weight:400;margin-left:6px}
+.opciones{display:flex;flex-direction:column;gap:8px}
+.op{min-height:46px;border:1px solid #c3cdc6;border-radius:12px;background:#fff;text-align:left;padding:10px 14px;cursor:pointer;font-size:15px}
+.op[aria-pressed=true]{border:2px solid var(--verde);background:var(--verde-50);font-weight:500;padding:9px 13px}
+.escala{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.escala .op{min-height:42px;text-align:center;padding:0;font-size:14px}
+.escala .op[aria-pressed=true]{padding:0}
+.extremos{display:flex;justify-content:space-between;font-size:12px;color:var(--tinta-60)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pie-paso{display:flex;gap:10px;justify-content:space-between;align-items:center;padding-top:6px}
+.resumen dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:14px}
+.resumen dt{color:var(--tinta-60)}.resumen dd{margin:0}
+.casilla{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}
+.casilla input{margin-top:3px;width:18px;height:18px;accent-color:var(--verde)}
+.resultados{display:flex;flex-direction:column;border:1px solid var(--borde);border-radius:12px;overflow:hidden;background:#fff;max-height:320px;overflow-y:auto}
+.resultados button{border:none;border-bottom:1px solid #eef0ed;background:#fff;text-align:left;padding:10px 14px;cursor:pointer;font-size:15px}
+.resultados button:hover{background:var(--verde-50)}
+.resultados button small{color:var(--tinta-60)}
+@media (max-width:520px){.escala{grid-template-columns:repeat(6,1fr)}.dos{grid-template-columns:1fr}}

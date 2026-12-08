@@ -1,6 +1,6 @@
 """Convierte el Excel YCI (fuente única de verdad, decisión D06) en datos/criterios.json.
 
-Uso:  python3 herramientas/excel_a_json.py fuentes/YCI_v2.2_MVP.xlsx datos/criterios.json
+Uso:  python3 herramientas/excel_a_json.py fuentes/YCI_v2.3_MVP.xlsx datos/criterios.json
 
 Lee del Excel: los criterios (bloque, impacto, signo, a qué tipologías aplican, texto del baremo),
 las penalizaciones mantenidas, los textos de los sellos y, desde la v2.2, la hoja «Índice Yingo»

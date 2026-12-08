@@ -1,6 +1,6 @@
 {
- "version": "YINGO CRITERIA INDEX · v2.2 MVP",
- "origen": "YCI_v2.2_MVP.xlsx",
+ "version": "YINGO CRITERIA INDEX · v2.3 MVP",
+ "origen": "YCI_v2.3_MVP.xlsx",
  "criterios": [
   {
    "id": "F01",
@@ -970,6 +970,44 @@
    "signo": "Dato",
    "pesoBruto": 0,
    "baremoTexto": "No puntúa; resumen en la ficha"
+  },
+  {
+   "id": "E16",
+   "bloque": "B",
+   "seccion": "Precio y condiciones",
+   "pregunta": "Tipo de contrato (de vivienda habitual, de temporada o sin contrato escrito) y si era tu vivienda habitual",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Opción única",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": false,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "Vivienda habitual → 10 · temporada siendo tu vivienda habitual → 2 · sin contrato escrito → 0 · temporada porque solo la necesitabas unos meses → no puntúa · no lo sé → no puntúa"
+  },
+  {
+   "id": "E17",
+   "bloque": "B",
+   "seccion": "Gestión",
+   "pregunta": "¿Pudiste empadronarte en la vivienda?",
+   "fuente": "Inquilino",
+   "fuenteConcreta": "Cuestionario",
+   "tipoRespuesta": "Opción única",
+   "obligatoria": true,
+   "aplica": {
+    "piso": true,
+    "habitacion": true,
+    "unifamiliar": true
+   },
+   "impacto": "Medio",
+   "signo": "Positivo",
+   "pesoBruto": 2,
+   "baremoTexto": "Sí, sin problema → 10 · sí, con pegas → 4 · no, la propiedad lo impidió → 0 · no lo intenté → no puntúa · no lo sé → no puntúa"
   }
  ],
  "penalizaciones": [

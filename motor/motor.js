@@ -1,5 +1,9 @@
-// Motor Yingo: calcula las notas A1 (sitio), A2 (vivienda) y B (experiencia), los sellos
+// Motor Yingo v0.3: calcula las notas A1 (sitio), A2 (vivienda) y B (experiencia), los sellos
 // del edificio, las penalizaciones y las notas finales de alquiler y de compra.
+//
+// Las tres notas usan el índice Yingo (D29, D36): se parte de 10 y cada criterio solo puede restar.
+// A2 y B, además, parten de la nota de su entorno y se acercan a la de sus fichas a medida que
+// llegan (media bayesiana, D35). La fiabilidad es una etiqueta aparte: no sube ni baja la nota.
 //
 // No guarda nada ni se conecta a nada: recibe datos y devuelve el resultado con el detalle
 // de cómo se ha llegado a él, para que la metodología pueda ser pública (L16).
@@ -74,15 +78,21 @@ export function indiceYingo(valores, indice) {
   return { nota: detalle.length ? 10 * factor : null, detalle, sinValor };
 }
 
-// Media del entorno físico de una vivienda. `vecinas` es la lista de viviendas cercanas con nota B:
-// [{ distancia (metros), notaB (media de la vivienda, sin ajustar por β) }], sin incluir la propia.
-// Devuelve { mediaB, viviendas, radio } o null si ni en el radio mayor hay suficientes.
+// Media del entorno físico de una vivienda (D21, D22), para A2 o para B. `vecinas` es la lista de
+// viviendas con nota en ese bloque: [{ distancia (metros), nota (la media de sus fichas, antes de
+// mezclarla con su propio entorno) }], sin incluir la propia. Se prueba el radio más pequeño y se
+// amplía hasta reunir el mínimo de viviendas; si ni en el mayor las hay, se usa la media de todas las
+// viviendas con nota (radio null). Devuelve { media, viviendas, radio } o null si no hay bastantes.
 export function mediaEntorno(vecinas, config = CONFIG) {
+  const conNota = vecinas.filter((v) => v.nota !== null && v.nota !== undefined);
   for (const radio of config.entorno.radios) {
-    const dentro = vecinas.filter((v) => v.distancia <= radio && v.notaB !== null && v.notaB !== undefined);
+    const dentro = conNota.filter((v) => v.distancia <= radio);
     if (dentro.length >= config.entorno.minimoViviendas) {
-      return { mediaB: media(dentro.map((v) => v.notaB)), viviendas: dentro.length, radio };
+      return { media: media(dentro.map((v) => v.nota)), viviendas: dentro.length, radio };
     }
+  }
+  if (config.entorno.todaLaCiudad && conNota.length >= config.entorno.minimoViviendas) {
+    return { media: media(conNota.map((v) => v.nota)), viviendas: conNota.length, radio: null };
   }
   return null;
 }
@@ -115,28 +125,35 @@ function puntuarRespuesta(criterio, ficha, contexto) {
   return BAREMOS[criterio.id].puntuar(valor, { ...contexto, planta: ficha.planta });
 }
 
-// Nota de un bloque a partir de la puntuación (0–10) de cada criterio. Los criterios sin dato
-// se excluyen y su peso se reparte entre los demás (Excel «Resumen», Score A).
-function notaBloque(criterios, puntuaciones, pesoDe) {
-  let suma = 0;
-  let pesos = 0;
+// Lo que puede restar cada criterio de A2 y B en el índice (D36): según su impacto en el Excel.
+const restaDe = (c, config) => (config.indiceOpiniones.restaPorImpacto[c.impacto] ?? 0)
+  * (c.id === 'E13' ? config.multiplicadorE13 : 1);
+
+// Índice Yingo de un bloque a partir de la puntuación (0–10) de cada criterio: se parte de 10 y cada
+// criterio multiplica por 1 − «puede restar hasta» × (1 − puntos / 10). Lo normal (10) no suma nada;
+// un criterio sin respuesta («no sé», no aplica) no resta.
+function indiceBloque(criterios, puntuaciones, config) {
+  let factor = 1;
   const detalle = [];
   for (const c of criterios) {
     const p = puntuaciones[c.id];
     if (p === null || p === undefined) continue;
-    const w = pesoDe(c);
-    suma += w * p.puntos;
-    pesos += w;
-    detalle.push({ id: c.id, pregunta: c.pregunta, puntos: p.puntos, peso: w, respuestas: p.n ?? 1 });
+    const R = restaDe(c, config);
+    const f = 1 - R * (1 - p.puntos / 10);
+    factor *= f;
+    detalle.push({ id: c.id, pregunta: c.pregunta, puntos: p.puntos, restaHasta: R, factor: f, resta: 1 - f, respuestas: p.n ?? 1 });
   }
-  if (pesos === 0) return { nota: null, detalle: [] };
-  for (const d of detalle) d.pesoEfectivo = d.peso / pesos;
-  return { nota: suma / pesos, detalle };
+  return { nota: detalle.length ? 10 * factor : null, detalle };
 }
 
 // Bloque con aportaciones de personas (A2 o B).
-function bloqueAportaciones(bloque, criterios, fichasUnidad, fichasEdificio, contexto, config) {
-  const pesoDe = (c) => c.pesoBruto * (c.id === 'E13' ? config.multiplicadorE13 : 1);
+//   media: índice Yingo con las fichas de la vivienda (lo que dicen sus fichas).
+//   nota:  media bayesiana (D35) = (n × media + k × previa) / (n + k), con n = fichas usadas y
+//          k = config.mediaBayesiana.fichasPrevia. La previa es la media de su entorno (D21, D22) o,
+//          si no hay datos, config.mediaBayesiana.previaSinDatos.
+//   beta y fiabilidad: etiqueta aparte (D17). No cambian la nota.
+function bloqueAportaciones(bloque, criterios, fichasUnidad, fichasEdificio, contexto, entorno, config) {
+  const pesoBeta = (c) => c.pesoBruto * (c.id === 'E13' ? config.multiplicadorE13 : 1);
   const puntuaciones = {};
   const betas = [];
   const usadas = new Set();
@@ -160,23 +177,30 @@ function bloqueAportaciones(bloque, criterios, fichasUnidad, fichasEdificio, con
       puntos: aportes.reduce((a, x) => a + x.peso * x.puntos, 0) / sumaPesos,
       n: aportes.length,
     };
-    // β del criterio (D17)
+    // β del criterio (D17): solo para la etiqueta de fiabilidad
     let beta = config.beta.fijoConPocas;
     if (aportes.length >= config.beta.minimoRespuestas) {
       const sigma = desviacion(aportes.map((x) => x.puntos));
       const V = aportes.filter((x) => x.verificada).length / aportes.length;
       beta = Math.max(config.beta.minimo, 1 - (sigma / 5) * (1 - V * 0.30));
     }
-    betas.push({ beta, peso: pesoDe(c) });
+    betas.push({ beta, peso: pesoBeta(c) });
   }
 
-  const { nota, detalle } = notaBloque(criterios, puntuaciones, pesoDe);
-  if (nota === null) return { nota: null, beta: null, fiabilidad: null, fichas: 0, detalle: [] };
+  const { nota: mediaFichas, detalle } = indiceBloque(criterios, puntuaciones, config);
+  if (mediaFichas === null) return { nota: null, beta: null, fiabilidad: null, fichas: 0, detalle: [] };
+
+  const k = config.mediaBayesiana.fichasPrevia;
+  const n = usadas.size;
+  const previa = entorno && entorno.media !== null && entorno.media !== undefined
+    ? { valor: entorno.media, origen: entorno.radio === null ? 'ciudad' : 'entorno', viviendas: entorno.viviendas, radio: entorno.radio }
+    : { valor: config.mediaBayesiana.previaSinDatos, origen: 'sin datos' };
+  const nota = (n * mediaFichas + k * previa.valor) / (n + k);
 
   const beta = betas.reduce((a, x) => a + x.beta * x.peso, 0) / betas.reduce((a, x) => a + x.peso, 0);
-  const pocas = usadas.size < config.beta.minimoRespuestas;
+  const pocas = n < config.beta.minimoRespuestas;
   const fiabilidad = pocas ? 'Insuficiente' : config.etiquetasFiabilidad.find(([minimo]) => beta >= minimo)[1];
-  return { nota, mediaSinBeta: nota, beta, fiabilidad, fichas: usadas.size, detalle };
+  return { nota, media: mediaFichas, previa, k, pesoFichas: n / (n + k), beta, fiabilidad, fichas: n, detalle };
 }
 
 function calcularSellos(edificio, fichasParaSellos, config) {
@@ -211,8 +235,9 @@ function calcularSellos(edificio, fichasParaSellos, config) {
  *             { id, unidad, rol: 'inquilino' | 'antiguo_propietario' | 'propietario',
  *               nivel: 0 | 1 | '2A' | '2C', tipo: 'piso' | 'habitacion' | 'unifamiliar',
  *               propietarioViveAlli, planta, fechaSalida, respuestas: {V01: 7, …} }
- *   entorno:  { mediaB, viviendas, radio } — media de la nota B de las viviendas cercanas
- *             (ver mediaEntorno). Opcional: sin él, la fiabilidad solo informa.
+ *   entorno:  { A2: { media, viviendas, radio }, B: { … } } — media de las viviendas cercanas en cada
+ *             bloque (ver mediaEntorno). Es la previa de la media bayesiana (D35). Opcional: sin ella,
+ *             se usa config.mediaBayesiana.previaSinDatos y se avisa.
  *   hoy:      fecha de cálculo (por defecto, ahora)
  * @param {object} datos   contenido de datos/criterios.json (generado desde el Excel)
  * @param {object} config  parámetros (por defecto, motor/config.js)
@@ -247,40 +272,25 @@ export function calcular(entrada, datos, config = CONFIG) {
 
   // ── A2 · Vivienda y B · Experiencia ───────────────────────────────────────
   const contexto = { superficie: publicos.Z13 };
-  const A2 = bloqueAportaciones('A2', porBloque('A2'), deLaUnidad, validas, contexto, config);
-  const B = bloqueAportaciones('B', porBloque('B'), deLaUnidad, validas, contexto, config);
+  const A2 = bloqueAportaciones('A2', porBloque('A2'), deLaUnidad, validas, contexto, entorno?.A2, config);
+  const B = bloqueAportaciones('B', porBloque('B'), deLaUnidad, validas, contexto, entorno?.B, config);
+  for (const [nombre, b] of [['A2', A2], ['B', B]]) {
+    if (b.nota !== null && b.previa.origen === 'sin datos') {
+      avisos.push(`${nombre}: no hay viviendas con nota alrededor; la vivienda parte de ${b.previa.valor} (D35).`);
+    }
+  }
 
   if (A2.nota !== null && sellos.granja) {
     A2.nota = Math.max(0, A2.nota + puntosPenalizacion[config.sellos.penalizacionGranja].puntos);
     A2.granjaAplicada = true;
   }
-  if (B.nota !== null) {
-    const bastantes = B.fichas >= config.beta.fichasParaMultiplicar;
-    B.ajuste = null; // cómo ha actuado β sobre la nota: null, 'multiplica' o 'entorno'
-    if (config.modoBeta === 'multiplica' || (config.modoBeta === 'umbral' && bastantes)) {
-      B.nota = B.nota * B.beta;
-      B.ajuste = 'multiplica';
-    } else if (config.modoBeta === 'entorno' && bastantes) {
-      const hayEntorno = entorno && entorno.mediaB !== null && entorno.mediaB !== undefined
-        && entorno.viviendas >= config.entorno.minimoViviendas;
-      if (hayEntorno) {
-        B.nota = B.beta * B.nota + (1 - B.beta) * entorno.mediaB;
-        B.ajuste = 'entorno';
-        B.entorno = entorno;
-      } else {
-        avisos.push('No hay suficientes viviendas con nota en el entorno: la fiabilidad solo informa.');
-      }
-    }
-    B.betaAplicada = B.ajuste !== null;
-  }
 
   // ── Penalizaciones sobre la nota final ────────────────────────────────────
-  const betasBloques = [A2.beta, B.beta].filter((b) => b !== null);
+  // P04 (fiabilidad baja) ya no resta: la fiabilidad es una etiqueta aparte (D35).
   const activas = [];
   if (edificio.usoNoResidencial) activas.push('P01');
   // P02 ya no está aquí: la distancia a depuradoras o vertederos entra en el índice Yingo (D29).
   if (sellos.pecera) activas.push(config.sellos.penalizacionPecera);
-  if (betasBloques.length && media(betasBloques) < 0.5) activas.push('P04');
   const totalPen = (ids) => Math.max(config.topePenalizaciones, ids.reduce((a, id) => a + puntosPenalizacion[id].puntos, 0));
 
   // ── Notas finales ─────────────────────────────────────────────────────────
@@ -313,7 +323,7 @@ export function calcular(entrada, datos, config = CONFIG) {
         const puntos = puntuarRespuesta(c, f.ficha, contexto);
         if (puntos !== null) p[c.id] = { puntos };
       }
-      return { id: f.ficha.id, nota: notaBloque(porBloque('B'), p, (c) => c.pesoBruto).nota };
+      return { id: f.ficha.id, nota: indiceBloque(porBloque('B'), p, config).nota };
     })
     .filter((x) => x.nota !== null);
   if (notasB.length >= 3) {
@@ -328,7 +338,7 @@ export function calcular(entrada, datos, config = CONFIG) {
 
   const nota = (x) => (x === null ? null : { valor: redondear1(x), exacto: x, etiqueta: etiqueta(x, config) });
   return {
-    version: datos.version,
+    version: datos.version, motor: '0.3.0',
     A1: A1.nota === null ? { valor: null, detalle: [] } : { ...nota(A1.nota), detalle: A1.detalle, sinValor: A1.sinValor },
     A2: A2.nota === null ? null : { ...nota(A2.nota), ...A2 },
     B: B.nota === null ? null : { ...nota(B.nota), ...B },

@@ -1,84 +1,593 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Yingo · entorno de pruebas</title>
-<link rel="stylesheet" href="estilo.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="comun.js"></script>
+<!-- Yingo · mapa de prueba. Código bajo PolyForm Noncommercial 1.0.0 (ver LICENSE.md). Iconos: Tabler Icons, licencia MIT, Copyright (c) 2020-2026 Paweł Kuna. -->
+<title>Yingo · Mapa (5 distritos piloto)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/libre-baskerville@5/latin-400.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/libre-baskerville@5/latin-400-italic.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/libre-baskerville@5/latin-700.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/latin-400.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/latin-500.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/dm-mono@5/latin-400.css');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --verde:#166C43;--verde-50:#EAF4EE;--verde-100:#C4DFD0;--verde-700:#0F4F31;--verde-900:#082A1A;
+  --oro:#B8973A;--oro-claro:#F5EDCF;--crema:#FAF8F3;--crema-100:#F1EDE4;--crema-200:#E4DDD1;
+  --tinta:#1A1A17;--tinta-60:rgba(26,26,23,.62);--tinta-40:rgba(26,26,23,.42);--tinta-12:rgba(26,26,23,.12);
+  --rojo:#B0392B;--rojo-bg:#FBECEA;
+  --serif:'Libre Baskerville',Georgia,serif;--sans:'DM Sans',system-ui,sans-serif;--mono:'DM Mono',ui-monospace,monospace;
+}
+html,body{height:100%}
+body{font-family:var(--sans);color:var(--tinta);background:var(--crema);overflow:hidden;line-height:1.45}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+.ico{width:18px;height:18px;flex-shrink:0;stroke-width:1.75}
+#mapa{position:absolute;inset:0}
+
+/* Barra superior */
+.barra{position:absolute;top:12px;left:12px;right:12px;z-index:5;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+.barra>*{pointer-events:auto}
+.marca-caja{background:var(--verde-900);color:#fff;border-radius:16px;padding:9px 14px 10px;box-shadow:0 4px 18px rgba(8,42,26,.25);flex-shrink:0}
+.marca{font-family:var(--serif);font-style:italic;font-size:20px;line-height:1.1;color:#fff}
+.marca-sub{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--verde-100);opacity:.7;margin-top:2px}
+.buscador{position:relative;flex:1;max-width:380px}
+.buscador input{width:100%;border:1px solid var(--crema-200);background:#fff;border-radius:14px;padding:12px 14px 12px 40px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.08);outline:none}
+.buscador input:focus{border-color:var(--verde)}
+.buscador .ico{position:absolute;left:13px;top:13px;color:var(--tinta-40)}
+.resultados{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.14);overflow:hidden;display:none}
+.resultados.visible{display:block}
+.res{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 14px;border-bottom:1px solid var(--crema-100);font-size:13px}
+.res:last-child{border-bottom:0}
+.res:hover,.res.activo{background:var(--crema)}
+.res small{color:var(--tinta-60);font-size:11.5px}
+.res b{font-family:var(--serif);font-size:14px}
+.modo{display:flex;background:#fff;border:1px solid var(--crema-200);border-radius:14px;padding:3px;box-shadow:0 4px 18px rgba(0,0,0,.08);flex-shrink:0}
+.modo button{font-size:13px;padding:8px 13px;border-radius:11px;color:var(--tinta-60)}
+.modo button[aria-pressed="true"]{background:var(--verde);color:#fff;font-weight:500}
+
+/* Leyenda y estado */
+.leyenda{position:absolute;left:12px;bottom:28px;z-index:4;background:#fff;border-radius:14px;padding:11px 13px;box-shadow:0 4px 18px rgba(0,0,0,.1);font-size:12px;width:220px}
+.ley-tit{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--tinta-40);margin-bottom:6px}
+.ley-fila{display:flex;align-items:center;gap:8px;padding:2px 0}
+.ley-fila i{width:11px;height:11px;border-radius:50%;flex-shrink:0;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.ley-fila span{flex:1}
+.ley-fila em{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--tinta-40)}
+.ley-fila.cero{opacity:.38}
+.estado{margin-top:8px;padding-top:8px;border-top:1px solid var(--crema-100);font-size:11px;color:var(--tinta-60);line-height:1.4}
+.estado b{color:var(--tinta);font-weight:500}
+.punto-vivo{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4fa35a;margin-right:5px;vertical-align:1px}
+.aviso{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;background:#fff;border-radius:18px;padding:22px 24px;max-width:420px;width:calc(100% - 40px);box-shadow:0 12px 40px rgba(0,0,0,.18);font-size:13.5px;line-height:1.55;display:none}
+.aviso.visible{display:block}
+.aviso h2{font-family:var(--serif);font-size:18px;font-weight:700;margin-bottom:8px;color:var(--verde-900)}
+.aviso code{font-family:var(--mono);font-size:12px;background:var(--crema-100);padding:1px 5px;border-radius:4px}
+.aviso p+p{margin-top:8px}
+
+/* Panel del tarjetón */
+.panel{position:absolute;z-index:8;background:transparent;transition:transform .35s cubic-bezier(.4,0,.2,1)}
+@media (min-width:861px){.panel{top:12px;right:12px;bottom:12px;width:412px;transform:translateX(calc(100% + 24px))}.panel.abierto{transform:none}}
+@media (max-width:860px){.panel{left:0;right:0;bottom:0;max-height:82vh;transform:translateY(105%)}.panel.abierto{transform:none}.leyenda{bottom:22px}.barra{flex-wrap:wrap}.buscador{order:3;flex-basis:100%;max-width:none}}
+@media (max-width:860px){.leyenda{width:190px;padding:9px 11px;font-size:11.5px}.ley-fila.cero{display:none}}
+.panel-scroll{height:100%;max-height:inherit;overflow-y:auto;border-radius:22px;box-shadow:0 10px 40px rgba(8,42,26,.28)}
+@media (max-width:860px){.panel-scroll{border-radius:22px 22px 0 0;max-height:82vh}}
+.cerrar{position:absolute;top:12px;right:12px;z-index:3;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center}
+.cerrar:hover{background:rgba(255,255,255,.22)}
+.cargando-ficha{padding:40px 20px;text-align:center;color:var(--tinta-60);font-size:13px;background:#fff}
+
+.tarjeton{background:#fff;overflow:hidden}
+.cab{background:var(--verde-900);color:#fff;padding:18px 20px 0;position:relative;overflow:hidden}
+.cab::after{content:'';position:absolute;top:-70px;right:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(22,108,67,.55) 0%,transparent 68%);pointer-events:none}
+.cab-fila{display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative;z-index:1;padding-right:36px}
+.cab-marca{font-family:var(--serif);font-style:italic;font-size:14px;color:var(--oro);opacity:.9}
+.cab-modo{display:flex;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:2px}
+.cab-modo button{font-size:11.5px;padding:4px 11px;border-radius:16px;color:rgba(255,255,255,.6)}
+.cab-modo button[aria-pressed="true"]{background:#fff;color:var(--verde-900);font-weight:500}
+.dir{font-family:var(--serif);font-size:19px;line-height:1.3;margin-top:14px;position:relative;z-index:1;font-weight:700}
+.dir-sub{font-size:12px;color:rgba(255,255,255,.55);margin-top:3px;position:relative;z-index:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;position:relative;z-index:1}
+.chip{font-size:11px;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.75);display:inline-flex;align-items:center;gap:5px}
+.chip .ico{width:13px;height:13px}
+.heroe{display:flex;align-items:center;gap:18px;padding:22px 0 20px;position:relative;z-index:1}
+.anillo{position:relative;width:120px;height:120px;flex-shrink:0}
+.anillo svg{width:120px;height:120px;transform:rotate(-90deg)}
+.anillo circle{fill:none;stroke-width:8}
+.anillo .pista{stroke:rgba(255,255,255,.08)}
+.anillo .prog{stroke-linecap:round;transition:stroke-dashoffset .7s cubic-bezier(.4,0,.2,1),stroke .4s}
+.anillo-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.anillo-num b{font-family:var(--serif);font-size:42px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.anillo-num span{font-size:11px;color:rgba(255,255,255,.4);margin-top:3px;font-family:var(--mono)}
+.heroe-etq{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--verde-100);opacity:.65}
+.etiqueta{display:inline-flex;align-items:center;gap:6px;margin-top:7px;padding:4px 12px 4px 9px;border-radius:20px;font-size:13px;font-weight:500;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.etiqueta i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.heroe-nota{font-size:12px;color:rgba(255,255,255,.58);margin-top:9px;line-height:1.45}
+.subnotas{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,255,255,.07);margin:0 -20px;border-top:1px solid rgba(255,255,255,.07)}
+.sub{background:var(--verde-900);padding:13px 8px 14px;text-align:center}
+.sub-etq{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.42)}
+.sub-num{font-family:var(--serif);font-size:24px;font-weight:700;margin-top:4px;line-height:1.1}
+.sub-num.vacia{color:rgba(255,255,255,.25)}
+.sub-bar{height:3px;border-radius:2px;background:rgba(255,255,255,.08);margin:7px auto 0;width:62%;overflow:hidden}
+.sub-bar i{display:block;height:100%;border-radius:2px}
+.sub-desc{font-size:10.5px;color:rgba(255,255,255,.45);margin-top:6px;line-height:1.3}
+.sub.apagada{opacity:.45}
+.formula{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.38);text-align:center;padding:9px 0 12px}
+.pen{display:flex;gap:10px;align-items:flex-start;padding:12px 20px;background:var(--rojo-bg);color:var(--rojo);border-bottom:1px solid #F3D3CF;font-size:12.5px}
+.pen b{font-weight:500}
+.pen small{display:block;color:rgba(176,57,43,.8);font-size:11.5px;margin-top:2px}
+.bloque{padding:16px 20px;border-bottom:1px solid var(--crema-200)}
+.bloque.crema{background:var(--crema)}
+.micro{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--tinta-40);margin-bottom:10px}
+.vacio{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--tinta-60);line-height:1.45}
+.vacio .ico{color:var(--tinta-40);margin-top:1px}
+.vacio+.vacio{margin-top:10px}
+.dato-zona{display:flex;gap:9px;align-items:center;font-size:12px;color:var(--tinta-60);margin-top:12px}
+.dato-zona b{color:var(--tinta);font-weight:500}
+.sellos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sello{border:1px solid var(--crema-200);background:var(--crema);border-radius:13px;padding:10px 6px 9px;text-align:center}
+.sello-emo{font-size:19px;line-height:1}
+.sello-nom{font-size:12px;font-weight:500;margin-top:5px}
+.sello-est{font-size:10.5px;color:var(--tinta-60);margin-top:2px;line-height:1.3}
+.plegable>button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;text-align:left;border-bottom:1px solid var(--crema-200)}
+.plegable>button:hover{background:var(--crema)}
+.pl-tit{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:500}
+.pl-tit .ico{color:var(--verde)}
+.pl-tit small{display:block;font-weight:400;font-size:11.5px;color:var(--tinta-60)}
+.pl-der{display:flex;align-items:center;gap:8px;font-family:var(--serif);font-weight:700;font-size:16px}
+.pl-der .ico{color:var(--tinta-40);transition:transform .25s}
+.plegable.abierto>button .pl-der .ico{transform:rotate(180deg)}
+.pl-cuerpo{display:none;background:var(--crema);border-bottom:1px solid var(--crema-200);padding:6px 20px 14px}
+.plegable.abierto .pl-cuerpo{display:block}
+.fila{display:grid;grid-template-columns:20px 1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--crema-200);align-items:start}
+.fila:last-child{border-bottom:0}
+.fila .ico{color:var(--verde);margin-top:1px}
+.fila-nom{font-size:12.5px;font-weight:500}
+.fila-val{font-size:11.5px;color:var(--tinta-60);margin-top:1px;line-height:1.35}
+.fila-pts{text-align:right;font-family:var(--serif);font-weight:700;font-size:14px;line-height:1.1}
+.fila-pts small{display:block;font-family:var(--mono);font-weight:400;font-size:9.5px;color:var(--tinta-40);margin-top:2px}
+.fila-pie{grid-column:2/4;display:flex;align-items:center;gap:8px}
+.minibar{flex:1;height:4px;border-radius:2px;background:var(--crema-200);overflow:hidden}
+.minibar i{display:block;height:100%;border-radius:2px}
+.fuente{font-family:var(--mono);font-size:9.5px;padding:1px 6px;border-radius:5px;background:var(--verde-50);color:var(--verde-700);white-space:nowrap}
+.fuente.usr{background:var(--crema-100);color:var(--tinta-60)}
+.fuente.usr.resta{background:#fbe9e4;color:#9a3b25}
+.fila-est{display:flex;align-items:center;gap:4px;margin-top:3px;font-size:10.5px;color:var(--tinta-60);font-style:italic}
+.fila-est .ico{width:12px;height:12px;flex:none}
+.nota-pie b{font-weight:500;color:var(--tinta)}
+.fila.sin .ico,.fila.sin .fila-nom{color:var(--tinta-40)}
+.fuentes-lista{margin-top:10px;font-size:11px;color:var(--tinta-60);line-height:1.6}
+.fuentes-lista b{font-weight:500;color:var(--tinta)}
+.nota-pie{font-size:11.5px;color:var(--tinta-60);margin-top:10px;line-height:1.5}
+.propiedad{margin:16px 20px;border:1px dashed var(--tinta-12);border-radius:14px;padding:13px 14px;background:#fff}
+.prop-cab{display:flex;gap:8px;align-items:center;font-size:12.5px;font-weight:500}
+.prop-cab .ico{color:var(--tinta-60)}
+.prop-sello{font-family:var(--mono);font-size:9.5px;color:var(--tinta-60);background:var(--crema-100);padding:2px 7px;border-radius:5px;margin-top:8px;display:inline-block}
+.acciones{padding:6px 20px 18px;display:grid;gap:9px}
+.accion{display:flex;align-items:center;gap:12px;border-radius:14px;padding:12px 14px;text-align:left}
+.accion b{display:block;font-weight:500;font-size:13.5px}
+.accion small{display:block;font-size:11.5px;opacity:.75}
+.accion .ico{width:22px;height:22px}
+.accion .flecha{margin-left:auto;width:18px;height:18px}
+.a-prin{background:var(--verde);color:#fff}
+.a-prin:hover{background:var(--verde-700)}
+.a-sec{border:1px solid var(--crema-200)}
+.a-sec:hover{background:var(--crema)}
+.aviso-fase{display:none;font-size:11.5px;color:var(--verde-700);background:var(--verde-50);border-radius:10px;padding:8px 11px}
+.aviso-fase.visible{display:block}
+.legal{padding:14px 20px 16px;background:var(--crema);font-size:11px;color:var(--tinta-60);line-height:1.55;border-top:1px solid var(--crema-200)}
+.legal b{color:var(--tinta);font-weight:500}
+.meta{font-family:var(--mono);font-size:9.5px;color:var(--tinta-40);margin-top:9px;line-height:1.6}
+.maplibregl-ctrl-attrib{font-size:10.5px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
-<header class="cab" id="cabecera"></header>
-<main id="contenido">
-  <p class="sub">Cargando…</p>
-</main>
-<script>
-const main = document.getElementById('contenido');
+<div id="mapa" aria-label="Mapa de notas Yingo"></div>
 
-function pintarFichas(lista) {
-  if (!lista.length) return '<p class="ayuda">Todavía no has enviado ninguna ficha con esta cuenta.</p>';
-  return '<div class="lista-fichas">' + lista.map((f) => `<div class="ficha-mia" data-codigo="${esc(f.codigo)}">
-      <div class="fila"><b>${esc(f.codigo)}</b><span class="etq ${esc(f.estado)}">${esc(ESTADOS[f.estado] || f.estado)}</span>
-        <span>${esc(f.direccion)} · ${esc(f.unidad)}</span></div>
-      <div class="ayuda">Enviada el ${fecha(f.creada)}${f.publicada ? ` · publicada el ${fecha(f.publicada)}` : ''} · ${esc(NIVELES[f.nivel])}</div>
-      ${f.motivo ? `<div class="motivo"><b>${f.estado === 'cambio_pedido' ? 'El equipo te pide un cambio' : 'Mensaje del equipo'}:</b> ${esc(f.motivo)}</div>` : ''}
-      <div class="fila">
-        ${['pendiente', 'cambio_pedido'].includes(f.estado) ? `<a class="boton peq" href="aportar.html?editar=${encodeURIComponent(f.codigo)}">Cambiar la ficha</a>` : ''}
-        ${f.estado === 'publicada' ? `<a class="boton peq sec" href="mapa.html#e${f.edificio_id}">Verla en el mapa</a>` : ''}
-        ${['pendiente', 'cambio_pedido', 'publicada'].includes(f.estado) ? '<button class="boton peq sec" data-accion="retirar">Retirar</button>' : ''}
-        <button class="boton peq peligro" data-accion="borrar">Borrar del todo</button>
-      </div></div>`).join('') + '</div>';
+<div class="barra">
+  <div class="marca-caja"><div class="marca">Yingo</div><div class="marca-sub">5 distritos · prueba</div></div>
+  <div class="buscador">
+    <span id="ico-buscar"></span>
+    <input id="buscar" type="search" placeholder="Busca una calle y número" autocomplete="off" aria-label="Buscar dirección">
+    <div class="resultados" id="resultados" role="listbox"></div>
+  </div>
+  <div class="modo" role="group" aria-label="Para qué buscas">
+    <button data-modo="alquiler" aria-pressed="true">Alquilar</button>
+    <button data-modo="compra" aria-pressed="false">Comprar</button>
+  </div>
+</div>
+
+<div class="leyenda">
+  <div class="ley-tit" id="ley-tit">Nota del sitio</div>
+  <div id="ley-filas"></div>
+  <div class="estado" id="estado">Cargando las notas…</div>
+</div>
+
+<div class="aviso" id="aviso" role="alert"></div>
+
+<aside class="panel" id="panel" aria-label="Ficha del edificio">
+  <div class="panel-scroll" id="panel-scroll"></div>
+</aside>
+
+<script>
+// ── Conexión con Supabase ───────────────────────────────────────────────────
+// La clave publicable es pública a propósito: solo permite leer las tablas que
+// tienen lectura pública (mapa_a1 y criterios). Nunca poner aquí la clave secret.
+const SUPABASE_URL = 'https://gwpylzgrpykqmgrwfnjn.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_mX-hoZnKQPZ80EDXBTRz8A_n_qPwzAU';
+const REST = SUPABASE_URL.replace(/\/$/, '') + '/rest/v1';
+const ESTILO_MAPA = 'https://tiles.openfreemap.org/styles/positron';
+
+const ICONOS = {"train": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M21 13c0 -3.87 -3.37 -7 -10 -7h-8\" /> <path d=\"M3 15h16a2 2 0 0 0 2 -2\" /> <path d=\"M3 6v5h17.5\" /> <path d=\"M3 11v4\" /> <path d=\"M8 11v-5\" /> <path d=\"M13 11v-4.5\" /> <path d=\"M3 19h18\" /> </svg>", "bus": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M4 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M16 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M4 17h-2v-11a1 1 0 0 1 1 -1h14a5 7 0 0 1 5 7v5h-2m-4 0h-8\" /> <path d=\"M16 5l1.5 7l4.5 0\" /> <path d=\"M2 10l15 0\" /> <path d=\"M7 5l0 5\" /> <path d=\"M12 5l0 5\" /> </svg>", "volume": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M15 8a5 5 0 0 1 0 8\" /> <path d=\"M17.7 5a9 9 0 0 1 0 14\" /> <path d=\"M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5\" /> </svg>", "wind": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M5 8h8.5a2.5 2.5 0 1 0 -2.34 -3.24\" /> <path d=\"M3 12h15.5a2.5 2.5 0 1 1 -2.34 3.24\" /> <path d=\"M4 16h5.5a2.5 2.5 0 1 1 -2.34 3.24\" /> </svg>", "trees": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M16 5l3 3l-2 1l4 4l-3 1l4 4h-9\" /> <path d=\"M15 21l0 -3\" /> <path d=\"M8 13l-2 -2\" /> <path d=\"M8 12l2 -2\" /> <path d=\"M8 21v-13\" /> <path d=\"M5.824 16a3 3 0 0 1 -2.743 -3.69a3 3 0 0 1 .304 -4.833a3 3 0 0 1 4.615 -3.707a3 3 0 0 1 4.614 3.707a3 3 0 0 1 .305 4.833a3 3 0 0 1 -2.919 3.695h-4l-.176 -.005\" /> </svg>", "stethoscope": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M6 4h-1a2 2 0 0 0 -2 2v3.5a5.5 5.5 0 0 0 11 0v-3.5a2 2 0 0 0 -2 -2h-1\" /> <path d=\"M8 15a6 6 0 1 0 12 0v-3\" /> <path d=\"M11 3v2\" /> <path d=\"M6 3v2\" /> <path d=\"M18 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> </svg>", "school": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M22 9l-10 -4l-10 4l10 4l10 -4v6\" /> <path d=\"M6 10.6v5.4a6 3 0 0 0 12 0v-5.4\" /> </svg>", "shopping-cart": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M17 17h-11v-14h-2\" /> <path d=\"M6 5l14 1l-1 7h-13\" /> </svg>", "luggage": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M6 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -10\" /> <path d=\"M9 6v-1a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v1\" /> <path d=\"M6 10h12\" /> <path d=\"M6 16h12\" /> <path d=\"M9 20v1\" /> <path d=\"M15 20v1\" /> </svg>", "calendar": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12\" /> <path d=\"M16 3v4\" /> <path d=\"M8 3v4\" /> <path d=\"M4 11h16\" /> </svg>", "bolt": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11\" /> </svg>", "building-community": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M8 9l5 5v7h-5v-4m0 4h-5v-7l5 -5m1 1v-6a1 1 0 0 1 1 -1h10a1 1 0 0 1 1 1v17h-8\" /> <path d=\"M13 7l0 .01\" /> <path d=\"M17 7l0 .01\" /> <path d=\"M17 11l0 .01\" /> <path d=\"M17 15l0 .01\" /> </svg>", "home": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M5 12l-2 0l9 -9l9 9l-2 0\" /> <path d=\"M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7\" /> <path d=\"M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6\" /> </svg>", "key": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0\" /> <path d=\"M15 9h.01\" /> </svg>", "info-circle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\" /> <path d=\"M12 9h.01\" /> <path d=\"M11 12h1v4h1\" /> </svg>", "chevron-down": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M6 9l6 6l6 -6\" /> </svg>", "user": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0\" /> <path d=\"M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2\" /> </svg>", "briefcase": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9\" /> <path d=\"M8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2\" /> <path d=\"M12 12l0 .01\" /> <path d=\"M3 13a20 20 0 0 0 18 0\" /> </svg>", "map-pin": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\" /> <path d=\"M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0\" /> </svg>", "search": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\" /> <path d=\"M21 21l-6 -6\" /> </svg>", "alert-triangle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M12 9v4\" /> <path d=\"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0\" /> <path d=\"M12 16h.01\" /> </svg>", "message-circle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1\" /> </svg>", "arrow-right": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M5 12l14 0\" /> <path d=\"M13 18l6 -6\" /> <path d=\"M13 6l6 6\" /> </svg>", "x": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M18 6l-12 12\" /> <path d=\"M6 6l12 12\" /> </svg>"};
+const ETIQUETAS = ['Excepcional', 'Muy bueno', 'Bueno', 'Regular', 'Bajo', 'Muy bajo'];
+const COLOR_ETQ = { 'Excepcional': '#13724a', 'Muy bueno': '#4fa35a', 'Bueno': '#a9c23f', 'Regular': '#efad33', 'Bajo': '#e0703a', 'Muy bajo': '#c2352b' };
+const etqNota = (n) => n >= 9 ? 'Excepcional' : n >= 7.5 ? 'Muy bueno' : n >= 6 ? 'Bueno' : n >= 4.5 ? 'Regular' : n >= 3 ? 'Bajo' : 'Muy bajo';
+const colorNota = (n) => COLOR_ETQ[etqNota(n)];
+const num = (x, d = 1) => Number(x).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
+const ent = (x) => String(Math.round(Number(x))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const ico = (n, cls = '') => (ICONOS[n] || '').replace('<svg', `<svg class="ico ${cls}" aria-hidden="true"`);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sinTildes = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+const estado = { modo: 'alquiler', edificios: [], porId: new Map(), fichas: new Map(), abierto: null, plegados: new Set() };
+
+// ── Lectura de datos ─────────────────────────────────────────────────────────
+function cabeceras() {
+  const h = { apikey: SUPABASE_KEY, Accept: 'application/json' };
+  if (SUPABASE_KEY.startsWith('eyJ')) h.Authorization = 'Bearer ' + SUPABASE_KEY; // clave «anon» antigua
+  return h;
+}
+async function pedir(ruta) {
+  let r;
+  try { r = await fetch(REST + ruta, { headers: cabeceras() }); }
+  catch (e) { throw Object.assign(new Error('red'), { tipo: 'red' }); }
+  if (!r.ok) {
+    let detalle = '';
+    try { detalle = (await r.json()).message || ''; } catch (e) {}
+    throw Object.assign(new Error(detalle || r.statusText), { tipo: 'http', estado: r.status });
+  }
+  return r.json();
+}
+// Las coordenadas llegan como EWKB en hexadecimal (formato de PostGIS), como GeoJSON o como texto EWKT
+function aLonLat(g) {
+  if (!g) return null;
+  if (typeof g === 'object' && Array.isArray(g.coordinates)) return g.coordinates;
+  if (typeof g === 'string' && g.startsWith('SRID=')) {
+    const m = g.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+    return m ? [Number(m[1]), Number(m[2])] : null;
+  }
+  if (typeof g === 'string' && /^[0-9a-f]+$/i.test(g)) {
+    const b = new Uint8Array(g.match(/../g).map((h) => parseInt(h, 16)));
+    const dv = new DataView(b.buffer);
+    const le = b[0] === 1;
+    const tipo = dv.getUint32(1, le);
+    let o = 5;
+    if (tipo & 0x20000000) o += 4; // lleva SRID
+    return [dv.getFloat64(o, le), dv.getFloat64(o + 8, le)];
+  }
+  return null;
+}
+async function pedirConTotal(ruta) {
+  let r;
+  try { r = await fetch(REST + ruta, { headers: { ...cabeceras(), Prefer: 'count=exact' } }); }
+  catch (e) { throw Object.assign(new Error('red'), { tipo: 'red' }); }
+  if (!r.ok) {
+    let detalle = '';
+    try { detalle = (await r.json()).message || ''; } catch (e) {}
+    throw Object.assign(new Error(detalle || r.statusText), { tipo: 'http', estado: r.status });
+  }
+  const total = Number((r.headers.get('content-range') || '').split('/')[1]);
+  return { filas: await r.json(), total: Number.isFinite(total) ? total : null };
+}
+async function cargarEdificios(alAvanzar) {
+  const campos = 'edificio_id,tipo,calle,numero,distrito,nota,etiqueta,penalizaciones,coordenadas';
+  const PAG = 1000;
+  const ruta = (o) => `/mapa_a1?select=${campos}&order=edificio_id&limit=${PAG}&offset=${o}`;
+  const primera = await pedirConTotal(ruta(0));
+  const total = primera.total ?? primera.filas.length;
+  const paginas = [primera.filas];
+  let hechas = primera.filas.length;
+  alAvanzar(hechas, total);
+  const pendientes = [];
+  for (let o = PAG; o < total; o += PAG) pendientes.push(o);
+  let i = 0;
+  const trabajador = async () => {        // 6 peticiones a la vez: con 5 distritos son unas 40 páginas
+    while (i < pendientes.length) {
+      const o = pendientes[i++];
+      const filas = await pedir(ruta(o));
+      paginas[o / PAG] = filas;
+      hechas += filas.length;
+      alAvanzar(hechas, total);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, trabajador));
+  const lista = [];
+  for (const filas of paginas) {
+    for (const f of filas || []) {
+      const ll = aLonLat(f.coordenadas);
+      if (!ll) continue;
+      const nota = Number(f.nota);
+      const compra = Math.max(0, nota + Number(f.penalizaciones || 0));
+      lista.push({ id: f.edificio_id, tipo: f.tipo, calle: f.calle, numero: f.numero, distrito: f.distrito, nota, compra, etiqueta: f.etiqueta, lon: ll[0], lat: ll[1],
+        buscar: sinTildes(`${f.calle} ${f.numero}`) });
+    }
+  }
+  return lista;
 }
 
-async function arrancar() {
-  if (!sb) { pintarCabecera('entorno de pruebas', null); avisoSinConfigurar(main); return; }
-  const s = await sesion();
-  if (!s) {
-    pintarCabecera('entorno de pruebas', null);
-    main.innerHTML = `<div><h1>Entorno de pruebas</h1>
-      <p class="sub">Una copia de juguete de Yingo con el barrio de Sol para probar todo el recorrido: aportar una ficha, moderarla y ver cómo cambia la nota. Los datos de las fichas son inventados.</p></div>
-      <div class="losetas"><a class="loseta" href="mapa.html"><b>Ver el mapa de pruebas</b><span>Sin cuenta, como cualquier visitante</span></a></div>
-      <div id="entrar"></div>`;
-    formularioEntrar(document.getElementById('entrar'), arrancar);
-    return;
-  }
-  let yo, mias;
-  try {
-    [yo, mias] = await Promise.all([llamar('yo'), llamar('mis_fichas')]);
-  } catch (e) {
-    pintarCabecera('entorno de pruebas', null);
-    main.innerHTML = `<div class="tarjeta ambar"><h2>No he podido leer tu cuenta</h2><p class="ayuda">${esc(e.message)}</p>
-      <button class="boton sec" id="reintentar">Salir y volver a entrar</button></div>`;
-    document.getElementById('reintentar').onclick = salir;
-    return;
-  }
-  pintarCabecera('entorno de pruebas', yo);
-  main.innerHTML = `<div><h1>Hola, cuenta ${esc(yo.alias)}</h1>
-      <p class="sub">${yo.equipo ? `Estás en el equipo como <b>${esc(yo.equipo.codigo)} · ${esc(yo.equipo.nombre)}</b> (${esc(ROLES_EQUIPO[yo.equipo.rol])}).` : 'Con esta cuenta puedes aportar fichas. El equipo solo ve este seudónimo, nunca tu correo.'}</p></div>
-    <div class="losetas">
-      <a class="loseta" href="mapa.html"><b>Mapa de pruebas</b><span>El barrio de Sol con las notas al día</span></a>
-      <a class="loseta" href="aportar.html"><b>Aportar una ficha</b><span>Vivo o he vivido en una vivienda de Sol</span></a>
-      ${yo.equipo ? '<a class="loseta" href="moderacion.html"><b>Moderación</b><span>Panel del equipo (mejor en ordenador)</span></a>' : ''}
-    </div>
-    <section class="tarjeta"><h2>Mis fichas</h2><div id="mis-fichas">${pintarFichas(mias)}</div><div class="error" id="error-fichas" role="alert"></div></section>`;
-  document.getElementById('mis-fichas').addEventListener('click', async (ev) => {
-    const b = ev.target.closest('button[data-accion]');
-    if (!b) return;
-    const codigo = b.closest('[data-codigo]').dataset.codigo;
-    const borrar = b.dataset.accion === 'borrar';
-    const pregunta = borrar
-      ? `¿Borrar ${codigo} del todo? Desaparece de la base de datos y, si estaba publicada, la nota se recalcula. En la cadena solo quedará que se borró.`
-      : `¿Retirar ${codigo}? Deja de contar en la nota y no se puede volver a publicar.`;
-    if (!confirm(pregunta)) return;
-    const err = document.getElementById('error-fichas');
-    err.textContent = '';
+// ── Mapa ─────────────────────────────────────────────────────────────────────
+const mapa = new maplibregl.Map({
+  container: 'mapa', style: ESTILO_MAPA, center: [-3.722, 40.394], zoom: 12.6, minZoom: 10, maxZoom: 19,
+  attributionControl: { compact: true },
+});
+mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+let mapaListo = false;
+mapa.on('load', () => { mapaListo = true; if (estado.edificios.length) pintarCapa(); });
+
+function geojson() {
+  return { type: 'FeatureCollection', features: estado.edificios.map((e) => ({ type: 'Feature', id: e.id,
+    geometry: { type: 'Point', coordinates: [e.lon, e.lat] },
+    properties: { id: e.id, cA: colorNota(e.nota), cC: colorNota(e.compra) } })) };
+}
+function pintarCapa() {
+  if (mapa.getSource('edificios')) { mapa.getSource('edificios').setData(geojson()); return; }
+  mapa.addSource('edificios', { type: 'geojson', data: geojson() });
+  mapa.addLayer({ id: 'edificios', type: 'circle', source: 'edificios', paint: {
+    'circle-color': ['get', estado.modo === 'alquiler' ? 'cA' : 'cC'],
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 14, 3.6, 16, 6.5, 18, 11],
+    'circle-stroke-color': '#ffffff',
+    'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 12, 0.3, 16, 1.2],
+    'circle-opacity': 0.92,
+  } });
+  mapa.addSource('elegido', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  mapa.addLayer({ id: 'elegido', type: 'circle', source: 'elegido', paint: {
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 6, 16, 12, 18, 18],
+    'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#082A1A', 'circle-stroke-width': 3,
+  } });
+  mapa.on('mouseenter', 'edificios', () => { mapa.getCanvas().style.cursor = 'pointer'; });
+  mapa.on('mouseleave', 'edificios', () => { mapa.getCanvas().style.cursor = ''; });
+  mapa.on('click', 'edificios', (ev) => abrirFicha(ev.features[0].properties.id));
+}
+
+function pintarLeyenda() {
+  const clave = estado.modo === 'alquiler' ? 'nota' : 'compra';
+  const cuenta = Object.fromEntries(ETIQUETAS.map((t) => [t, 0]));
+  for (const e of estado.edificios) cuenta[etqNota(e[clave])]++;
+  document.getElementById('ley-tit').textContent = estado.modo === 'alquiler' ? 'Nota del sitio' : 'Nota de compra · provisional';
+  document.getElementById('ley-filas').innerHTML = ETIQUETAS.map((t) =>
+    `<div class="ley-fila${cuenta[t] ? '' : ' cero'}"><i style="background:${COLOR_ETQ[t]}"></i><span>${t}</span><em>${ent(cuenta[t])}</em></div>`).join('');
+}
+
+function cambiarModo(m) {
+  estado.modo = m;
+  document.querySelectorAll('.modo button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.modo === m));
+  if (mapa.getLayer('edificios')) mapa.setPaintProperty('edificios', 'circle-color', ['get', m === 'alquiler' ? 'cA' : 'cC']);
+  pintarLeyenda();
+  if (estado.abierto) pintarFicha(estado.abierto);
+}
+
+// ── Búsqueda ─────────────────────────────────────────────────────────────────
+const caja = document.getElementById('buscar');
+const res = document.getElementById('resultados');
+let coincidencias = [];
+caja.addEventListener('input', () => {
+  const q = sinTildes(caja.value.trim()).replace(/\s+/g, ' ');
+  if (q.length < 2) { res.classList.remove('visible'); return; }
+  const partes = q.split(' ');
+  coincidencias = estado.edificios.filter((e) => partes.every((p) => e.buscar.includes(p)))
+    .sort((a, b) => a.buscar.localeCompare(b.buscar, 'es', { numeric: true })).slice(0, 8);
+  res.innerHTML = coincidencias.length ? coincidencias.map((e, i) =>
+    `<button class="res" data-res="${i}"><span>${esc(e.calle)}, ${esc(e.numero)}<br><small>${e.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio'} · ${esc(e.distrito || '')}</small></span><b style="color:${colorNota(estado.modo === 'alquiler' ? e.nota : e.compra)}">${num(estado.modo === 'alquiler' ? e.nota : e.compra)}</b></button>`).join('')
+    : `<div class="res"><small>No encuentro esa dirección en los 5 distritos piloto (Centro, Usera, Puente de Vallecas, Latina y Carabanchel). Prueba solo con la calle.</small></div>`;
+  res.classList.add('visible');
+});
+caja.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && coincidencias[0]) irA(coincidencias[0]); if (ev.key === 'Escape') res.classList.remove('visible'); });
+function irA(e) {
+  res.classList.remove('visible');
+  caja.value = `${e.calle}, ${e.numero}`;
+  mapa.flyTo({ center: [e.lon, e.lat], zoom: Math.max(mapa.getZoom(), 17), speed: 1.4 });
+  abrirFicha(e.id);
+}
+
+// ── Ficha (tarjetón) ─────────────────────────────────────────────────────────
+const FUENTES_CORTAS = { osm: 'OSM · 12/2026', aire: 'Ayto. Madrid · 2025', catastro: 'Catastro · 08/2026', airbnb: 'Inside Airbnb · 09/2026', ruido: 'Mapa de ruido · 2021', ine: 'INE · 2024', serpavi: 'Ministerio de Vivienda' };
+const A1_INFO = {
+  Z01: { nom: 'Metro o Cercanías', ico: 'train', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
+  Z02: { nom: 'Autobús', ico: 'bus', val: (c) => `${ent(c.valor)} m a la parada más cercana` },
+  Z03: { nom: 'Ruido del tráfico', ico: 'volume', val: (c) => `${num(c.valor)} dB(A) de día, tarde y noche (Lden) · fachada más expuesta` },
+  Z04: { nom: 'Calidad del aire', ico: 'wind', val: (c) => `${num(c.valor)} µg/m³ de NO₂ al año · ${c.detalle || ''}` },
+  Z05: { nom: 'Parque de más de 1 ha', ico: 'trees', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
+  Z06: { nom: 'Centro de salud', ico: 'stethoscope', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
+  Z07: { nom: 'Colegio público', ico: 'school', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
+  Z08: { nom: 'Supermercado y farmacia', ico: 'shopping-cart', val: (c) => `súper a ${ent(c.valor.supermercado)} m · farmacia a ${ent(c.valor.farmacia)} m` },
+  Z09: { nom: 'Pisos turísticos', ico: 'luggage', val: (c) => `${num(c.valor, 2)} por cada 100 viviendas de la zona` },
+  Z12: { nom: 'Año de construcción', ico: 'calendar', val: (c) => `${c.valor} · según Catastro (una reforma integral cuenta como obra nueva)` },
+  P02: { nom: 'Depuradora o vertedero', ico: 'alert-triangle', val: (c) => `${ent(c.valor)} m · ${(c.detalle || '').replace('Ressiduales', 'Residuales')}` },
+  Z14: { nom: 'Certificado energético', ico: 'bolt' },
+};
+const FUENTE_DE = { Z01: 'osm', Z02: 'osm', Z03: 'ruido', Z04: 'aire', Z05: 'osm', Z06: 'osm', Z07: 'osm', Z08: 'osm', Z09: 'airbnb', Z12: 'catastro', P02: 'osm' };
+const pct = (x) => { const v = Math.round(x * 100); return v === 0 && x > 0 ? '<1' : String(v); };
+const SIN_DATO = { Z03: 'Sin dato en el mapa de ruido del Ayuntamiento', Z14: 'Va por vivienda: llegará con las fichas' };
+const panel = document.getElementById('panel');
+const panelScroll = document.getElementById('panel-scroll');
+
+async function abrirFicha(id) {
+  const e = estado.porId.get(id);
+  estado.abierto = id;
+  estado.plegados.clear();
+  mapa.getSource('elegido')?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [e.lon, e.lat] }, properties: {} }] });
+  panel.classList.add('abierto');
+  if (!estado.fichas.has(id)) {
+    panelScroll.innerHTML = `<div class="cargando-ficha">Abriendo la ficha de ${esc(e.calle)}, ${esc(e.numero)}…</div>`;
     try {
-      await llamar(borrar ? 'borrar_mi_ficha' : 'retirar_mi_ficha', { p_codigo: codigo });
-      document.getElementById('mis-fichas').innerHTML = pintarFichas(await llamar('mis_fichas'));
-    } catch (e) { err.textContent = e.message; }
-  });
+      const [fila] = await pedir(`/mapa_a1?edificio_id=eq.${id}&select=*`);
+      const d = typeof fila.desglose === 'string' ? JSON.parse(fila.desglose) : fila.desglose;
+      estado.fichas.set(id, { ...fila, desglose: d });
+    } catch (err) {
+      panelScroll.innerHTML = `<div class="cargando-ficha">No he podido abrir la ficha (${esc(err.message)}).</div>`;
+      return;
+    }
+  }
+  if (estado.abierto === id) pintarFicha(id);
+}
+function cerrarFicha() {
+  panel.classList.remove('abierto');
+  estado.abierto = null;
+  mapa.getSource('elegido')?.setData({ type: 'FeatureCollection', features: [] });
+}
+
+function filaA1(c) {
+  const info = A1_INFO[c.id] || { nom: c.id, ico: 'info-circle' };
+  if (c.estado || c.puntos === undefined) {
+    return `<div class="fila sin">${ico(info.ico)}<div><div class="fila-nom">${info.nom}</div><div class="fila-val">${SIN_DATO[c.id] || esc(c.estado)}</div></div><div class="fila-pts">—</div></div>`;
+  }
+  return `<div class="fila">${ico(info.ico)}
+    <div><div class="fila-nom">${info.nom}</div><div class="fila-val">${esc(info.val ? info.val(c) : c.valor)}</div>${c.estimado ? `<div class="fila-est">${ico('info-circle')}Dato estimado: ${esc(c.estimado)}</div>` : ''}</div>
+    <div class="fila-pts">${num(c.puntos, Math.abs(c.puntos - Math.round(c.puntos)) < 0.05 ? 0 : 1)}<small>/10</small></div>
+    <div class="fila-pie"><div class="minibar"><i style="width:${c.puntos * 10}%;background:${colorNota(c.puntos)}"></i></div>
+      <span class="fuente">${FUENTES_CORTAS[c.fuente || FUENTE_DE[c.id]] || esc(c.fuente || '')}</span>${c.resta === undefined
+        ? `<span class="fuente usr">pesa ${Math.round(c.peso * 100)} %</span>`
+        : `<span class="fuente usr${c.resta >= 0.005 ? ' resta' : ''}">${c.resta >= 0.005 ? `resta ${pct(c.resta)} %` : 'no resta'} · máx. ${pct(c.max)} %</span>`}</div></div>`;
+}
+function plegable(clave, icono, titulo, subtitulo, derecha, cuerpo) {
+  const ab = estado.plegados.has(clave);
+  return `<div class="plegable${ab ? ' abierto' : ''}"><button data-plegar="${clave}" aria-expanded="${ab}"><span class="pl-tit">${ico(icono)}<span>${titulo}<small>${subtitulo}</small></span></span>
+    <span class="pl-der">${derecha}${ico('chevron-down')}</span></button><div class="pl-cuerpo">${cuerpo}</div></div>`;
+}
+
+function pintarFicha(id) {
+  const f = estado.fichas.get(id);
+  if (!f) return;
+  const d = f.desglose;
+  const alq = estado.modo === 'alquiler';
+  const unif = f.tipo === 'unifamiliar';
+  const A1 = Number(f.nota);
+  const compra = d.nota_compra ?? Math.max(0, A1 + Number(f.penalizaciones || 0));
+  const pens = d.penalizaciones || [];
+  const nota = alq ? A1 : compra;
+  const color = colorNota(nota);
+  const C = 2 * Math.PI * 52;
+  const titulo = alq ? 'Nota del sitio' : 'Nota de compra · provisional';
+  const explica = alq ? 'Hecha solo con datos públicos. La nota de alquiler llegará con las fichas de quien vive o ha vivido aquí.'
+    : (pens.length ? 'Solo con datos del sitio y la penalización del entorno. Faltan las fichas sobre la vivienda.' : 'Solo con datos del sitio. Faltan las fichas sobre cómo es la vivienda por dentro.');
+  const sub = (etq, val, desc, apagada) => `<div class="sub${apagada ? ' apagada' : ''}"><div class="sub-etq">${etq}</div>
+    <div class="sub-num${val === null ? ' vacia' : ''}">${val === null ? '—' : num(val)}</div>
+    <div class="sub-bar"><i style="width:${val === null ? 0 : val * 10}%;background:${val === null ? 'transparent' : colorNota(val)}"></i></div><div class="sub-desc">${desc}</div></div>`;
+  const z09 = (d.criterios || []).find((c) => c.id === 'Z09');
+  const conDato = (d.criterios || []).filter((c) => c.puntos !== undefined).length;
+  const zona = d.zona || {};
+  const alqRef = zona.alquiler_referencia;
+  const renta = zona.renta_persona;
+  const fuentesTxt = ['<b>Catastro</b> · INSPIRE, agosto de 2026 (nombres de calles: callejero oficial del Ayuntamiento, 29/11/2026)',
+    '<b>OpenStreetMap</b> · descarga del 07/12/2026',
+    '<b>Ayuntamiento de Madrid</b> · calidad del aire, datos diarios de 2025, y Mapa Estratégico de Ruido 2021',
+    '<b>Inside Airbnb</b> · Madrid, 17/09/2026 (viviendas de la zona: Catastro)',
+    '<b>INE</b> · Atlas de Distribución de Renta de los Hogares, 2024',
+    `<b>Ministerio de Vivienda</b> · SERPAVI, alquileres declarados${alqRef && alqRef.anio ? ' en ' + alqRef.anio : ''}`].join('<br>');
+  const lineaRenta = renta ? `<div class="dato-zona">${ico('user')}<span>Renta media por persona en la zona: <b>${ent(renta.valor)} €</b> al año (INE, ${renta.anio}).${renta.estimado ? ` Estimada: ${esc(renta.estimado)}.` : ''} Es un dato de contexto: no puntúa.</span></div>` : '';
+  const lineaAlq = alqRef
+    ? `<div class="dato-zona">${ico('map-pin')}<span>Alquiler habitual en la zona: <b>entre ${ent(alqRef.min)} y ${ent(alqRef.max)} €/mes</b>${alqRef.m2_mediana ? ` · mediana ${num(alqRef.m2_mediana, 2)} €/m²` : ''} (Ministerio de Vivienda, alquileres declarados en ${alqRef.anio}).${alqRef.estimado ? ` Esta zona no tiene dato propio: es la ${esc(alqRef.estimado)}.` : ''} Cuando haya fichas, compararemos con lo que se paga aquí.</span></div>`
+    : `<div class="vacio">${ico('map-pin')}<span>El Ministerio de Vivienda no publica alquileres de referencia para esta zona.</span></div>`;
+  const fecha = f.calculado ? new Date(f.calculado).toLocaleDateString('es-ES') : '';
+
+  panelScroll.innerHTML = `<article class="tarjeton">
+  <header class="cab">
+    <button class="cerrar" data-cerrar aria-label="Cerrar la ficha">${ico('x')}</button>
+    <div class="cab-fila"><span class="cab-marca">Yingo</span>
+      <div class="cab-modo" role="group" aria-label="Para qué buscas"><button data-modo="alquiler" aria-pressed="${alq}">Alquilar</button><button data-modo="compra" aria-pressed="${!alq}">Comprar</button></div></div>
+    <h1 class="dir">${esc(f.calle)}, ${esc(f.numero)}</h1>
+    <div class="dir-sub">${esc(d.barrio || '')} · ${esc(f.distrito)} · Madrid</div>
+    <div class="chips"><span class="chip">${ico(unif ? 'home' : 'building-community')}${unif ? 'Casa unifamiliar' : 'Plurifamiliar'}</span>${unif ? '' : `<span class="chip">${ent(d.viviendas)} viviendas</span>`}${d.anio ? `<span class="chip">${ico('calendar')}${d.anio}</span>` : ''}</div>
+    <div class="heroe">
+      <div class="anillo"><svg viewBox="0 0 120 120"><circle class="pista" cx="60" cy="60" r="52"/><circle class="prog" cx="60" cy="60" r="52" stroke="${color}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - nota / 10)}"/></svg>
+        <div class="anillo-num"><b>${num(nota)}</b><span>sobre 10</span></div></div>
+      <div><div class="heroe-etq">${titulo}</div><div class="etiqueta"><i style="background:${color}"></i>${etqNota(nota)}</div><div class="heroe-nota">${explica}</div></div>
+    </div>
+    <div class="subnotas">${sub('A1 · Sitio', A1, 'Datos públicos')}${sub('A2 · Vivienda', null, 'Sin fichas aún')}${alq ? sub('B · Experiencia', null, 'Sin fichas aún') : sub('B · Experiencia', null, 'Solo cuenta al alquilar', true)}</div>
+    <div class="formula">${alq ? 'Alquiler = 35 % sitio + 25 % vivienda + 40 % experiencia' : 'Compra = 60 % sitio + 40 % vivienda'}${pens.length ? ' − penalizaciones' : ''}</div>
+  </header>
+  ${pens.map((p) => `<div class="pen">${ico('alert-triangle')}<div><b>${esc(p.nombre || p.condicion || p.id)} · ${num(p.puntos)} en la nota final</b>${p.detalle ? `<small>${esc(p.detalle)}</small>` : ''}</div></div>`).join('')}
+  <div class="bloque crema">${alq
+    ? `<div class="micro">Precio del alquiler</div><div class="vacio">${ico('message-circle')}<span>Todavía nadie ha declarado lo que paga en ${unif ? 'esta casa' : 'este edificio'}. Cuando haya fichas, verás el tramo de renta (de 100 en 100 €).</span></div>${lineaAlq}${lineaRenta}`
+    : `<div class="micro">Precio de compra</div><div class="vacio">${ico('search')}<span>Estamos buscando una fuente pública de precios de venta por zona. Yingo no copia datos de portales inmobiliarios.</span></div>${lineaRenta}`}</div>
+  ${unif ? '' : `<div class="bloque"><div class="micro">Sellos del edificio</div><div class="sellos">
+    <div class="sello"><div class="sello-emo">🐝</div><div class="sello-nom">Colmena</div><div class="sello-est">Con 3 fichas o más</div></div>
+    <div class="sello"><div class="sello-emo">🐓</div><div class="sello-nom">Granja</div><div class="sello-est">Con 3 fichas o más</div></div>
+    <div class="sello"><div class="sello-emo">🐟</div><div class="sello-nom">Pecera</div><div class="sello-est">Con 3 fichas o más</div></div></div>
+    ${z09 ? `<div class="dato-zona">${ico('luggage')}<span>Pisos turísticos en la zona: <b>${num(z09.valor, 2)}</b> por cada 100 viviendas</span></div>` : ''}</div>`}
+  ${plegable('a1', 'map-pin', 'Nota del sitio · datos públicos', d.indice === 'yingo' ? `Índice Yingo · ${conDato} criterios · qué resta y cuánto` : `${conDato} criterios con dato · de dónde sale cada punto`, num(A1),
+    (d.criterios || []).map(filaA1).join('') + `<div class="fuentes-lista">${fuentesTxt}</div>` + (d.indice === 'yingo'
+      ? `<div class="nota-pie"><b>Cómo funciona el índice Yingo.</b> Se parte de 10 y cada criterio solo puede restar: un criterio con un 10 no suma nada y uno flojo resta, como mucho, su máximo. Las restas se multiplican, así que ir muy bien en una cosa no tapa ir mal en otra. Si falta un dato, se usa la media de los vecinos más cercanos y se indica en la fila.</div>`
+      : `<div class="nota-pie">Los criterios sin dato no cuentan: su peso se reparte entre los demás.</div>`))}
+  ${plegable('a2', 'home', 'Cómo es la vivienda', 'Lo cuentan quienes viven o vivieron aquí', '—',
+    `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Luz, humedades, estado, ascensor, seguridad de la calle, derramas o la inspección técnica del edificio: todo eso lo aportan inquilinos y antiguos propietarios.</span></div>`)}
+  ${alq ? plegable('b', 'key', 'Cómo es vivir de alquiler aquí', 'Solo lo cuentan los inquilinos', '—',
+    `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Subidas de renta, fianza, respuesta a averías, devolución de la fianza, ruido o confort: lo cuentan solo quienes han vivido aquí de alquiler.</span></div>`) : ''}
+  <div class="propiedad"><div class="prop-cab">${ico('briefcase')}Lo que dice la propiedad</div>
+    <div class="fila-val" style="margin-top:7px">La propiedad o la gestora todavía no ha aportado datos ni respuestas.</div>
+    <span class="prop-sello">Declarado por la propiedad · No se incluye en la nota Yingo</span></div>
+  <div class="acciones">
+    <button class="accion a-prin" data-accion="ficha">${ico('user')}<span><b>Vivo o he vivido aquí</b><small>Añade tu ficha · es la que puntúa</small></span>${ico('arrow-right', 'flecha')}</button>
+    <button class="accion a-sec" data-accion="propiedad">${ico('briefcase')}<span><b>Soy la propiedad o la gestora</b><small>Responde o aporta datos · se muestran aparte</small></span>${ico('arrow-right', 'flecha')}</button>
+    <div class="aviso-fase" id="aviso-fase"></div>
+  </div>
+  <footer class="legal"><b>La nota Yingo es orientativa.</b> Se calcula con datos públicos y con lo que cuentan personas que han vivido o han sido propietarias de la vivienda. No sustituye a una inspección técnica, una tasación ni asesoramiento legal. Antes de comprar o alquilar, comprueba la información por tu cuenta.
+    <div class="meta">Calculada el ${fecha} · Motor Yingo ${esc(f.version_motor)} · Criterios ${esc(f.version_excel)}<br>Datos en directo de la base de datos de Yingo (UE)</div></footer>
+  </article>`;
+}
+
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('button');
+  if (!ev.target.closest('.buscador')) res.classList.remove('visible');
+  if (!t) return;
+  if (t.dataset.modo) cambiarModo(t.dataset.modo);
+  else if (t.dataset.res !== undefined) irA(coincidencias[Number(t.dataset.res)]);
+  else if (t.dataset.cerrar !== undefined) cerrarFicha();
+  else if (t.dataset.plegar) { const k = t.dataset.plegar; estado.plegados.has(k) ? estado.plegados.delete(k) : estado.plegados.add(k); pintarFicha(estado.abierto); }
+  else if (t.dataset.accion) {
+    const a = document.getElementById('aviso-fase');
+    a.textContent = t.dataset.accion === 'ficha'
+      ? 'Aquí se abrirá el cuestionario de la ficha (fase 3): con cuenta, verificación opcional con contrato y moderación antes de publicarse.'
+      : 'Aquí se abrirá el espacio de la propiedad (fase 3): responder en la ficha, pedir una corrección u oponerse, y aportar datos que se muestran aparte. Nunca se paga nada.';
+    a.classList.add('visible');
+  }
+});
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && estado.abierto) cerrarFicha(); });
+
+// ── Arranque ─────────────────────────────────────────────────────────────────
+function avisar(titulo, html) {
+  const a = document.getElementById('aviso');
+  a.innerHTML = `<h2>${titulo}</h2>${html}`;
+  a.classList.add('visible');
+  document.getElementById('estado').textContent = 'Sin datos';
+}
+document.getElementById('ico-buscar').outerHTML = ico('search');
+
+async function arrancar() {
+  if (SUPABASE_URL.includes('/*') || SUPABASE_KEY.includes('/*')) {
+    avisar('Falta conectar con Supabase', '<p>Este archivo todavía no tiene la dirección del proyecto ni la clave publicable.</p>');
+    return;
+  }
+  const est = document.getElementById('estado');
+  try {
+    estado.edificios = await cargarEdificios((n, t) => { est.innerHTML = `Cargando las notas… <b>${ent(n)}</b>${t ? ` de ${ent(t)}` : ''}`; });
+  } catch (err) {
+    if (err.tipo === 'red') {
+      avisar('No he podido conectar con la base de datos', '<p>Comprueba que tienes internet.</p><p>Si es así, puede que el proyecto de Supabase esté <b>en pausa</b>: en el plan gratuito se pausa tras una semana sin uso. Entra en el panel de Supabase y pulsa <b>Restore</b>; tarda un par de minutos.</p>');
+    } else if (err.estado === 401 || err.estado === 403) {
+      avisar('La base de datos no deja leer las notas', `<p>La clave no es válida o la tabla <code>mapa_a1</code> no tiene lectura pública.</p><p>Detalle: ${esc(err.message)}</p>`);
+    } else {
+      avisar('Algo ha fallado al leer las notas', `<p>Detalle: ${esc(err.message)}</p>`);
+    }
+    return;
+  }
+  estado.porId = new Map(estado.edificios.map((e) => [e.id, e]));
+  est.innerHTML = `<span class="punto-vivo"></span><b>${ent(estado.edificios.length)} edificios</b> · en directo desde Supabase (UE)`;
+  pintarLeyenda();
+  if (mapaListo) pintarCapa(); // si el mapa aún no ha cargado, lo pinta su evento «load»
 }
 arrancar();
 </script>

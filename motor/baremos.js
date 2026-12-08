@@ -93,4 +93,12 @@ export const BAREMOS = {
   E12: { texto: 'Escala directa', ...escala() },
   E13: { texto: 'Escala directa', ...escala() },
   E14: { texto: 'Sí → 10 · no sé → 5 · no → 0', ...opciones([['Sí', 10], ['No sé', 5], ['No', 0]]) },
+  // v2.3 (D32). E16 no se pregunta en habitaciones. Una temporada elegida porque solo hacía falta
+  // unos meses no puntúa: solo baja la nota si era la vivienda habitual.
+  E16: { texto: 'Vivienda habitual → 10 · temporada siendo tu vivienda habitual → 2 · sin contrato escrito → 0 · temporada porque solo la necesitabas unos meses → no puntúa · no lo sé → no puntúa',
+    ...opciones([['De vivienda habitual', 10], ['De temporada, aunque era mi vivienda habitual', 2],
+      ['Sin contrato escrito', 0], ['De temporada, porque solo la necesitaba unos meses', null], ['No lo sé', null]]) },
+  E17: { texto: 'Sí, sin problema → 10 · sí, con pegas → 4 · no, la propiedad lo impidió → 0 · no lo intenté → no puntúa · no lo sé → no puntúa',
+    ...opciones([['Sí, sin problema', 10], ['Sí, con pegas', 4], ['No, la propiedad lo impidió', 0],
+      ['No lo intenté', null], ['No lo sé', null]]) },
 };

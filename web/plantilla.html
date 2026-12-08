@@ -119,12 +119,14 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var
           <div class="campo"><label for="e-reportes">Reportes coincidentes de alquiler turístico</label><input type="number" id="e-reportes" min="0"></div>
           <div class="campo"><label for="e-unidad">Vivienda que se evalúa</label><input type="text" id="e-unidad"></div>
         </div>
-        <h3>Entorno físico (viviendas cercanas con nota B)</h3>
+        <h3>Entorno físico (de donde parte la vivienda)</h3>
         <div class="campos">
-          <div class="campo"><label for="n-media">Media de la nota B del entorno</label><div class="entrada"><input type="number" id="n-media" min="0" max="10" step="0.1"><span>de 0 a 10</span></div>
-            <span class="ayuda">Se calculará sola por distancia: 300 m, y si no hay bastantes, 600 m y 1.000 m</span></div>
-          <div class="campo"><label for="n-viviendas">Viviendas del entorno con nota B</label><input type="number" id="n-viviendas" min="0">
-            <span class="ayuda">Con menos de 5, la fiabilidad solo informa</span></div>
+          <div class="campo"><label for="n-media-a2">Media de la nota A2 de las viviendas cercanas</label><div class="entrada"><input type="number" id="n-media-a2" min="0" max="10" step="0.1"><span>de 0 a 10</span></div>
+            <span class="ayuda">Se calculará sola por distancia: 300 m, y si no hay bastantes, 600 m, 1.000 m y toda la ciudad</span></div>
+          <div class="campo"><label for="n-media">Media de la nota B de las viviendas cercanas</label><div class="entrada"><input type="number" id="n-media" min="0" max="10" step="0.1"><span>de 0 a 10</span></div>
+            <span class="ayuda">Vacío: sin datos alrededor; la vivienda parte de 6</span></div>
+          <div class="campo"><label for="n-viviendas">Viviendas cercanas con nota</label><input type="number" id="n-viviendas" min="0">
+            <span class="ayuda">Hacen falta 5 para usar su media</span></div>
         </div>
         <div class="marcas">
           <label><input type="checkbox" id="e-p01"> Uso catastral no residencial (P01)</label>
@@ -164,13 +166,10 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var
       <div class="chips" id="r-chips"></div>
       <div class="avisos" id="r-avisos"></div>
       <h3>Opciones de cálculo</h3>
-      <div class="campo"><label for="o-beta">Efecto de la fiabilidad (β) en la nota B</label><select id="o-beta">
-        <option value="entorno">Acerca a la media del entorno con más de 3 cuestionarios (decidido)</option>
-        <option value="umbral">Multiplica con más de 3 cuestionarios</option>
-        <option value="etiqueta">Nunca: solo informa</option>
-        <option value="multiplica">Siempre (Excel v2.1)</option></select></div>
+      <div class="campo"><label for="o-k">Cuántas fichas «vale» el entorno al empezar (media bayesiana, D35)</label><input type="number" id="o-k" min="0" max="20" step="1">
+        <span class="ayuda">Con 3, una vivienda con 3 fichas queda a medio camino entre su entorno y lo que dicen sus fichas</span></div>
       <div class="marcas">
-        <label><input type="checkbox" id="o-e13"> La valoración global (E13) pesa ×1,5 (D18)</label>
+        <label><input type="checkbox" id="o-e13"> La valoración global (E13) puede restar ×1,5 (D18)</label>
       </div>
       <details><summary>Ver el detalle criterio a criterio</summary><div class="tabla" id="r-detalle"></div></details>
     </aside>
@@ -183,12 +182,12 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var
 /*__MOTOR__*/
 
 const $ = (id) => document.getElementById(id);
-const CLAVE = 'yingo-banco-v5';
+const CLAVE = 'yingo-banco-v6';
 const EJEMPLO = {
   edificio: { unidades: 20, unidadesTuristicas: 1, reportesPecera: 0, usoNoResidencial: false,
     datosPublicos: { Z01: 280, Z02: 120, Z03: 63, Z04: 34, Z05: 450, Z06: 700, Z07: 400, Z08: { supermercado: 250, farmacia: 120 },
       Z09: 4.5, Z12: 1968, P02: 3000, Z13: 62, Z14: 'E' } },
-  unidad: '4ºA', opciones: { beta: 'entorno', e13: false }, entorno: { mediaB: 5.8, viviendas: 9 }, actual: 0,
+  unidad: '4ºA', opciones: { k: 3, e13: false }, entorno: { mediaA2: 6.2, mediaB: 5.8, viviendas: 9 }, actual: 0,
   fichas: [
     { unidad: '4ºA', rol: 'inquilino', nivel: '2A', tipo: 'piso', planta: 4, fechaSalida: 2025, propietarioViveAlli: false,
       respuestas: { V01: 8, V02: 'Sí', V04: 'Una', V05: 6, V06: 'Leves', V08: 'No', V09: 7, V10: 5, V14: 4, V15: 'Puntuales',
@@ -274,10 +273,11 @@ const refrescos = [
   enlazar('e-turisticas', () => estado.edificio.unidadesTuristicas, (v) => { estado.edificio.unidadesTuristicas = v; }),
   enlazar('e-reportes', () => estado.edificio.reportesPecera, (v) => { estado.edificio.reportesPecera = v; }),
   enlazar('e-unidad', () => estado.unidad, (v) => { estado.unidad = v; }, 'texto'),
+  enlazar('n-media-a2', () => estado.entorno.mediaA2, (v) => { estado.entorno.mediaA2 = v; }),
   enlazar('n-media', () => estado.entorno.mediaB, (v) => { estado.entorno.mediaB = v; }),
   enlazar('n-viviendas', () => estado.entorno.viviendas, (v) => { estado.entorno.viviendas = v; }),
   enlazar('e-p01', () => estado.edificio.usoNoResidencial, (v) => { estado.edificio.usoNoResidencial = v; }, 'check'),
-  enlazar('o-beta', () => estado.opciones.beta, (v) => { estado.opciones.beta = v; }, 'texto'),
+  enlazar('o-k', () => estado.opciones.k, (v) => { estado.opciones.k = v; }),
   enlazar('o-e13', () => estado.opciones.e13, (v) => { estado.opciones.e13 = v; }, 'check'),
   enlazar('f-unidad', () => ficha().unidad, (v) => { ficha().unidad = v; }, 'texto'),
   enlazar('f-rol', () => ficha().rol, (v) => { ficha().rol = v; }, 'texto'),
@@ -319,10 +319,14 @@ const coma = (x, d = 1) => x.toFixed(d).replace('.', ',');
 
 function calcularYPintar() {
   guardar();
-  const config = { ...CONFIG, modoBeta: estado.opciones.beta, multiplicadorE13: estado.opciones.e13 ? 1.5 : 1 };
+  const config = { ...CONFIG, multiplicadorE13: estado.opciones.e13 ? 1.5 : 1,
+    mediaBayesiana: { ...CONFIG.mediaBayesiana, fichasPrevia: Number.isFinite(estado.opciones.k) ? estado.opciones.k : 3 } };
   const fichas = estado.fichas.map((f, i) => ({ ...f, id: `Ficha ${i + 1}`, fechaSalida: f.fechaSalida ? `${f.fechaSalida}-12-31` : null }));
+  const hay = estado.entorno.viviendas >= CONFIG.entorno.minimoViviendas;
+  const previa = (m) => (hay && Number.isFinite(m) ? { media: m, viviendas: estado.entorno.viviendas, radio: 300 } : null);
+  const entorno = { A2: previa(estado.entorno.mediaA2), B: previa(estado.entorno.mediaB) };
   let r;
-  try { r = calcular({ edificio: estado.edificio, unidad: estado.unidad, fichas, entorno: estado.entorno }, DATOS, config); }
+  try { r = calcular({ edificio: estado.edificio, unidad: estado.unidad, fichas, entorno }, DATOS, config); }
   catch (e) { $('r-avisos').innerHTML = `<p>No se ha podido calcular: ${e.message}</p>`; return; }
 
   const final = (rotulo, n) => `<div class="nota-final" style="--tono:${n ? TONOS[n.etiqueta] : 'var(--linea)'}">
@@ -333,11 +337,11 @@ function calcularYPintar() {
   const bloque = (letra, nombre, b, extra) => `<div class="bloque" style="--tono:${b && b.valor != null ? TONOS[b.etiqueta] : 'var(--linea)'}">
     <b>${letra}</b><span>${nombre}</span><span class="valor">${b && b.valor != null ? coma(b.valor) + ' · ' + b.etiqueta : 'Sin datos'}</span>
     <span class="barra"><i style="width:${b && b.valor != null ? b.valor * 10 : 0}%"></i></span>${extra ? `<small>${extra}</small>` : ''}</div>`;
-  const fiab = (b) => (b ? `${b.fichas} ${b.fichas === 1 ? 'ficha' : 'fichas'} · fiabilidad ${b.fiabilidad.toLowerCase()} (β ${coma(b.beta, 2)})` : '');
+  const fiab = (b) => (b ? `${b.fichas} ${b.fichas === 1 ? 'ficha' : 'fichas'} dicen ${coma(b.media)}; parte de ${coma(b.previa.valor)} (${b.previa.origen === 'sin datos' ? 'sin datos alrededor' : 'entorno'}) con el peso de ${b.k} fichas · fiabilidad ${b.fiabilidad.toLowerCase()} (β ${coma(b.beta, 2)}), que no cambia la nota` : '');
   $('r-bloques').innerHTML =
     bloque('A1', 'Sitio', r.A1, `Índice Yingo · ${r.A1.detalle.length} de ${DATOS.indiceYingo.criterios.length} criterios con valor`) +
     bloque('A2', 'Vivienda', r.A2, fiab(r.A2) + (r.A2 && r.A2.granjaAplicada ? ' · Granja −0,5' : '')) +
-    bloque('B', 'Experiencia', r.B, r.B ? fiab(r.B) + (r.B.ajuste === 'entorno' ? ` · acercada al entorno (${coma(r.B.entorno.mediaB)}); media de la vivienda: ${coma(r.B.mediaSinBeta)}` : r.B.ajuste === 'multiplica' ? ` · β aplicada, media sin β: ${coma(r.B.mediaSinBeta)}` : ' · β solo informa') : '');
+    bloque('B', 'Experiencia', r.B, fiab(r.B));
 
   const chips = [['colmena', 'Colmena'], ['granja', 'Granja'], ['pecera', 'Pecera']]
     .map(([k, n]) => `<span class="chip ${r.sellos[k] ? 'activo' : ''}">${n}: ${r.sellos[k] ? 'sí' : 'no'}</span>`);
@@ -351,11 +355,9 @@ function calcularYPintar() {
   const filasA1 = (r.A1.detalle || []).map((d) =>
     `<tr><td>A1</td><td>${d.id}</td><td>${d.pregunta}</td><td class="n">${coma(d.puntos)}</td><td class="n">hasta ${coma(d.restaHasta * 100, 0)} %</td><td class="n">−${coma(d.resta * 100)} %</td></tr>`).join('');
   const filas = (b, letra) => (b && b.detalle ? b.detalle.map((d) =>
-    `<tr><td>${letra}</td><td>${d.id}</td><td>${criterio(d.id).pregunta}</td><td class="n">${coma(d.puntos)}</td><td class="n">${coma(d.pesoEfectivo * 100)} %</td><td class="n">${d.respuestas}</td></tr>`).join('') : '');
+    `<tr><td>${letra}</td><td>${d.id}</td><td>${criterio(d.id).pregunta}</td><td class="n">${coma(d.puntos)}</td><td class="n">hasta ${coma(d.restaHasta * 100, 0)} %</td><td class="n">−${coma(d.resta * 100)} %</td></tr>`).join('') : '');
   $('r-detalle').innerHTML = `<table><thead><tr><th>Nota</th><th>ID</th><th>Criterio</th><th class="n">Puntos</th><th class="n">Puede restar</th><th class="n">Resta</th></tr></thead>
-    <tbody>${filasA1}</tbody></table>
-    <table><thead><tr><th>Nota</th><th>ID</th><th>Criterio</th><th class="n">Puntos</th><th class="n">Peso</th><th class="n">Resp.</th></tr></thead>
-    <tbody>${filas(r.A2, 'A2')}${filas(r.B, 'B')}</tbody></table>`;
+    <tbody>${filasA1}${filas(r.A2, 'A2')}${filas(r.B, 'B')}</tbody></table>`;
 }
 
 $('version').textContent = DATOS.version.replace('YINGO CRITERIA INDEX · ', 'YCI ');
