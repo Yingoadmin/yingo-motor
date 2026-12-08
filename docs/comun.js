@@ -44,6 +44,7 @@ async function entrar(correo, clave) {
 }
 
 async function salir() {
+  try { localStorage.removeItem('yingo-pruebas-borrador'); } catch (e) {}
   await sb.auth.signOut();
   location.href = 'index.html';
 }

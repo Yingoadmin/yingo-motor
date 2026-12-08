@@ -20,7 +20,7 @@ const BORRADOR = 'yingo-pruebas-borrador';
 const est = { pantalla: 'edificio', r: {}, edificio: null, editar: params.get('editar'), yo: null, enviada: null, edificios: [] };
 
 function guardarBorrador() {
-  if (est.editar || !est.edificio) return;
+  if (est.editar || !est.edificio || ['enviada', 'propietario'].includes(est.pantalla)) return;
   try { localStorage.setItem(BORRADOR, JSON.stringify({ edificio: est.edificio, r: est.r, pantalla: est.pantalla })); } catch (e) {}
 }
 function leerBorrador() { try { return JSON.parse(localStorage.getItem(BORRADOR)); } catch (e) { return null; } }
@@ -31,7 +31,10 @@ const pasosVisibles = () => PASOS.filter((p) => aplica(p, est.r) && p.preguntas.
 const direccion = () => `${est.edificio.calle}, ${est.edificio.numero}`;
 
 function cabeceraPaso(numero, total, titulo, intro) {
-  return `<div class="paso-num">${est.editar ? `Cambiar ${esc(est.editar)} · ` : ''}${esc(direccion())}</div>
+  return (est.recuperado ? `<div class="tarjeta ambar" style="flex-direction:row;align-items:center;justify-content:space-between;padding:10px 14px">
+      <span class="ayuda">He recuperado la ficha que estabas rellenando en este navegador.</span>
+      <button type="button" class="boton peq sec" id="empezar-de-nuevo">Empezar de nuevo</button></div>` : '')
+    + `<div class="paso-num">${est.editar ? `Cambiar ${esc(est.editar)} · ` : ''}${esc(direccion())}</div>
     ${numero ? `<div class="barra" aria-hidden="true"><i style="width:${(numero / total) * 100}%"></i></div><div class="paso-num">Paso ${numero} de ${total}</div>` : ''}
     <div><h1>${esc(titulo)}</h1>${intro ? `<p class="sub">${esc(intro)}</p>` : ''}</div>`;
 }
@@ -258,6 +261,11 @@ function pintar() {
 
 // Respuestas: botones y campos
 main.addEventListener('click', (ev) => {
+  if (ev.target.closest('#empezar-de-nuevo')) {
+    borrarBorrador();
+    Object.assign(est, { r: {}, edificio: null, pantalla: 'edificio', recuperado: false });
+    return pintar();
+  }
   const b = ev.target.closest('button.op');
   if (!b) return;
   if (b.dataset.multi) {
@@ -310,13 +318,14 @@ async function arrancar() {
     const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     est.edificios = data.map((e) => ({ ...e, buscar: norm(`${e.calle} ${e.numero}`) }));
     const pedido = params.get('edificio');
-    const b = leerBorrador();
+    let b = leerBorrador();
+    if (b && (b.pantalla === 'enviada' || !b.edificio)) { borrarBorrador(); b = null; }
     if (pedido) {
       const e = est.edificios.find((x) => String(x.edificio_id) === pedido);
-      if (b && String(b.edificio?.edificio_id) === pedido) Object.assign(est, { r: b.r, edificio: b.edificio, pantalla: b.pantalla });
+      if (b && String(b.edificio?.edificio_id) === pedido) Object.assign(est, { r: b.r, edificio: b.edificio, pantalla: b.pantalla, recuperado: true });
       else if (e) { est.r = {}; return elegirEdificio(e); }
-    } else if (b && b.edificio) {
-      Object.assign(est, { r: b.r, edificio: b.edificio, pantalla: b.pantalla === 'enviada' ? 'revisar' : b.pantalla });
+    } else if (b) {
+      Object.assign(est, { r: b.r, edificio: b.edificio, pantalla: b.pantalla, recuperado: true });
     }
     pintar();
   } catch (e) {
