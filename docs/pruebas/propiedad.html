@@ -43,6 +43,7 @@ const op = (grupo, valor, texto, ayuda, activo) => `<button type="button" class=
 // ── Pantallas ──
 function pintarEdificio() {
   main.innerHTML = `<div><h1>¿De qué vivienda o edificio eres la propiedad?</h1><p class="sub">Escribe la calle y el número. Por ahora, Yingo cubre el barrio de Sol.</p></div>
+    ${est.yo ? '' : '<p class="aviso-cuenta">No necesitas cuenta para rellenarla. Solo te pediremos entrar al final, para enviarla.</p>'}
     <label class="campo">Dirección<input type="search" id="buscar" placeholder="Por ejemplo: Calle del Arenal 18" autocomplete="off"></label>
     <div class="resultados" id="resultados"></div>`;
   const inp = document.getElementById('buscar');
@@ -234,7 +235,7 @@ async function pintarRevisar() {
   chk();
   if (!est.yo) {
     formularioEntrar(document.getElementById('entrar-aqui'), async () => { est.yo = await llamar('yo'); pintarCabecera('la propiedad', est.yo); await comprobarAcreditada(); pintar(); },
-      'Entra con tu correo y tu contraseña para enviarla. Lo que has escrito sigue aquí.');
+      'Entra con tu correo y tu contraseña para enviarla. Lo que has escrito sigue aquí. Si aún no tienes cuenta: en esta versión de pruebas las cuentas se crean por invitación, así que pídesela a quien te pasó el enlace.');
   }
   document.getElementById('atras').onclick = () => { est.pantalla = necesitaAcreditar() && !est.acreditada ? 'acreditar' : 'detalle'; pintar(); };
   b.onclick = async () => {
@@ -307,7 +308,7 @@ async function arrancar() {
     const { data, error } = await sb.from('mapa_a1').select('edificio_id,calle,numero,tipo').order('calle').order('numero').limit(1000);
     if (error) throw new Error(error.message);
     const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    est.edificios = data.map((e) => ({ ...e, buscar: norm(`${e.calle} ${e.numero}`) }));
+    est.edificios = ordenarDirecciones(data).map((e) => ({ ...e, buscar: norm(`${e.calle} ${e.numero}`) }));
     const pedido = params.get('edificio');
     const e = pedido && est.edificios.find((x) => String(x.edificio_id) === pedido);
     if (e) return elegirEdificio(e);

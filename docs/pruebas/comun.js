@@ -53,6 +53,12 @@ const PAGINAS_INFO = [
   ['tus-derechos.html', 'Tus derechos', 'Retirar, borrar, descargar y desistir'],
 ];
 
+// Direcciones en orden natural: calle y, dentro de la calle, 2 antes que 10
+function ordenarDirecciones(lista) {
+  return [...lista].sort((a, b) => String(a.calle).localeCompare(String(b.calle), 'es')
+    || String(a.numero).localeCompare(String(b.numero), 'es', { numeric: true }));
+}
+
 // Llama a una función de la base de datos y devuelve su resultado, o lanza un error legible
 async function llamar(fn, args = {}) {
   if (!sb) throw new Error('Esta página no está disponible ahora mismo.');

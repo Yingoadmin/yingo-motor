@@ -112,6 +112,7 @@ function faltas(paso) {
 function pintarEdificio() {
   const lista = est.edificios;
   main.innerHTML = `<div><h1>¿De qué vivienda nos hablas?</h1><p class="sub">Escribe la calle y el número. Por ahora, Yingo cubre el barrio de Sol.</p></div>
+    ${est.yo ? '' : '<p class="aviso-cuenta">No necesitas cuenta para rellenarla. Solo te pediremos entrar al final, para enviarla, y mientras tanto tus respuestas se guardan en este navegador.</p>'}
     <label class="campo">Dirección<input type="search" id="buscar" placeholder="Por ejemplo: Calle del Arenal 18" autocomplete="off"></label>
     <div class="resultados" id="resultados"></div>`;
   const inp = document.getElementById('buscar');
@@ -207,7 +208,7 @@ async function pintarCuenta() {
   } else {
     main.innerHTML = cabeceraPaso(0, 0, 'Entra para enviarla', 'Tus respuestas siguen aquí.') + '<div id="entrar"></div><div class="pie-paso"><button class="boton sec" id="atras">Atrás</button></div>';
     formularioEntrar(document.getElementById('entrar'), async () => { est.yo = await llamar('yo'); pintarCabeceraOtraVez(); pintar(); },
-      'Entra con tu correo y tu contraseña para enviarla. Por ahora, las cuentas se crean por invitación.');
+      'Entra con tu correo y tu contraseña para enviarla. Si aún no tienes cuenta: en esta versión de pruebas las cuentas se crean por invitación, así que pídesela a quien te pasó el enlace. Tus respuestas se quedan guardadas en este navegador mientras tanto.');
   }
   document.getElementById('atras').onclick = () => { est.pantalla = 'revisar'; pintar(); };
 }
@@ -322,7 +323,7 @@ async function arrancar() {
     const { data, error } = await sb.from('mapa_a1').select('edificio_id,calle,numero,tipo').order('calle').order('numero').limit(1000);
     if (error) throw new Error(error.message);
     const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    est.edificios = data.map((e) => ({ ...e, buscar: norm(`${e.calle} ${e.numero}`) }));
+    est.edificios = ordenarDirecciones(data).map((e) => ({ ...e, buscar: norm(`${e.calle} ${e.numero}`) }));
     const pedido = params.get('edificio');
     let b = leerBorrador();
     if (b && (b.pantalla === 'enviada' || !b.edificio)) { borrarBorrador(); b = null; }

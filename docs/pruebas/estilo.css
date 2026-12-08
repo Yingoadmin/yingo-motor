@@ -85,6 +85,38 @@ textarea{resize:vertical;min-height:120px}
 .heroe .boton.sec:hover{background:rgba(255,255,255,.08)}
 .heroe .boton{background:var(--oro);color:var(--verde-900)}
 .heroe .boton:hover{background:#cdb05a}
+/* Cómo usar Yingo (dentro del bloque de inicio) */
+.como-usar{display:flex;flex-direction:column;gap:12px;margin-top:6px;padding-top:18px;border-top:1px solid rgba(255,255,255,.16)}
+.como-usar h2{font-family:var(--serif);font-size:23px;color:#fff;margin:0}
+.heroe .como-lead{font-size:16.5px;color:#dfeae3}
+.heroe .como-lead b{color:#fff}
+.caminos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.camino{background:var(--crema);color:var(--tinta);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.camino-cab{display:flex;align-items:center;gap:10px}
+.camino .num{width:34px;height:34px;border-radius:50%;background:var(--oro);color:var(--verde-900);display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:18px;flex:none}
+.camino h3{font-family:var(--serif);font-size:22px;color:var(--verde-900);margin:0}
+.heroe .camino p{color:var(--tinta);font-size:15px;max-width:none}
+.pasitos{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px;font-size:15px}
+.heroe .camino .sin-cuenta{font-size:14px;color:var(--verde-900);background:var(--verde-50);border:1px solid var(--verde-100);border-radius:9px;padding:8px 11px}
+.acciones-camino{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+.heroe .camino .boton{background:var(--verde);color:#fff;width:100%}
+.heroe .camino .boton:hover{background:#0f5634;color:#fff}
+.heroe .camino .boton.sec{background:#fff;color:var(--verde);border:1px solid #b7cfc0}
+.heroe .camino .boton.sec:hover{background:var(--verde-50)}
+.nota-camino{font-size:13px;color:var(--tinta-60);line-height:1.45}
+.heroe .mas{font-size:14.5px;color:#dfeae3}
+.heroe .mas a{color:#fff}
+@media (max-width:700px){.caminos{grid-template-columns:1fr}}
+.aviso-cuenta{margin:0;font-size:14.5px;color:var(--verde-900);background:var(--verde-50);border:1px solid var(--verde-100);border-radius:10px;padding:10px 13px}
+/* «¿Ya tienes cuenta?» plegado */
+.entrar-plegable{gap:0}
+.entrar-plegable summary{cursor:pointer;display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap;list-style:none;padding-right:26px;position:relative}
+.entrar-plegable summary::-webkit-details-marker{display:none}
+.entrar-plegable summary::after{content:'+';position:absolute;right:0;top:-2px;font-size:22px;color:var(--verde);line-height:1}
+.entrar-plegable[open] summary::after{content:'−'}
+.entrar-plegable[open] summary{margin-bottom:12px}
+.entrar-plegable #form-entrar{border:none;padding:0;background:none}
+.entrar-plegable #form-entrar h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .seccion-tit{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-60);margin:10px 0 -6px}
 .vivo{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:14px}
 .vivo .punto{width:9px;height:9px;border-radius:50%;background:#2ea463;box-shadow:0 0 0 4px rgba(46,164,99,.15)}
