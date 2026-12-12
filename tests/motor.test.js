@@ -289,3 +289,31 @@ test('tipo de contrato y empadronamiento (D32): la temporada solo resta si era l
   assert.equal(e16.aplica.habitacion, false); // no se pregunta en habitaciones
 });
 
+
+test('fotos comprobadas: suben el peso de una ficha sin contrato y no cambian una con contrato (V04)', () => {
+  // Dos fichas sin verificar que dicen cosas distintas de V01 (8 y 0): con fotos, la primera pesa más.
+  const buena = (extra = {}) => inquilino({ id: 'b', nivel: 0, respuestas: { V01: 8 }, ...extra });
+  const mala = inquilino({ id: 'm', nivel: 0, respuestas: { V01: 0 } });
+  const sin = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [buena(), mala], hoy: HOY }, datos);
+  const con = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [buena({ fotos: true }), mala], hoy: HOY }, datos);
+  // V01 sin fotos: (0,50·8 + 0,50·0) / 1,00 = 4,0 · con fotos: (0,60·8 + 0,50·0) / 1,10 = 4,364
+  const v01 = (r) => r.A2.detalle.find((d) => d.id === 'V01').puntos;
+  cerca(v01(sin), 4.0);
+  cerca(v01(con), 4.8 / 1.1);
+  assert.ok(con.A2.media > sin.A2.media);
+  // Con contrato las fotos no cambian nada
+  const c1 = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [inquilino(), mala], hoy: HOY }, datos);
+  const c2 = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [inquilino({ fotos: true }), mala], hoy: HOY }, datos);
+  cerca(c1.A2.exacto, c2.A2.exacto);
+});
+
+test('fiabilidad con pocas fichas según los años que cubren (D41)', () => {
+  const desde = (anios) => {
+    const d = new Date(HOY); d.setFullYear(d.getFullYear() - anios); return d.toISOString().slice(0, 10);
+  };
+  const etiqueta = (f) => calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [f], hoy: HOY }, datos).B.fiabilidad;
+  assert.equal(etiqueta(inquilino({ fechaEntrada: desde(12) })), 'Media'); // sigue viviendo allí: 12 años
+  assert.equal(etiqueta(inquilino({ fechaEntrada: desde(10), fechaSalida: desde(4) })), 'Baja'); // 6 años (y salió hace 4: no caduca)
+  assert.equal(etiqueta(inquilino({ fechaEntrada: desde(2) })), 'Insuficiente');
+  assert.equal(etiqueta(inquilino()), 'Insuficiente'); // sin fechas
+});
