@@ -16,7 +16,7 @@ Este repositorio es público para que cualquiera pueda comprobar cómo se calcul
 | `fuentes/` | El Excel `YCI_v2.3_MVP.xlsx`, con los criterios, los pesos, los baremos y las curvas del índice Yingo. Es la fuente única de verdad |
 | `datos/` | `criterios.json`, generado desde el Excel. No se edita a mano |
 | `herramientas/` | `excel_a_json.py` convierte el Excel en datos. `montar_pagina.mjs` monta el banco de pruebas |
-| `tests/` | 23 comprobaciones automáticas del motor, con el resultado esperado calculado a mano |
+| `tests/` | 26 comprobaciones automáticas del motor, con el resultado esperado calculado a mano |
 | `web/` | Banco de pruebas del motor: una página que funciona sola al abrirla |
 | `base_de_datos/` | Los scripts que crean la base de datos y los programas que cargan los datos públicos. Tiene su propia nota (`LEEME.md`) |
 | `docs/` | El mapa de prueba que se publica en la dirección de arriba; en `docs/pruebas/`, la versión de pruebas completa (cuestionario, propiedad, moderación y páginas de información) |
@@ -25,7 +25,7 @@ Este repositorio es público para que cualquiera pueda comprobar cómo se calcul
 
 Hay tres notas:
 
-- **A1 · Sitio:** solo datos públicos: transporte, ruido del tráfico, calidad del aire, zonas verdes, centros de salud, colegios, comercios, pisos turísticos, año de construcción y distancia a depuradoras o vertederos. Se calcula con el **índice Yingo** (ver abajo).
+- **A1 · Sitio:** solo datos públicos: transporte, ruido del tráfico, calidad del aire, zonas verdes, centros de salud, centros de enseñanza, comercios, pisos turísticos, año de construcción y distancia a depuradoras o vertederos. Se calcula con el **índice Yingo** (ver abajo).
 - **A2 · Vivienda:** lo que cuentan inquilinos y antiguos propietarios sobre la vivienda y el edificio.
 - **B · Experiencia:** lo que cuentan los inquilinos sobre el alquiler.
 
@@ -46,6 +46,8 @@ nota = (n × lo que dicen sus n fichas + 3 × media del entorno) ÷ (n + 3)
 Así una sola ficha, buena o mala, no decide la nota, no hay saltos y las fichas que confirman nunca la llevan más allá de lo que dicen. Si no hay viviendas con nota alrededor (300, 600 o 1.000 m), se usa la media de todas; si aún no hay ninguna, se parte de 6. Cada ficha pesa según su nivel de verificación. La **fiabilidad** (cuántas fichas hay y cuánto coinciden) se muestra aparte, como etiqueta: no sube ni baja la nota.
 
 **Subarriendo** (motor v0.3.1): si dos fichas de la misma vivienda coinciden en fechas porque una persona alquilaba una habitación a otra que tenía el contrato, el equipo puede marcar la del subarrendado para que cuente en A2 (cómo es la vivienda) pero no en B (la gestión del alquiler): su casero no era la propiedad.
+
+**Fotos y años vividos** (motor v0.4): una ficha sin contrato con fotos de la vivienda comprobadas (y borradas) pesa un poco más (+0,10) y cuenta como medio verificada al calcular la fiabilidad. Y si hay pocas fichas pero entre todas cubren muchos años viviendo allí, la fiabilidad no es «Insuficiente»: 10 años o más dan «Media», y de 5 a 9, «Baja». La defensa ante oleadas de fichas (cuarentena de un edificio, avisos de rachas, cuentas nuevas, comentarios casi iguales y fechas que no encajan) está en la base de datos de la versión de pruebas.
 
 - **Nota de alquiler:** A1 × 35 % + A2 × 25 % + B × 40 %, menos las penalizaciones (como mucho −4).
 - **Nota de compra:** A1 × 60 % + A2 × 40 %, menos las penalizaciones del edificio.
