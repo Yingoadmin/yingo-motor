@@ -401,7 +401,7 @@ const A1_INFO = {
   Z04: { nom: 'Calidad del aire', ico: 'wind', val: (c) => `${num(c.valor)} µg/m³ de NO₂ al año · ${c.detalle || ''}` },
   Z05: { nom: 'Parque de más de 1 ha', ico: 'trees', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
   Z06: { nom: 'Centro de salud', ico: 'stethoscope', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
-  Z07: { nom: 'Colegio público', ico: 'school', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
+  Z07: { nom: 'Institución de enseñanza', ico: 'school', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
   Z08: { nom: 'Supermercado y farmacia', ico: 'shopping-cart', val: (c) => `súper a ${ent(c.valor.supermercado)} m · farmacia a ${ent(c.valor.farmacia)} m` },
   Z09: { nom: 'Pisos turísticos', ico: 'luggage', val: (c) => `${num(c.valor, 2)} por cada 100 viviendas de la zona` },
   Z12: { nom: 'Año de construcción', ico: 'calendar', val: (c) => `${c.valor} · según Catastro (una reforma integral cuenta como obra nueva)` },
@@ -489,7 +489,7 @@ function pintarFicha(id) {
     `<b>Ministerio de Vivienda</b> · SERPAVI, alquileres declarados${alqRef && alqRef.anio ? ' en ' + alqRef.anio : ''}`].join('<br>');
   const lineaRenta = renta ? `<div class="dato-zona">${ico('user')}<span>Renta media por persona en la zona: <b>${ent(renta.valor)} €</b> al año (INE, ${renta.anio}).${renta.estimado ? ` Estimada: ${esc(renta.estimado)}.` : ''} Es un dato de contexto: no puntúa.</span></div>` : '';
   const lineaAlq = alqRef
-    ? `<div class="dato-zona">${ico('map-pin')}<span>Alquiler habitual en la zona: <b>entre ${ent(alqRef.min)} y ${ent(alqRef.max)} €/mes</b>${alqRef.m2_mediana ? ` · mediana ${num(alqRef.m2_mediana, 2)} €/m²` : ''} (Ministerio de Vivienda, alquileres declarados en ${alqRef.anio}).${alqRef.estimado ? ` Esta zona no tiene dato propio: es la ${esc(alqRef.estimado)}.` : ''} Cuando haya fichas, compararemos con lo que se paga aquí.</span></div>`
+    ? `<div class="dato-zona">${ico('map-pin')}<span>Alquiler habitual en la zona: <b>entre ${ent(alqRef.min)} y ${ent(alqRef.max)} €/mes</b>${alqRef.m2_mediana ? ` · mediana ${num(alqRef.m2_mediana, 2)} €/m²` : ''} (Ministerio de Vivienda, alquileres declarados en ${alqRef.anio}).${alqRef.estimado ? ` Esta zona no tiene dato propio: es la ${esc(alqRef.estimado)}.` : ''}</span></div>`
     : `<div class="vacio">${ico('map-pin')}<span>El Ministerio de Vivienda no publica alquileres de referencia para esta zona.</span></div>`;
   const fecha = f.calculado ? new Date(f.calculado).toLocaleDateString('es-ES') : '';
 
@@ -511,7 +511,7 @@ function pintarFicha(id) {
   </header>
   ${pens.map((p) => `<div class="pen">${ico('alert-triangle')}<div><b>${esc(p.nombre || p.condicion || p.id)} · ${num(p.puntos)} en la nota final</b>${p.detalle ? `<small>${esc(p.detalle)}</small>` : ''}</div></div>`).join('')}
   <div class="bloque crema">${alq
-    ? `<div class="micro">Precio del alquiler</div><div class="vacio">${ico('message-circle')}<span>Todavía nadie ha declarado lo que paga en ${unif ? 'esta casa' : 'este edificio'}. Cuando haya fichas, verás el tramo de renta (de 100 en 100 €).</span></div>${lineaAlq}${lineaRenta}`
+    ? `<div class="micro">Precio del alquiler</div><div class="vacio">${ico('message-circle')}<span>Todavía nadie ha declarado lo que paga en ${unif ? 'esta casa' : 'este edificio'}.</span></div>${lineaAlq}${lineaRenta}`
     : `<div class="micro">Precio de compra</div><div class="vacio">${ico('search')}<span>Estamos buscando una fuente pública de precios de venta por zona. Yingo no copia datos de portales inmobiliarios.</span></div>${lineaRenta}`}</div>
   ${unif ? '' : `<div class="bloque"><div class="micro">Sellos del edificio</div><div class="sellos">
     <div class="sello"><div class="sello-emo">🐝</div><div class="sello-nom">Colmena</div><div class="sello-est">Con 3 fichas o más</div></div>
@@ -523,7 +523,7 @@ function pintarFicha(id) {
       ? `<div class="nota-pie"><b>Cómo funciona el índice Yingo.</b> Se parte de 10 y cada criterio solo puede restar: un criterio con un 10 no suma nada y uno flojo resta, como mucho, su máximo. Las restas se multiplican, así que ir muy bien en una cosa no tapa ir mal en otra. Si falta un dato, se usa la media de los vecinos más cercanos y se indica en la fila.</div>`
       : `<div class="nota-pie">Los criterios sin dato no cuentan: su peso se reparte entre los demás.</div>`))}
   ${plegable('a2', 'home', 'Cómo es la vivienda', 'Lo cuentan quienes viven o vivieron aquí', '—',
-    `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Luz, humedades, estado, ascensor, seguridad de la calle, derramas o la inspección técnica del edificio: todo eso lo aportan inquilinos y antiguos propietarios.</span></div>`)}
+    `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Luz, humedades, estado, ascensor, percepción de la seguridad en la calle, derramas o la inspección técnica del edificio: todo eso lo aportan inquilinos y antiguos propietarios.</span></div>`)}
   ${alq ? plegable('b', 'key', 'Cómo es vivir de alquiler aquí', 'Solo lo cuentan los inquilinos', '—',
     `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Subidas de renta, fianza, respuesta a averías, devolución de la fianza, ruido o confort: lo cuentan solo quienes han vivido aquí de alquiler.</span></div>`) : ''}
   <div class="propiedad"><div class="prop-cab">${ico('briefcase')}Lo que dice la propiedad</div>
@@ -550,8 +550,8 @@ document.addEventListener('click', (ev) => {
   else if (t.dataset.accion) {
     const a = document.getElementById('aviso-fase');
     a.textContent = t.dataset.accion === 'ficha'
-      ? 'Aquí se abrirá el cuestionario de la ficha (fase 3): con cuenta, verificación opcional con contrato y moderación antes de publicarse.'
-      : 'Aquí se abrirá el espacio de la propiedad (fase 3): responder en la ficha, pedir una corrección u oponerse, y aportar datos que se muestran aparte. Nunca se paga nada.';
+      ? 'La ficha de esta vivienda aún no se puede rellenar. Se rellenará con una cuenta, con verificación opcional por contrato, y cada ficha se revisa antes de publicarse.'
+      : 'El espacio de la propiedad aún no está abierto. En él se podrá responder en la ficha, pedir una corrección u oponerse, y aportar datos que se muestran aparte. Nunca se paga nada.';
     a.classList.add('visible');
   }
 });
