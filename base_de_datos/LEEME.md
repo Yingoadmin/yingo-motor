@@ -14,6 +14,7 @@ Se ejecutan en Supabase → SQL Editor → pegar → Run.
 | `003_antes_de_cargar.sql` | Permite cargar los edificios con su número de identificación ya puesto | Antes de importar los CSV |
 | `003b_antes_de_importar_mapa_a1.sql` | Vacía `mapa_a1` y deja la columna `criterios_sin_dato` aceptar vacíos, porque el importador de CSV de Supabase no lee listas | Antes de importar el cuarto CSV |
 | `004_despues_de_cargar.sql` | Ajusta el contador de edificios, repara lo que el importador guarda mal (JSON como texto y listas vacías), copia los 51 criterios del Excel YCI y anota la carga en `registro_procesos`. Termina con un resumen para comprobar | Después de importar los 4 CSV |
+| `009_criterios_v2_3.sql` | Pone los criterios al día con el Excel YCI v2.3: «Institución de enseñanza» (Z07), «Percepción de la seguridad en la calle de día / de noche» (V09, V10), y añade E16 (tipo de contrato) y E17 (empadronamiento). No cambia ninguna nota. Se puede repetir | Una vez, después del 008 (11/12/2026) |
 
 Los CSV se importan en este orden, desde Table Editor → tabla → Insert → Import data from CSV: `1_secciones_censales.csv` → `2_edificios.csv` → `3_a1_datos.csv` → `4_mapa_a1.csv`.
 
