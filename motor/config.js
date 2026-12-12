@@ -20,6 +20,11 @@ export const CONFIG = {
   nivelesVerificados: ['2A', '2C'],
   pesoVerificadoEnB: 2, // hoja «Sellos»: la ficha verificada pesa ×2 en B
 
+  // V04 (11/12/2026, propuesta): fotos de la vivienda comprobadas por el equipo y borradas.
+  // Suben el peso de una ficha sin contrato (niveles 0 y 1) y cuentan como media verificación en la
+  // fiabilidad. Con contrato no cambian nada (ya pesa lo máximo).
+  fotos: { sumaPeso: 0.10, niveles: ['0', '1'], valorVerificacion: 0.5 },
+
   // D17: β = max(0,40; 1 − (σ/5) × (1 − V × 0,30)); con menos de 3 fichas, 0,50 fijo.
   // Desde la v0.3 (D35) β solo da la etiqueta de fiabilidad: no sube ni baja la nota.
   beta: { minimo: 0.40, fijoConPocas: 0.50, minimoRespuestas: 3 },
@@ -43,6 +48,9 @@ export const CONFIG = {
   entorno: { radios: [300, 600, 1000], minimoViviendas: 5, todaLaCiudad: true },
   // D17 pide mostrar la fiabilidad como etiqueta pero no fija los cortes. INTERPRETACIÓN (propuesta):
   etiquetasFiabilidad: [[0.85, 'Alta'], [0.70, 'Buena'], [0.55, 'Media'], [0, 'Baja']],
+  // D41 (11/12/2026, propuesta): con menos de 3 fichas, la etiqueta depende de los años que cubren
+  // entre todas. Una sola ficha de alguien que vivió allí muchos años no es «Insuficiente».
+  fiabilidadPorAnios: [[10, 'Media'], [5, 'Baja']],
 
   // D16: fiabilidad α por fuente. En la v0.1 multiplicaba el peso del criterio dentro de A1.
   // Con el índice Yingo (D29) los criterios ya no tienen peso en A1, así que α no se aplica:

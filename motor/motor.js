@@ -113,11 +113,28 @@ function clasificarFicha(ficha, hoy, config) {
   return { motivo: `Rol desconocido: «${ficha.rol}»` };
 }
 
+// Fotos comprobadas (V04): solo cuentan en fichas sin contrato.
+const conFotos = (ficha, config) => Boolean(ficha.fotos) && config.fotos.niveles.includes(String(ficha.nivel));
+
 function pesoFicha(ficha, bloque, config) {
   const base = config.betaNivel[bloque][ficha.nivel];
   if (base === undefined) return 0; // nivel sin peso en este bloque (p. ej. 2C en B)
   const doble = bloque === 'B' && ficha.nivel === '2A' ? config.pesoVerificadoEnB : 1;
-  return base * doble;
+  return (base + (conFotos(ficha, config) ? config.fotos.sumaPeso : 0)) * doble;
+}
+
+// Cuánto cuenta una ficha como verificada en la fiabilidad (D17): 1 con documento, media con fotos.
+function gradoVerificacion(ficha, config) {
+  if (config.nivelesVerificados.includes(ficha.nivel)) return 1;
+  return conFotos(ficha, config) ? config.fotos.valorVerificacion : 0;
+}
+
+// Años que cubre una ficha (hasta hoy si sigue viviendo allí). Sin fecha de entrada, 0.
+function aniosCubiertos(ficha, hoy) {
+  if (!ficha.fechaEntrada) return 0;
+  const fin = new Date(ficha.fechaSalida ?? new Date(hoy).toISOString().slice(0, 10)); // por días, como la base de datos
+  const dias = (fin - new Date(ficha.fechaEntrada)) / 86400000;
+  return Math.max(0, dias / 365.25);
 }
 
 function puntuarRespuesta(criterio, ficha, contexto) {
@@ -170,7 +187,7 @@ function bloqueAportaciones(bloque, criterios, fichasUnidad, fichasEdificio, con
       if (peso === 0) continue;
       const puntos = puntuarRespuesta(c, f.ficha, contexto);
       if (puntos === null) continue;
-      aportes.push({ puntos, peso, verificada: config.nivelesVerificados.includes(f.ficha.nivel) });
+      aportes.push({ puntos, peso, verificada: gradoVerificacion(f.ficha, config) });
       usadas.add(f.ficha);
     }
     if (aportes.length === 0) continue;
@@ -183,7 +200,7 @@ function bloqueAportaciones(bloque, criterios, fichasUnidad, fichasEdificio, con
     let beta = config.beta.fijoConPocas;
     if (aportes.length >= config.beta.minimoRespuestas) {
       const sigma = desviacion(aportes.map((x) => x.puntos));
-      const V = aportes.filter((x) => x.verificada).length / aportes.length;
+      const V = aportes.reduce((s, x) => s + x.verificada, 0) / aportes.length;
       beta = Math.max(config.beta.minimo, 1 - (sigma / 5) * (1 - V * 0.30));
     }
     betas.push({ beta, peso: pesoBeta(c) });
@@ -201,8 +218,13 @@ function bloqueAportaciones(bloque, criterios, fichasUnidad, fichasEdificio, con
 
   const beta = betas.reduce((a, x) => a + x.beta * x.peso, 0) / betas.reduce((a, x) => a + x.peso, 0);
   const pocas = n < config.beta.minimoRespuestas;
-  const fiabilidad = pocas ? 'Insuficiente' : config.etiquetasFiabilidad.find(([minimo]) => beta >= minimo)[1];
-  return { nota, media: mediaFichas, previa, k, pesoFichas: n / (n + k), beta, fiabilidad, fichas: n, detalle };
+  // D41: con pocas fichas, la etiqueta depende de los años que cubren entre todas
+  const anios = [...usadas].reduce((s, f) => s + aniosCubiertos(f, contexto.hoy), 0);
+  const porAnios = (config.fiabilidadPorAnios ?? []).find(([minimo]) => anios >= minimo);
+  const fiabilidad = pocas
+    ? (porAnios ? porAnios[1] : 'Insuficiente')
+    : config.etiquetasFiabilidad.find(([minimo]) => beta >= minimo)[1];
+  return { nota, media: mediaFichas, previa, k, pesoFichas: n / (n + k), beta, fiabilidad, fichas: n, anios, detalle };
 }
 
 function calcularSellos(edificio, fichasParaSellos, config) {
@@ -236,7 +258,8 @@ function calcularSellos(edificio, fichasParaSellos, config) {
  *   fichas:   todas las fichas del edificio. Cada una:
  *             { id, unidad, rol: 'inquilino' | 'antiguo_propietario' | 'propietario',
  *               nivel: 0 | 1 | '2A' | '2C', tipo: 'piso' | 'habitacion' | 'unifamiliar',
- *               propietarioViveAlli, planta, fechaSalida, respuestas: {V01: 7, …} }
+ *               propietarioViveAlli, planta, fechaEntrada, fechaSalida, fotos (V04: fotos comprobadas),
+ *               respuestas: {V01: 7, …} }
  *   entorno:  { A2: { media, viviendas, radio }, B: { … } } — media de las viviendas cercanas en cada
  *             bloque (ver mediaEntorno). Es la previa de la media bayesiana (D35). Opcional: sin ella,
  *             se usa config.mediaBayesiana.previaSinDatos y se avisa.
@@ -273,7 +296,7 @@ export function calcular(entrada, datos, config = CONFIG) {
   const sellos = calcularSellos(edificio, paraSellos, config);
 
   // ── A2 · Vivienda y B · Experiencia ───────────────────────────────────────
-  const contexto = { superficie: publicos.Z13 };
+  const contexto = { superficie: publicos.Z13, hoy };
   const A2 = bloqueAportaciones('A2', porBloque('A2'), deLaUnidad, validas, contexto, entorno?.A2, config);
   const B = bloqueAportaciones('B', porBloque('B'), deLaUnidad, validas, contexto, entorno?.B, config);
   for (const [nombre, b] of [['A2', A2], ['B', B]]) {
@@ -315,7 +338,7 @@ export function calcular(entrada, datos, config = CONFIG) {
 
   // ── Antifraude (L19, reglas 2 y 3) ────────────────────────────────────────
   const alertas = [];
-  const conNivel0 = validas.filter((f) => String(f.ficha.nivel) === '0').length;
+  const conNivel0 = validas.filter((f) => String(f.ficha.nivel) === '0' && !conFotos(f.ficha, config)).length; // con fotos ya no cuenta como «sin verificar» (V04)
   const bajaConfianza = validas.length > 0 && conNivel0 / validas.length > config.antifraude.ratioNivel0BajaConfianza;
   const notasB = validas
     .filter((f) => f.bloques.includes('B'))
@@ -340,7 +363,7 @@ export function calcular(entrada, datos, config = CONFIG) {
 
   const nota = (x) => (x === null ? null : { valor: redondear1(x), exacto: x, etiqueta: etiqueta(x, config) });
   return {
-    version: datos.version, motor: '0.3.1',
+    version: datos.version, motor: '0.4.0',
     A1: A1.nota === null ? { valor: null, detalle: [] } : { ...nota(A1.nota), detalle: A1.detalle, sinValor: A1.sinValor },
     A2: A2.nota === null ? null : { ...nota(A2.nota), ...A2 },
     B: B.nota === null ? null : { ...nota(B.nota), ...B },
