@@ -105,7 +105,10 @@ const NOMBRE_ACCION = { ...ACCIONES, inicio: 'Inicio del entorno', ficha_recibid
   solicitud_recibida: 'Solicitud recibida', solicitud_respondida: 'Solicitud completada por su autor', solicitud_retirada: 'Solicitud retirada por su autor',
   solicitud_asignada: 'Solicitud asignada', solicitud_publicar: 'Solicitud publicada', solicitud_aceptar: 'Solicitud aceptada',
   solicitud_rechazar: 'Solicitud no aceptada', solicitud_pedir_info: 'Se pide más información', solicitud_despublicar: 'Solicitud despublicada',
-  acreditacion: 'Acreditación de la propiedad', cuenta_borrada: 'Cuenta borrada por su titular' };
+  acreditacion: 'Acreditación de la propiedad', cuenta_borrada: 'Cuenta borrada por su titular',
+  fotos_comprobadas: 'Fotos comprobadas y borradas', fotos_retiradas: 'Fotos: marca retirada', cuarentena_levantada: 'Cuarentena levantada' };
+const OFRECE = { contrato: 'el contrato', fotos: 'fotos de la vivienda' };
+const puedeLevantar = () => ['dueno', 'administracion'].includes(est.yo.equipo.rol);
 const RESP_SOLAPE = { convivencia: 'Vivían juntos y compartían el contrato', subarriendo: 'Uno alquilaba una habitación al otro (subarriendo)',
   fechas: 'Se equivocó en las fechas', no_conozco: 'No conoce a nadie más que viviera allí' };
 const RESOL_SOLAPE = { mantener: 'se mantienen las dos', solo_vivienda: 'solo cuenta para la vivienda (subarriendo)', retirada: 'ficha retirada' };
@@ -134,7 +137,7 @@ async function pintarNav() {
   const h = location.hash.slice(1) || 'pendientes';
   const a = (ruta, texto, n) => `<a href="#${ruta}" class="${h.startsWith(ruta) ? 'activa' : ''}"><span>${texto}</span>${n !== undefined ? `<b>${n}</b>` : ''}</a>`;
   document.getElementById('nav').innerHTML = `<div class="grupo">Fichas</div>
-    ${a('pendientes', 'Por revisar', r.pendientes)}${a('cambios', 'Esperando al autor', r.cambio_pedido)}${a('solapes', 'Solapes', r.solapes)}
+    ${a('pendientes', 'Por revisar', r.pendientes)}${a('cambios', 'Esperando al autor', r.cambio_pedido)}${a('solapes', 'Solapes', r.solapes)}${a('cuarentenas', 'Edificios en cuarentena', r.cuarentenas)}
     <div class="grupo">Propiedad y derechos</div>
     ${a('solicitudes-abiertas', 'Por resolver', r.solicitudes_abiertas)}${a('solicitudes-info', 'Esperando respuesta', r.solicitudes_info)}${a('solicitudes-cerradas', 'Resueltas', r.solicitudes_cerradas)}
     ${r.solicitudes_vencen ? `<div style="font-size:12px;color:#7d3700;padding:2px 9px">${r.solicitudes_vencen} vence(n) en 5 días o menos</div>` : ''}
@@ -224,6 +227,7 @@ async function pintarFicha(codigo) {
       <dt>Viviendas</dt><dd>${esc(e.viviendas ?? '—')}</dd><dt>Año</dt><dd>${esc(e.anio ?? '—')}</dd><dt>Alquiler en la zona</dt><dd>${esc(zona)}</dd></dl>
       <p style="margin:8px 0 0"><a href="mapa.html#e${e.id}" target="_blank">Ver en el mapa</a></p></div>
     ${disponibles.length && !f.propia ? `<div class="caja"><h2>Decisión</h2>${f.solape_abierto ? '<div class="aviso alerta" style="margin-bottom:8px">Coincide en fechas con otra ficha: para publicarla, resuelve antes el solape.</div>' : ''}
+      ${f.cuarentena && f.nivel === '0' && !f.fotos && f.estado !== 'publicada' ? `<div class="aviso alerta" style="margin-bottom:8px">El edificio está en cuarentena (${esc(f.cuarentena.fichas)} fichas en ${esc(f.cuarentena.dias)} días). Esta ficha no está comprobada: para publicarla, verifica el teléfono o el contrato, comprueba fotos o <a href="#cuarentenas">revisa el edificio</a>.</div>` : ''}
       <div class="acciones-dec">${disponibles.map((a, i) => `<label><input type="radio" name="accion" value="${a}" ${i === 0 ? 'checked' : ''}> ${esc(ACCIONES[a])}</label>`).join('')}</div>
       <div id="zona-corregir" style="display:none;margin-top:10px"><label>Dato<select id="campo-corregir">${opcionesCorregir(f)}</select></label>
         <label style="display:block;margin-top:6px">Valor nuevo<span id="hueco-valor"></span></label></div>
@@ -235,10 +239,16 @@ async function pintarFicha(codigo) {
       <div style="display:flex;gap:8px;margin-top:10px"><button class="boton prin" id="confirmar">Confirmar</button>
         ${f.asignada_a !== yo.codigo && f.estado !== 'publicada' ? '<button class="boton" id="asignar">Asignármela</button>' : `<span class="sub" style="align-self:center">${f.asignada_a ? `Asignada a ${esc(f.asignada_a)}` : ''}</span>`}</div></div>` : ''}
     ${!f.propia && ['pendiente', 'publicada'].includes(f.estado) ? `<div class="caja"><h2>Verificación</h2>
+      ${f.datos.ofrece?.length ? `<div class="aviso info">El autor ofrece enseñar ${f.datos.ofrece.map((x) => esc(OFRECE[x] || x)).join(' y ')}. Pídeselo por el canal seguro.</div>` : ''}
       <p class="sub" style="margin-bottom:6px">Cambia el nivel cuando hayas comprobado el documento (contrato, escritura o teléfono). El documento se borra al terminar: aquí solo queda el resultado.</p>
       <select id="nivel">${Object.entries(NIVELES).map(([k, v]) => `<option value="${k}" ${k === f.nivel ? 'selected' : ''}>${k} · ${esc(v)}</option>`).join('')}</select>
       <input type="text" id="motivo-nivel" placeholder="Motivo (por ejemplo: contrato comprobado y borrado)" style="margin-top:6px">
-      <div class="error" id="error-nivel"></div><button class="boton" id="aplicar-nivel" style="margin-top:8px">Aplicar nivel</button></div>` : ''}
+      <div class="error" id="error-nivel"></div><button class="boton" id="aplicar-nivel" style="margin-top:8px">Aplicar nivel</button></div>
+    <div class="caja"><h2>Fotos de la vivienda ${f.fotos ? '<span class="etq publicada">comprobadas</span>' : ''}</h2>
+      <p class="sub" style="margin-bottom:6px">Pide unas fotos (salón, cocina, baño, vistas) y comprueba que encajan con la ficha: tipo de vivienda, planta, luz, estado. Bórralas al terminar. Con fotos, la ficha pesa un poco más y cuenta como comprobada en una cuarentena.</p>
+      <input type="text" id="motivo-fotos" placeholder="${f.fotos ? 'Motivo para quitar la marca' : 'Qué fotos y qué comprobaste (por ejemplo: 4 fotos; coinciden; borradas)'}">
+      <div class="error" id="error-fotos"></div>
+      <button class="boton" id="aplicar-fotos" data-valor="${f.fotos ? 'false' : 'true'}" style="margin-top:8px">${f.fotos ? 'Quitar la marca de fotos' : 'Fotos comprobadas y borradas'}</button></div>` : ''}
   </aside></div>`;
 
   const radios = vista.querySelectorAll('input[name=accion]');
@@ -291,7 +301,44 @@ async function pintarFicha(codigo) {
       await pintarNav(); await pintarFicha(f.codigo);
     } catch (e) { document.getElementById('error-nivel').textContent = e.message; }
   };
+  const fot = document.getElementById('aplicar-fotos');
+  if (fot) fot.onclick = async () => {
+    try {
+      await llamar('mod_fotos', { p_codigo: f.codigo, p_comprobadas: fot.dataset.valor === 'true', p_motivo: document.getElementById('motivo-fotos').value });
+      await pintarNav(); await pintarFicha(f.codigo);
+    } catch (e) { document.getElementById('error-fotos').textContent = e.message; }
+  };
   atarSolape(f);
+}
+
+// ── Cuarentenas (D40) ────────────────────────────────────────────────────────
+async function pintarCuarentenas() {
+  const lista = await llamar('mod_cuarentenas');
+  vista.innerHTML = `<h1>Edificios en cuarentena</h1>
+    <p class="sub">Han recibido muchas fichas en pocos días. Mientras dure, solo se publican las comprobadas (teléfono, contrato o fotos); el resto espera. Se levanta sola cuando pasan unos días sin tantas fichas nuevas, o antes si ${puedeLevantar() ? 'la levantas tú' : 'la levanta administración'} tras revisar el edificio.</p>`
+    + (lista.length ? `<table><thead><tr><th>Edificio</th><th class="num">Fichas en ${esc(lista[0].cuarentena.dias)} días</th><th>Desde</th><th>Última</th><th class="num">Por revisar</th><th></th></tr></thead>
+      <tbody>${lista.map((q) => `<tr><td><a href="#buscar/${encodeURIComponent(q.direccion.split(',')[0])}">${esc(q.direccion)}</a></td><td class="num">${esc(q.cuarentena.fichas)}</td>
+        <td>${fechaHora(q.cuarentena.desde)}</td><td>${fechaHora(q.cuarentena.ultima)}</td><td class="num">${esc(q.pendientes)}</td>
+        <td>${puedeLevantar() ? `<button class="boton" data-levantar="${esc(q.edificio)}">Levantar</button>` : ''}</td></tr>`).join('')}</tbody></table>
+      ${puedeLevantar() ? `<div class="caja" id="caja-levantar" style="display:none;margin-top:12px"><h2>Levantar la cuarentena de <span id="lev-dir"></span></h2>
+        <p class="sub">Hazlo solo después de revisar las fichas. El motivo queda guardado y su huella va al registro público.</p>
+        <textarea id="motivo-levantar" placeholder="Por ejemplo: revisadas las 4 fichas, son inquilinos distintos de un piso compartido"></textarea>
+        <div class="error" id="error-levantar"></div><button class="boton prin" id="confirmar-levantar" style="margin-top:8px">Levantar la cuarentena</button></div>` : ''}`
+      : '<p>Ningún edificio está en cuarentena ahora mismo.</p>');
+  let elegido = null;
+  vista.querySelectorAll('[data-levantar]').forEach((b) => (b.onclick = () => {
+    elegido = Number(b.dataset.levantar);
+    document.getElementById('lev-dir').textContent = lista.find((q) => Number(q.edificio) === elegido).direccion;
+    document.getElementById('caja-levantar').style.display = 'block';
+    document.getElementById('motivo-levantar').focus();
+  }));
+  const conf = document.getElementById('confirmar-levantar');
+  if (conf) conf.onclick = async () => {
+    try {
+      await llamar('mod_levantar_cuarentena', { p_edificio: elegido, p_motivo: document.getElementById('motivo-levantar').value });
+      await pintarNav(); await pintarCuarentenas();
+    } catch (e) { document.getElementById('error-levantar').textContent = e.message; }
+  };
 }
 
 // ── Solapes (D39) ────────────────────────────────────────────────────────────
@@ -545,6 +592,7 @@ async function rutear() {
     else if (h === 'publicadas') await pintarLista('Fichas publicadas', 'Cuentan en la nota. Se pueden corregir o despublicar con motivo.', ['publicada']);
     else if (h === 'cerradas') await pintarLista('No publicadas y retiradas', 'Ya no cuentan en la nota.', ['rechazada', 'retirada']);
     else if (h === 'solapes') await pintarSolapes();
+    else if (h === 'cuarentenas') await pintarCuarentenas();
     else if (h === 'solicitudes-abiertas') await pintarSolicitudes('Por resolver', 'Solicitudes de la propiedad y de derechos, por plazo: primero las que vencen antes. Hay 30 días para responder.', ['pendiente']);
     else if (h === 'solicitudes-info') await pintarSolicitudes('Esperando respuesta', 'Se pidió más información a quien la envió. Cuando la complete, vuelve a «Por resolver».', ['info_pedida']);
     else if (h === 'solicitudes-cerradas') await pintarSolicitudes('Resueltas', 'Publicadas, aceptadas, no aceptadas o retiradas por quien las envió.', ['publicada', 'aceptada', 'rechazada', 'retirada']);

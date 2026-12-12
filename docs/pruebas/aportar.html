@@ -214,13 +214,25 @@ async function pintarCuenta() {
 }
 
 function pintarVerificar() {
-  main.innerHTML = cabeceraPaso(0, 0, '¿Quieres que tu ficha cuente más?', 'Es opcional. Las fichas verificadas pesan más en la nota.')
-    + `<div class="tarjeta"><span class="etq">Ahora · sin verificar</span><h2>Solo con tu correo</h2><p class="ayuda">Tu ficha cuenta, pero menos que una verificada.</p></div>
+  const prop = est.r.F06 === 'propietario';
+  const ofrece = new Set(est.r._ofrece || []);
+  const marca = (v, texto) => `<label class="casilla"><input type="checkbox" name="ofrece" value="${v}" ${ofrece.has(v) ? 'checked' : ''}> ${texto}</label>`;
+  main.innerHTML = cabeceraPaso(0, 0, '¿Quieres que tu ficha cuente más?', 'Es opcional. Las fichas comprobadas pesan más en la nota.')
+    + `<div class="tarjeta"><span class="etq">Ahora · sin verificar</span><h2>Solo con tu correo</h2><p class="ayuda">Tu ficha cuenta, pero menos que una comprobada.</p></div>
     <div class="tarjeta"><span class="etq">Sello básico · próximamente</span><h2>Verifica tu teléfono</h2><p class="ayuda">Te enviaremos un código por SMS. Así sabemos que detrás de cada ficha hay una persona distinta.</p></div>
-    <div class="tarjeta"><span class="etq publicada">Inquilino verificado</span><h2>Tu contrato de alquiler</h2>
-      <p class="ayuda">Es la verificación que más pesa y la que tiene prioridad si dos opiniones de la misma vivienda coinciden en fechas. Una persona del equipo comprueba la dirección y las fechas y <b>borra el documento</b> al terminar: solo guardamos que lo comprobó. Si quieres verificarte, te lo pediremos por un canal seguro cuando revisemos tu ficha.</p></div>
+    <div class="tarjeta"><span class="etq publicada">${prop ? 'Propietario verificado' : 'Inquilino verificado'}</span><h2>${prop ? 'Tu escritura o una nota simple antigua' : 'Tu contrato de alquiler'}</h2>
+      <p class="ayuda">Es la verificación que más pesa y la que tiene prioridad si dos opiniones de la misma vivienda coinciden en fechas. Una persona del equipo comprueba la dirección y las fechas y <b>borra el documento</b> al terminar: solo guardamos que lo comprobó.</p>
+      ${marca('contrato', prop ? 'Puedo enseñar la escritura o la nota simple' : 'Puedo enseñar el contrato')}</div>
+    <div class="tarjeta"><span class="etq publicada">Con fotos</span><h2>Fotos de tu vivienda</h2>
+      <p class="ayuda">¿No tienes ${prop ? 'la escritura' : 'el contrato'} a mano? Unas fotos de la vivienda (el salón, la cocina, el baño o las vistas desde la ventana) también ayudan: tu ficha pesa un poco más y, si el edificio recibe muchas opiniones de golpe, la tuya puede publicarse igualmente. No hace falta que salga nadie en ellas. Una persona del equipo comprueba que encajan con lo que cuentas y <b>las borra</b> al terminar.</p>
+      ${marca('fotos', 'Quiero enviar fotos')}</div>
+    <p class="ayuda">Si marcas alguna opción, te lo pediremos por un canal seguro cuando revisemos tu ficha. Cómo tratamos tus datos, documentos y fotos: <a href="privacidad.html" target="_blank" rel="noopener">Protección de datos</a> (según el <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/spa" target="_blank" rel="noopener">Reglamento General de Protección de Datos</a> y la <a href="https://www.boe.es/eli/es/lo/2018/12/05/3/con" target="_blank" rel="noopener">Ley Orgánica de Protección de Datos</a>).</p>
     <div class="error" id="error-enviar" role="alert"></div>
     <div class="pie-paso"><button class="boton sec" id="atras">Atrás</button><button class="boton" id="enviar">${est.editar ? 'Guardar los cambios' : 'Enviar la ficha'}</button></div>`;
+  main.querySelectorAll('input[name=ofrece]').forEach((c) => (c.onchange = () => {
+    est.r._ofrece = [...main.querySelectorAll('input[name=ofrece]:checked')].map((x) => x.value);
+    guardarBorrador();
+  }));
   document.getElementById('atras').onclick = () => { est.pantalla = 'cuenta'; pintar(); };
   document.getElementById('enviar').onclick = async (ev) => {
     const b = ev.currentTarget;

@@ -241,7 +241,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const sinTildes = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 const estado = { modo: 'alquiler', edificios: [], porId: new Map(), fichas: new Map(), fichasEd: new Map(), unidad: null, abierto: null, plegados: new Set() };
-const CRIT = {"V01": "Luz natural", "V02": "Ventanas al exterior", "V04": "Agua caliente y presión", "V05": "Estado y acabados", "V06": "Humedades o moho", "V08": "Ascensor", "V09": "Seguridad en la calle de día", "V10": "Seguridad en la calle de noche", "V11": "Derramas", "V12": "Inspección técnica del edificio", "V13": "Tejado, fachada y bajantes", "V14": "Aislamiento", "V15": "Plagas", "E02": "Subida al renovar", "E03": "Fianza y garantías", "E04": "Honorarios de agencia", "E05": "Luz y gas en invierno", "E06": "Luz y gas en verano", "E07": "Arreglo de averías", "E08": "Claridad del contrato", "E09": "Devolución de la fianza", "E10": "Ruido de vecinos", "E11": "Confort en invierno", "E12": "Confort en verano", "E13": "Valoración global", "E14": "La recomendarían", "E16": "Tipo de contrato", "E17": "Empadronamiento"};
+const CRIT = {"V01": "Luz natural", "V02": "Ventanas al exterior", "V04": "Agua caliente y presión", "V05": "Estado y acabados", "V06": "Humedades o moho", "V08": "Ascensor", "V09": "Percepción de la seguridad de día", "V10": "Percepción de la seguridad de noche", "V11": "Derramas", "V12": "Inspección técnica del edificio", "V13": "Tejado, fachada y bajantes", "V14": "Aislamiento", "V15": "Plagas", "E02": "Subida al renovar", "E03": "Fianza y garantías", "E04": "Honorarios de agencia", "E05": "Luz y gas en invierno", "E06": "Luz y gas en verano", "E07": "Arreglo de averías", "E08": "Claridad del contrato", "E09": "Devolución de la fianza", "E10": "Ruido de vecinos", "E11": "Confort en invierno", "E12": "Confort en verano", "E13": "Valoración global", "E14": "La recomendarían", "E16": "Tipo de contrato", "E17": "Empadronamiento"};
 async function rpcPublica(fn, args) {
   let r;
   try { r = await fetch(REST + '/rpc/' + fn, { method: 'POST', headers: { ...cabeceras(), 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) }); }
@@ -249,6 +249,41 @@ async function rpcPublica(fn, args) {
   if (!r.ok) { let d = ''; try { d = (await r.json()).message || ''; } catch (e) {} throw Object.assign(new Error(d || r.statusText), { tipo: 'http', estado: r.status }); }
   return r.json();
 }
+// Nota que pinta el mapa: con opiniones, la media de las viviendas del edificio que tienen nota
+// (alquiler o compra, según el modo); sin opiniones, la del sitio (alquiler) o la provisional (compra)
+function notaMapa(e, modo) {
+  const v = modo === 'alquiler' ? e.alqViv : e.compraViv;
+  return v === null || v === undefined ? (modo === 'alquiler' ? e.nota : e.compra) : v;
+}
+async function cargarOpiniones() {
+  let conFichas = [], viv = [];
+  try { [conFichas, viv] = await Promise.all([rpcPublica('mapa_con_fichas'), pedir('/notas_vivienda?select=edificio_id,alquiler,compra,fichas&limit=1000')]); }
+  catch (err) { console.warn(err); return; }
+  for (const e of estado.edificios) { e.fichas = 0; e.alqViv = null; e.compraViv = null; }
+  for (const c of conFichas) { const e = estado.porId.get(c.edificio_id); if (e) e.fichas = c.fichas; }
+  const suma = new Map();
+  for (const v of viv) {
+    if (!(v.fichas > 0)) continue;
+    const s = suma.get(v.edificio_id) || { a: 0, na: 0, c: 0, nc: 0 };
+    if (v.alquiler !== null) { s.a += Number(v.alquiler); s.na++; }
+    if (v.compra !== null) { s.c += Number(v.compra); s.nc++; }
+    suma.set(v.edificio_id, s);
+  }
+  for (const [id, s] of suma) { const e = estado.porId.get(id); if (!e) continue; e.alqViv = s.na ? s.a / s.na : null; e.compraViv = s.nc ? s.c / s.nc : null; }
+  document.getElementById('estado').innerHTML = `<span class="punto-vivo"></span><b>${ent(estado.edificios.length)} edificios</b> · <b>${conFichas.length}</b> con opiniones (anillo oscuro)`;
+  estado.refrescado = Date.now();
+}
+// Al volver a la pestaña (por ejemplo, después de publicar en el panel) y cada dos minutos, el mapa se pone al día
+async function refrescarOpiniones() {
+  if (!estado.edificios.length || document.hidden) return;
+  await cargarOpiniones();
+  pintarLeyenda();
+  if (mapaListo) pintarCapa();
+  const id = estado.abierto;
+  if (id) { try { estado.fichasEd.set(id, await rpcPublica('mapa_ficha_edificio', { p_edificio: id })); } catch (err) {} if (estado.abierto === id) pintarFicha(id); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (estado.refrescado || 0) > 5000) refrescarOpiniones(); });
+setInterval(refrescarOpiniones, 120000);
 
 // ── Lectura de datos ─────────────────────────────────────────────────────────
 function cabeceras() {
@@ -346,7 +381,7 @@ mapa.on('load', () => { mapaListo = true; if (estado.edificios.length) pintarCap
 function geojson() {
   return { type: 'FeatureCollection', features: estado.edificios.map((e) => ({ type: 'Feature', id: e.id,
     geometry: { type: 'Point', coordinates: [e.lon, e.lat] },
-    properties: { id: e.id, cA: colorNota(e.nota), cC: colorNota(e.compra), f: e.fichas > 0 ? 1 : 0 } })) };
+    properties: { id: e.id, cA: colorNota(notaMapa(e, 'alquiler')), cC: colorNota(notaMapa(e, 'compra')), f: e.fichas > 0 ? 1 : 0 } })) };
 }
 function pintarCapa() {
   if (mapa.getSource('edificios')) { mapa.getSource('edificios').setData(geojson()); return; }
@@ -372,10 +407,9 @@ function pintarCapa() {
 }
 
 function pintarLeyenda() {
-  const clave = estado.modo === 'alquiler' ? 'nota' : 'compra';
   const cuenta = Object.fromEntries(ETIQUETAS.map((t) => [t, 0]));
-  for (const e of estado.edificios) cuenta[etqNota(e[clave])]++;
-  document.getElementById('ley-tit').textContent = estado.modo === 'alquiler' ? 'Nota del sitio' : 'Nota de compra · provisional';
+  for (const e of estado.edificios) cuenta[etqNota(notaMapa(e, estado.modo))]++;
+  document.getElementById('ley-tit').textContent = estado.modo === 'alquiler' ? 'Nota para alquilar' : 'Nota para comprar';
   document.getElementById('ley-filas').innerHTML = ETIQUETAS.map((t) =>
     `<div class="ley-fila${cuenta[t] ? '' : ' cero'}"><i style="background:${COLOR_ETQ[t]}"></i><span>${t}</span><em>${ent(cuenta[t])}</em></div>`).join('');
 }
@@ -399,7 +433,7 @@ caja.addEventListener('input', () => {
   coincidencias = estado.edificios.filter((e) => partes.every((p) => e.buscar.includes(p)))
     .sort((a, b) => a.buscar.localeCompare(b.buscar, 'es', { numeric: true })).slice(0, 8);
   res.innerHTML = coincidencias.length ? coincidencias.map((e, i) =>
-    `<button class="res" data-res="${i}"><span>${esc(e.calle)}, ${esc(e.numero)}<br><small>${e.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio'} · ${esc(e.distrito || '')}</small></span><b style="color:${colorNota(estado.modo === 'alquiler' ? e.nota : e.compra)}">${num(estado.modo === 'alquiler' ? e.nota : e.compra)}</b></button>`).join('')
+    `<button class="res" data-res="${i}"><span>${esc(e.calle)}, ${esc(e.numero)}<br><small>${e.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio'} · ${esc(e.distrito || '')}</small></span><b style="color:${colorNota(notaMapa(e, estado.modo))}">${num(notaMapa(e, estado.modo))}</b></button>`).join('')
     : `<div class="res"><small>No encuentro esa dirección. Por ahora, el mapa cubre el barrio de Sol.</small></div>`;
   res.classList.add('visible');
 });
@@ -420,7 +454,7 @@ const A1_INFO = {
   Z04: { nom: 'Calidad del aire', ico: 'wind', val: (c) => `${num(c.valor)} µg/m³ de NO₂ al año · ${c.detalle || ''}` },
   Z05: { nom: 'Parque de más de 1 ha', ico: 'trees', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
   Z06: { nom: 'Centro de salud', ico: 'stethoscope', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
-  Z07: { nom: 'Colegio público', ico: 'school', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
+  Z07: { nom: 'Institución de enseñanza', ico: 'school', val: (c) => `${ent(c.valor)} m · ${c.detalle || ''}` },
   Z08: { nom: 'Supermercado y farmacia', ico: 'shopping-cart', val: (c) => `súper a ${ent(c.valor.supermercado)} m · farmacia a ${ent(c.valor.farmacia)} m` },
   Z09: { nom: 'Pisos turísticos', ico: 'luggage', val: (c) => `${num(c.valor, 2)} por cada 100 viviendas de la zona` },
   Z12: { nom: 'Año de construcción', ico: 'calendar', val: (c) => `${c.valor} · según Catastro (una reforma integral cuenta como obra nueva)` },
@@ -499,7 +533,7 @@ function pintarFicha(id) {
   const explica = alq ? 'Hecha solo con datos públicos. La nota de alquiler llegará con las fichas de quien vive o ha vivido aquí.'
     : (pens.length ? 'Solo con datos del sitio y la penalización del entorno. Faltan las fichas sobre la vivienda.' : 'Solo con datos del sitio. Faltan las fichas sobre cómo es la vivienda por dentro.');
   const nFichas = (b) => `${b.fichas} ficha${b.fichas === 1 ? '' : 's'}`;
-  const explicaU = u ? `Con datos públicos y lo que ${u.fichas === 1 ? 'cuenta una persona que vive o ha vivido' : 'cuentan ' + u.fichas + ' personas que viven o han vivido'} aquí.${u.alquiler === null && alq ? ' Sin fichas de inquilinos no hay nota de alquiler: se muestra la del sitio.' : ''}` : null;
+  const explicaU = u ? `Con datos públicos y lo que ${u.fichas === 1 ? 'cuenta una persona que vive o ha vivido' : 'cuentan ' + u.fichas + ' personas que viven o han vivido'} aquí.${u.alquiler === null && alq ? ' Sin fichas de inquilinos no hay nota de alquiler: se muestra la del sitio.' : ''}${fe.baja_confianza ? ' Casi todas sus opiniones están sin comprobar: tómala con cautela.' : ''}` : null;
   const sub = (etq, val, desc, apagada) => `<div class="sub${apagada ? ' apagada' : ''}"><div class="sub-etq">${etq}</div>
     <div class="sub-num${val === null ? ' vacia' : ''}">${val === null ? '—' : num(val)}</div>
     <div class="sub-bar"><i style="width:${val === null ? 0 : val * 10}%;background:${val === null ? 'transparent' : colorNota(val)}"></i></div><div class="sub-desc">${desc}</div></div>`;
@@ -516,12 +550,12 @@ function pintarFicha(id) {
     `<b>Ministerio de Vivienda</b> · SERPAVI, alquileres declarados${alqRef && alqRef.anio ? ' en ' + alqRef.anio : ''}`].join('<br>');
   const lineaRenta = renta ? `<div class="dato-zona">${ico('user')}<span>Renta media por persona en la zona: <b>${ent(renta.valor)} €</b> al año (INE, ${renta.anio}).${renta.estimado ? ` Estimada: ${esc(renta.estimado)}.` : ''} Es un dato de contexto: no puntúa.</span></div>` : '';
   const lineaAlq = alqRef
-    ? `<div class="dato-zona">${ico('map-pin')}<span>Alquiler habitual en la zona: <b>entre ${ent(alqRef.min)} y ${ent(alqRef.max)} €/mes</b>${alqRef.m2_mediana ? ` · mediana ${num(alqRef.m2_mediana, 2)} €/m²` : ''} (Ministerio de Vivienda, alquileres declarados en ${alqRef.anio}).${alqRef.estimado ? ` Esta zona no tiene dato propio: es la ${esc(alqRef.estimado)}.` : ''} Cuando haya fichas, compararemos con lo que se paga aquí.</span></div>`
+    ? `<div class="dato-zona">${ico('map-pin')}<span>Alquiler habitual en la zona: <b>entre ${ent(alqRef.min)} y ${ent(alqRef.max)} €/mes</b>${alqRef.m2_mediana ? ` · mediana ${num(alqRef.m2_mediana, 2)} €/m²` : ''} (Ministerio de Vivienda, alquileres declarados en ${alqRef.anio}).${alqRef.estimado ? ` Esta zona no tiene dato propio: es la ${esc(alqRef.estimado)}.` : ''}</span></div>`
     : `<div class="vacio">${ico('map-pin')}<span>El Ministerio de Vivienda no publica alquileres de referencia para esta zona.</span></div>`;
   const fecha = f.calculado ? new Date(f.calculado).toLocaleDateString('es-ES') : '';
   const filasBloque = (b, icono) => (b && b.detalle ? b.detalle.map((c) => `<div class="fila">${ico(icono)}<div><div class="fila-nom">${esc(CRIT[c.id] || c.id)}</div><div class="fila-val">${c.respuestas} respuesta${c.respuestas === 1 ? '' : 's'} · ${c.resta >= 0.005 ? `resta ${pct(c.resta)} %` : 'no resta'} · máx. ${pct(c.restaHasta)} %</div></div><div class="fila-pts">${num(c.puntos, Math.abs(c.puntos - Math.round(c.puntos)) < 0.05 ? 0 : 1)}<small>/10</small></div></div>`).join('') : '');
   const cuentaBloque = (b) => (b && b.previa ? `<div class="nota-pie"><b>Cómo sale.</b> Como en el sitio, se parte de 10 y cada respuesta solo puede restar: lo normal no suma. Lo que dicen ${b.fichas === 1 ? 'su ficha' : `sus ${b.fichas} fichas`}: <b>${num(b.media)}</b>. La vivienda parte de <b>${num(b.previa.valor)}</b>, ${b.previa.origen === 'entorno' ? `la media de ${b.previa.viviendas} viviendas a menos de ${ent(b.previa.radio)} m` : b.previa.origen === 'ciudad' ? `la media de las ${b.previa.viviendas} viviendas con nota` : 'el punto de partida mientras no haya viviendas con nota alrededor'}, que vale como ${b.k} fichas: (${b.fichas} × ${num(b.media)} + ${b.k} × ${num(b.previa.valor)}) ÷ ${b.fichas + b.k} = <b>${num(b.nota)}</b>. Con cada ficha nueva se parece más a lo que cuentan, sin pasar de ahí. La fiabilidad (${esc(String(b.fiabilidad).toLowerCase())}) no cambia la nota.</div>` : '');
-  const opinionesHtml = fe.opiniones.map((o) => `<div class="opinion"><div class="op-cab">${esc(o.unidad)} · ${o.rol === 'inquilino' ? 'inquilino' : 'antiguo propietario'} · ${o.desde}–${o.hasta || 'hoy'}</div><div class="op-meta">${o.nivel === '2A' || o.nivel === '2C' ? 'Verificada' : 'Sin verificar'} · publicada el ${new Date(o.publicada).toLocaleDateString('es-ES')} · ${esc(o.codigo)}</div>${o.comentario ? `<q>${esc(o.comentario)}</q>` : ''}${o.respuesta ? `<div class="respuesta-prop"><b>Respuesta de ${o.respuesta.quien === 'gestora' ? 'la gestora' : 'la propiedad'}</b> · ${new Date(o.respuesta.fecha).toLocaleDateString('es-ES')}<q>${esc(o.respuesta.texto)}</q></div>` : ''}</div>`).join('');
+  const opinionesHtml = (fe.baja_confianza ? `<div class="nota-pie" style="margin-top:0"><b>Tómalas con cautela.</b> Casi todas las opiniones de este edificio están sin comprobar: ni contrato, ni teléfono, ni fotos.</div>` : '') + fe.opiniones.map((o) => `<div class="opinion"><div class="op-cab">${esc(o.unidad)} · ${o.rol === 'inquilino' ? 'inquilino' : 'antiguo propietario'} · ${o.desde}–${o.hasta || 'hoy'}</div><div class="op-meta">${o.nivel === '2A' || o.nivel === '2C' ? `Verificada con ${o.nivel === '2A' ? 'contrato' : 'escritura'}${o.fotos ? ' y fotos' : ''}` : o.fotos ? 'Comprobada con fotos' : o.nivel === '1' ? 'Teléfono verificado' : 'Sin verificar'} · publicada el ${new Date(o.publicada).toLocaleDateString('es-ES')} · ${esc(o.codigo)}</div>${o.comentario ? `<q>${esc(o.comentario)}</q>` : ''}${o.respuesta ? `<div class="respuesta-prop"><b>Respuesta de ${o.respuesta.quien === 'gestora' ? 'la gestora' : 'la propiedad'}</b> · ${new Date(o.respuesta.fecha).toLocaleDateString('es-ES')}<q>${esc(o.respuesta.texto)}</q></div>` : ''}</div>`).join('');
   const ETQ_PROP = {"superficie": "Superficie útil", "reforma": "Última reforma integral", "certificado": "Certificado energético", "calefaccion": "Calefacción", "climatizacion": "Aire acondicionado", "ventanas": "Ventanas", "amueblada": "Amueblada", "ascensor": "Ascensor", "accesible": "Acceso sin escalones", "ite": "Última inspección técnica", "derramas": "Derramas", "mejoras": "Mejoras recientes"};
   const decls = (fe.propiedad || []).filter((d) => d.unidad === 'Todo el edificio' || !u || d.unidad === u.unidad);
   const nResp = fe.opiniones.filter((o) => o.respuesta).length;
@@ -555,7 +589,7 @@ function pintarFicha(id) {
   ${pens.map((p) => `<div class="pen">${ico('alert-triangle')}<div><b>${esc(p.nombre || p.condicion || p.id)} · ${num(p.puntos)} en la nota final</b>${p.detalle ? `<small>${esc(p.detalle)}</small>` : ''}</div></div>`).join('')}
   <div class="bloque crema">${alq
     ? `<div class="micro">Precio del alquiler</div>${fe.opiniones.some((o) => o.renta) ? fe.opiniones.filter((o) => o.renta).map((o) => `<div class="dato-zona" style="margin-top:4px">${ico('key')}<span><b>${esc(o.unidad)}</b>: entre <b>${esc(o.renta)}</b> al mes${o.hasta ? ` (hasta ${o.hasta})` : ' (ahora)'} · declarado por el inquilino${o.contrato ? ` · contrato: ${esc(o.contrato.toLowerCase())}` : ''}</span></div>`).join('')
-      : `<div class="vacio">${ico('message-circle')}<span>Todavía nadie ha declarado lo que paga en ${unif ? 'esta casa' : 'este edificio'}. Cuando haya fichas, verás el tramo de renta (de 100 en 100 €).</span></div>`}${lineaAlq}${lineaRenta}`
+      : `<div class="vacio">${ico('message-circle')}<span>Todavía nadie ha declarado lo que paga en ${unif ? 'esta casa' : 'este edificio'}.</span></div>`}${lineaAlq}${lineaRenta}`
     : `<div class="micro">Precio de compra</div><div class="vacio">${ico('search')}<span>Estamos buscando una fuente pública de precios de venta por zona. Yingo no copia datos de portales inmobiliarios.</span></div>${lineaRenta}`}</div>
   ${unif ? '' : `<div class="bloque"><div class="micro">Sellos del edificio</div><div class="sellos">
     ${[['colmena', '🐝', 'Colmena'], ['granja', '🐓', 'Granja'], ['pecera', '🐟', 'Pecera']].map(([k, emo, nom]) => {
@@ -569,7 +603,7 @@ function pintarFicha(id) {
       : `<div class="nota-pie">Los criterios sin dato no cuentan: su peso se reparte entre los demás.</div>`))}
   ${plegable('a2', 'home', 'Cómo es la vivienda', u && u.a2 !== null ? `${esc(u.unidad)} · ${nFichas(u.desglose.A2)} · fiabilidad ${esc(u.fiabilidad_a2.toLowerCase())}` : 'Lo cuentan quienes viven o vivieron aquí', u && u.a2 !== null ? num(u.a2) : '—',
     u && u.a2 !== null ? filasBloque(u.desglose.A2, 'home') + cuentaBloque(u.desglose.A2) + (u.desglose.A2.granjaAplicada ? '<div class="nota-pie">Sello Granja activo: −0,5 sobre esta nota.</div>' : '') + '<div class="nota-pie">Lo del edificio (derramas, inspección, fachada, plagas) cuenta con las fichas de todas sus viviendas.</div>'
-      : `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Luz, humedades, estado, ascensor, seguridad de la calle, derramas o la inspección técnica del edificio: todo eso lo aportan inquilinos y antiguos propietarios.</span></div>`)}
+      : `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Luz, humedades, estado, ascensor, percepción de la seguridad en la calle, derramas o la inspección técnica del edificio: todo eso lo aportan inquilinos y antiguos propietarios.</span></div>`)}
   ${alq ? plegable('b', 'key', 'Cómo es vivir de alquiler aquí', u && u.b !== null ? `${esc(u.unidad)} · ${nFichas(u.desglose.B)} · fiabilidad ${esc(u.fiabilidad_b.toLowerCase())}` : 'Solo lo cuentan los inquilinos', u && u.b !== null ? num(u.b) : '—',
     u && u.b !== null ? filasBloque(u.desglose.B, 'key') + cuentaBloque(u.desglose.B)
       : `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Subidas de renta, fianza, respuesta a averías, devolución de la fianza, ruido o confort: lo cuentan solo quienes han vivido aquí de alquiler.</span></div>`) : ''}
@@ -599,8 +633,8 @@ document.addEventListener('click', (ev) => {
   else if (t.dataset.accion) {
     const a = document.getElementById('aviso-fase');
     a.textContent = t.dataset.accion === 'ficha'
-      ? 'Aquí se abrirá el cuestionario de la ficha (fase 3): con cuenta, verificación opcional con contrato y moderación antes de publicarse.'
-      : 'Aquí se abrirá el espacio de la propiedad (fase 3): responder en la ficha, pedir una corrección u oponerse, y aportar datos que se muestran aparte. Nunca se paga nada.';
+      ? 'La ficha de esta vivienda aún no se puede rellenar. Se rellenará con una cuenta, con verificación opcional por contrato, y cada ficha se revisa antes de publicarse.'
+      : 'El espacio de la propiedad aún no está abierto. En él se podrá responder en la ficha, pedir una corrección u oponerse, y aportar datos que se muestran aparte. Nunca se paga nada.';
     a.classList.add('visible');
   }
 });
@@ -634,10 +668,7 @@ async function arrancar() {
     return;
   }
   estado.porId = new Map(estado.edificios.map((e) => [e.id, e]));
-  let conFichas = [];
-  try { conFichas = await rpcPublica('mapa_con_fichas'); } catch (err) { console.warn(err); }
-  for (const c of conFichas) { const e = estado.porId.get(c.edificio_id); if (e) e.fichas = c.fichas; }
-  est.innerHTML = `<span class="punto-vivo"></span><b>${ent(estado.edificios.length)} edificios</b> · <b>${conFichas.length}</b> con opiniones (anillo oscuro)`;
+  await cargarOpiniones();
   pintarLeyenda();
   if (mapaListo) pintarCapa(); // si el mapa aún no ha cargado, lo pinta su evento «load»
   const m = location.hash.match(/^#e(\d+)/);

@@ -133,6 +133,7 @@ function aFicha(r, edificioId) {
     else respuestas[q.id] = q.tipo === 'escala' || q.tipo === 'numero' ? Number(v) : v;
   }
   if (noSabe.length) datos.no_sabe = noSabe;
+  if (r._ofrece && r._ofrece.length) datos.ofrece = r._ofrece.filter((x) => x === 'contrato' || x === 'fotos');
   return {
     edificio_id: edificioId, tipo: r.F01, rol: r.F06 === 'propietario' ? 'antiguo_propietario' : 'inquilino',
     planta: r.F01 === 'unifamiliar' ? null : r.planta, puerta: r.F01 === 'unifamiliar' ? null : r.puerta,
@@ -151,5 +152,6 @@ function deFicha(f) {
   for (const [k, v] of Object.entries(f.respuestas || {})) r[k] = typeof v === 'number' ? String(v) : v;
   for (const id of (f.datos && f.datos.no_sabe) || []) r[id] = 'no_sabe';
   for (const q of TODAS) if (q.dato && f.datos && f.datos[q.dato] !== undefined) r[q.id] = Array.isArray(f.datos[q.dato]) ? f.datos[q.dato] : String(f.datos[q.dato]);
+  r._ofrece = (f.datos && f.datos.ofrece) || [];
   return r;
 }

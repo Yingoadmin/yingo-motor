@@ -21,7 +21,7 @@
       <li>Cada opinión recibida, cada decisión y cada recálculo de una nota se anota en un registro encadenado.</li>
       <li>Si alguien cambiara o borrara una anotación antigua, la cadena se rompería y se vería aquí.</li>
       <li>El registro no lleva correos ni respuestas: solo referencias como «F-0012 publicada por M-02».</li>
-      <li>El código es público y las cuentas, cuando haya movimientos, también.</li>
+      <li>El código es público, y las cuentas también: las tienes más abajo.</li>
     </ul></div>
 
   <h2>El registro público</h2>
@@ -44,7 +44,7 @@
   <h2>Las cuentas</h2>
   <p>Todavía no hay movimientos que publicar. Cuando Yingo tenga ingresos o gastos, cada uno aparecerá aquí con su fecha, su importe y su concepto.</p>
   <ul>
-    <li>Sin publicidad y sin vender datos.</li>
+    <li>Sin vender datos. Publicidad solo de productos, nunca de vivienda ni de juego.</li>
     <li>Sin dinero de quien tenga intereses en el mercado de la vivienda.</li>
     <li>Si sobra dinero, la mitad irá a vivienda o acción social y la otra mitad a una reserva. Lo explicamos en el <a href="manifiesto.html">manifiesto</a>.</li>
   </ul>
@@ -79,7 +79,8 @@ const ACCIONES_PUBLICAS = { inicio: 'Inicio del registro', ficha_recibida: 'Opin
   solape_retirar: 'Fechas coincidentes: opinión retirada', solicitud_recibida: 'Solicitud recibida', solicitud_respondida: 'Solicitud completada',
   solicitud_retirada: 'Solicitud retirada por quien la envió', solicitud_asignada: 'Solicitud asignada', solicitud_publicar: 'Solicitud publicada',
   solicitud_aceptar: 'Solicitud aceptada', solicitud_rechazar: 'Solicitud no aceptada', solicitud_pedir_info: 'Se pide más información',
-  solicitud_despublicar: 'Solicitud despublicada', acreditacion: 'Acreditación de la propiedad', cuenta_borrada: 'Una persona borró su cuenta' };
+  solicitud_despublicar: 'Solicitud despublicada', acreditacion: 'Acreditación de la propiedad', cuenta_borrada: 'Una persona borró su cuenta',
+  fotos_comprobadas: 'Fotos comprobadas y borradas', fotos_retiradas: 'Se quita la marca de fotos', cuarentena_levantada: 'Cuarentena de un edificio levantada' };
 
 async function pintar() {
   const est = document.getElementById('estado-cadena');
@@ -102,6 +103,7 @@ async function pintar() {
       caja(f.recibidas, 'opiniones recibidas'), caja(f.publicadas, 'publicadas ahora'), caja(f.verificadas, 'publicadas y verificadas con contrato o escritura'),
       caja(f.en_revision, 'en revisión'), caja(f.rechazadas, 'no publicadas o retiradas por el equipo'), caja(f.retiradas + f.borradas, 'retiradas o borradas por sus autores'),
       caja(f.cambios_pedidos, 'veces que se pidió un cambio a su autor'), caja(f.publicadas_sin_comentario, 'publicadas sin el comentario'), caja(t.solapes_resueltos, 'casos de fechas coincidentes resueltos'),
+      caja(t.fotos_comprobadas ?? 0, 'opiniones comprobadas con fotos (ya borradas)'), caja(t.cuarentenas_levantadas ?? 0, 'cuarentenas levantadas por el equipo antes de tiempo'),
       caja(s.recibidas, 'solicitudes de la propiedad o de derechos'), caja(s.resueltas_en_plazo, 'resueltas en plazo (30 días)'), caja(s.resueltas_fuera_de_plazo, 'resueltas fuera de plazo'),
       caja(s.datos_publicados + s.respuestas_publicadas, 'datos o respuestas de la propiedad publicados'), caja(t.cuentas_borradas, 'cuentas borradas por sus titulares'),
     ].join('');

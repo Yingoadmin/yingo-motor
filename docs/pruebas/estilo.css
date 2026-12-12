@@ -109,8 +109,14 @@ textarea{resize:vertical;min-height:120px}
 .acciones-camino{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .acciones-camino .boton{width:100%}
 .nota-camino{font-size:13px;color:var(--tinta-60);line-height:1.45}
+.protegemos{margin:8px 20px 6px;background:#fff;border:1px solid var(--pastel-borde);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.protegemos p{margin:0;font-size:15px}
+.protegemos h3{font-size:19px;color:var(--tinta);margin:0}
+.protegemos .num{width:32px;height:32px;border-radius:50%;background:var(--pastel);border:1px solid var(--pastel-borde);color:var(--tinta);display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}
+.protecciones{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.protegemos .sin-cuenta{font-size:14px;background:var(--verde-50);border:1px solid var(--verde-100);border-radius:9px;padding:8px 11px}
 .como-usar .mas{margin:0;padding:8px 20px 18px;font-size:14.5px;color:#4a4636}
-@media (max-width:700px){.caminos{grid-template-columns:1fr;padding:4px 14px 6px}.como-usar summary{padding:16px}.como-usar .mas{padding:8px 16px 16px}.como-usar summary h2{font-size:17px}}
+@media (max-width:700px){.caminos{grid-template-columns:1fr;padding:4px 14px 6px}.protegemos{margin:8px 14px 6px}.como-usar summary{padding:16px}.como-usar .mas{padding:8px 16px 16px}.como-usar summary h2{font-size:17px}}
 .aviso-cuenta{margin:0;font-size:14.5px;color:var(--verde-900);background:var(--verde-50);border:1px solid var(--verde-100);border-radius:10px;padding:10px 13px}
 /* «¿Ya tienes cuenta?» plegado */
 .entrar-plegable{gap:0}

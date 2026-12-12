@@ -201,6 +201,7 @@ function pintarAcreditar() {
         ${est.quien === 'gestora' ? 'con la autorización o el contrato de gestión firmado por la propiedad' : 'con una nota simple del Registro de la Propiedad'}.</p>
         <p class="ayuda" style="margin:0">Una persona del equipo revisa el documento y <b>lo borra al terminar</b>: solo guardamos que lo comprobó. Basta con hacerlo una vez por edificio.</p></div>
       <label class="casilla"><input type="checkbox" id="acreditar" ${est.acreditar ? 'checked' : ''}> Quiero acreditarme: enviaré el documento cuando el equipo me lo pida.</label>
+      <p class="ayuda">Cómo tratamos tus datos y documentos: <a href="privacidad.html" target="_blank" rel="noopener">Protección de datos</a> (según el <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/spa" target="_blank" rel="noopener">Reglamento General de Protección de Datos</a> y la <a href="https://www.boe.es/eli/es/lo/2018/12/05/3/con" target="_blank" rel="noopener">Ley Orgánica de Protección de Datos</a>).</p>
       <p class="ayuda" style="margin:0">Si no te acreditas, el equipo recibirá tu solicitud, pero no podrá publicarla.</p>`
     + pie();
   document.getElementById('atras').onclick = () => { est.pantalla = 'detalle'; pintar(); };
