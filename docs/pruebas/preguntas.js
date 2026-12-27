@@ -1,4 +1,6 @@
-// Yingo · cuestionario de la ficha (mismas preguntas y textos que la maqueta del 7/12/2026).
+// Yingo · cuestionarios de la ficha. Desde el YCI v2.4 (26/12/2026) hay dos: el largo (con cuenta y
+// contraseña) y el corto (10 preguntas, solo con un correo). Cuentan igual en la nota; el corto vale
+// media ficha para la fiabilidad.
 // Cada opción es [lo que se ve, lo que se guarda]. Lo que se guarda es exactamente la opción del
 // baremo del motor (motor/baremos.js), para que la nota se calcule igual que en el repositorio.
 //
@@ -8,6 +10,8 @@
 // noPara: tipos de vivienda en los que no se pregunta (como «aplica» en el Excel)
 // roles: relaciones con la vivienda a las que se pregunta (actual, antiguo, propietario)
 const INQ = ['actual', 'antiguo'];
+const NO_SE = ['No lo sé', 'No lo sé'];
+const CALIDADES = [['Buenas', 'Buenas'], ['Normales', 'Normales'], ['Malas', 'Malas'], NO_SE];
 
 const PASOS = [
   { n: 1, titulo: 'Tu vivienda y tú', intro: 'Para saber de qué vivienda hablas y desde dónde la conoces.', preguntas: [
@@ -26,9 +30,15 @@ const PASOS = [
       ayuda: 'Es solo contexto: no puntúa y nunca se publica con un nombre.' },
   ] },
   { n: 2, titulo: 'La vivienda por dentro', intro: 'Cómo es la casa en sí. Piensa en el tiempo que viviste en ella.', preguntas: [
-    { id: 'V01', t: '¿Cuánta luz natural tiene?', tipo: 'escala', min: '0 · ninguna', max: '10 · mucha' },
+    { id: 'V16', t: '¿Hacia dónde dan las ventanas del salón y los dormitorios?', tipo: 'ops',
+      ops: [['Al sur', 'Sur'], ['Al este o al oeste', 'Este u oeste'], ['Al norte', 'Norte'], ['Solo a un patio interior', 'Solo a un patio interior'], NO_SE],
+      ayuda: 'Si dan a varios lados, elige hacia donde da la mayoría. El sur es el que más sol recibe en invierno.' },
     { id: 'V02', t: '¿Todas las habitaciones tienen ventana al exterior?', tipo: 'ops', ops: [['Sí', 'Sí'], ['No', 'No']] },
-    { id: 'V05', t: '¿En qué estado están la vivienda y sus acabados?', tipo: 'escala', min: '0 · muy mal', max: '10 · como nueva' },
+    { id: 'V17', t: '¿Cómo ves las calidades de la vivienda?', tipo: 'ops', ops: CALIDADES,
+      ayuda: 'Suelos, puertas y ventanas, cocina y baño. Es tu impresión: no hace falta saber de construcción.' },
+    { id: 'V19', t: '¿Qué ventanas tiene?', tipo: 'ops',
+      ops: [['Doble cristal en toda la vivienda', 'Doble en toda la vivienda'], ['Doble cristal solo en parte', 'Doble en parte'], ['Cristal sencillo', 'Sencillo'], NO_SE],
+      ayuda: 'El doble cristal (también llamado «climalit») aísla mucho mejor del frío, el calor y el ruido.' },
     { id: 'V06', t: '¿Hay humedades o moho?', tipo: 'ops', ops: [['No', 'No'], ['Leves', 'Leves'], ['Graves', 'Graves']] },
     { id: 'V03', t: '¿Qué calefacción tiene?', tipo: 'ops', dato: 'calefaccion', ayuda: 'Es contexto para el confort y las facturas: no puntúa.',
       ops: [['Central del edificio', 'Central del edificio'], ['Individual de gas', 'Individual de gas'], ['Eléctrica', 'Eléctrica'], ['Bomba de calor', 'Bomba de calor'], ['No tiene', 'No tiene']] },
@@ -38,7 +48,6 @@ const PASOS = [
       ayuda: 'Lo cruzamos con la planta: sin ascensor pesa más en un cuarto que en un primero.' },
     { id: 'V04', t: '¿El agua caliente y la presión son suficientes?', tipo: 'ops', opcional: true,
       ops: [['Las dos', 'Ambas'], ['Solo una', 'Una'], ['Ninguna', 'Ninguna']] },
-    { id: 'V14', t: '¿Qué tal aísla del frío, el calor y el ruido?', tipo: 'escala', opcional: true, min: '0 · nada', max: '10 · muy bien' },
   ] },
   { n: 3, titulo: 'El edificio y la calle', intro: 'Lo que compartes con los vecinos. Lo del edificio vale para todas sus viviendas.', preguntas: [
     { id: 'V09', t: '¿Te sientes seguro o segura en la calle de día?', tipo: 'escala', min: '0 · nada', max: '10 · del todo' },
@@ -48,7 +57,8 @@ const PASOS = [
       ayuda: 'Se publica a nivel de edificio y sin importes.' },
     { id: 'V12', t: '¿Qué resultado tuvo la última inspección técnica del edificio?', tipo: 'ops', opcional: true, noPara: ['unifamiliar'],
       ops: [['Favorable', 'Favorable'], ['Desfavorable, con las obras hechas', 'Desfavorable con obras hechas'], ['Desfavorable, obras pendientes', 'Desfavorable pendiente'], ['No lo sé', 'No sé']] },
-    { id: 'V13', t: '¿En qué estado están el tejado, la fachada y las bajantes?', tipo: 'escala', opcional: true, min: '0 · muy mal', max: '10 · perfecto' },
+    { id: 'V18', t: '¿Cómo ves el portal, la escalera y la fachada del edificio?', tipo: 'ops', noPara: ['unifamiliar'], ops: CALIDADES,
+      ayuda: 'Tu impresión de cómo están y de cómo se cuidan.' },
     { id: 'V15', t: '¿Hay plagas en el edificio (cucarachas, chinches, roedores)?', tipo: 'ops', opcional: true,
       ops: [['No', 'No'], ['Alguna vez', 'Puntuales'], ['A menudo', 'Recurrentes']] },
   ] },
@@ -97,6 +107,34 @@ const PLANTAS = ['Sótano', 'Bajo', 'Entreplanta', ...Array.from({ length: 15 },
 const TODAS = PASOS.flatMap((p) => p.preguntas);
 const PREGUNTA = Object.fromEntries(TODAS.map((q) => [q.id, q]));
 
+// ── Cuestionario corto (YCI v2.4): 10 preguntas para inquilinos, 4 para antiguos propietarios ──
+// Las mismas preguntas que el largo (mismas opciones y puntos). La seguridad va en una sola pregunta,
+// que vale como la de día (V09) y la de noche (V10) juntas. Lo que admite la base de datos sale de la
+// columna «Cuestionario corto» del Excel.
+const SEG = { id: 'SEG', t: '¿Te sientes seguro o segura en la calle, de día y de noche?', tipo: 'escala', min: '0 · nada', max: '10 · del todo',
+  ayuda: 'En el cuestionario completo se pregunta por separado de día y de noche.' };
+const SOLO_PROPIETARIO = ['propietario'];
+const PASOS_CORTO = [
+  { ...PASOS[0], preguntas: PASOS[0].preguntas.filter((q) => q.id !== 'F04') },
+  { n: 2, titulo: 'Lo esencial', intro: 'Unas pocas preguntas rápidas. Si luego quieres contar más, podrás completar la ficha.', preguntas: [
+    { ...PREGUNTA.E01, roles: INQ },
+    { ...PREGUNTA.E03, roles: INQ },
+    { ...PREGUNTA.E04, roles: INQ },
+    { ...PREGUNTA.E07, roles: INQ },
+    PREGUNTA.V06,
+    { ...PREGUNTA.V17, roles: SOLO_PROPIETARIO },
+    { ...PREGUNTA.E10, roles: INQ },
+    SEG,
+    { ...PREGUNTA.E13, roles: INQ },
+    { ...PREGUNTA.E14, roles: INQ },
+    PREGUNTA.comentario,
+  ] },
+];
+const TODAS_CORTO = PASOS_CORTO.flatMap((p) => p.preguntas);
+PREGUNTA.SEG = SEG;
+const esCorto = (r) => r._cuestionario === 'corto';
+const pasosDe = (r) => (esCorto(r) ? PASOS_CORTO : PASOS);
+
 // ¿Se hace esta pregunta (o este paso) a esta persona?
 function aplica(q, r) {
   if (q.noPara && q.noPara.includes(r.F01)) return false;
@@ -123,11 +161,13 @@ function aFicha(r, edificioId) {
   const respuestas = {};
   const datos = {};
   const noSabe = [];
-  for (const q of TODAS) {
+  const corto = esCorto(r);
+  for (const q of corto ? TODAS_CORTO : TODAS) {
     if (['F01', 'F05', 'F06', 'F03', 'F02', 'F04', 'comentario'].includes(q.id)) continue;
     if (!aplica(q, r)) continue;
     const v = r[q.id];
     if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) continue;
+    if (q.id === 'SEG') { respuestas.V09 = Number(v); respuestas.V10 = Number(v); continue; }
     if (v === 'no_sabe') { noSabe.push(q.id); continue; }
     if (q.dato) datos[q.dato] = q.tipo === 'numero' ? Number(v) : v;
     else respuestas[q.id] = q.tipo === 'escala' || q.tipo === 'numero' ? Number(v) : v;
@@ -138,8 +178,8 @@ function aFicha(r, edificioId) {
     edificio_id: edificioId, tipo: r.F01, rol: r.F06 === 'propietario' ? 'antiguo_propietario' : 'inquilino',
     planta: r.F01 === 'unifamiliar' ? null : r.planta, puerta: r.F01 === 'unifamiliar' ? null : r.puerta,
     entrada: r.entrada, salida: r.F06 === 'actual' ? null : r.salida,
-    propietario_vive_alli: r.F02 === 'Sí', tipo_propietario: aplica(PREGUNTA.F04, r) ? r.F04 : null,
-    respuestas, datos, comentario: r.comentario || null,
+    propietario_vive_alli: r.F02 === 'Sí', tipo_propietario: !corto && aplica(PREGUNTA.F04, r) ? r.F04 : null,
+    respuestas, datos, comentario: r.comentario || null, cuestionario: corto ? 'corto' : 'largo',
   };
 }
 
@@ -153,5 +193,7 @@ function deFicha(f) {
   for (const id of (f.datos && f.datos.no_sabe) || []) r[id] = 'no_sabe';
   for (const q of TODAS) if (q.dato && f.datos && f.datos[q.dato] !== undefined) r[q.id] = Array.isArray(f.datos[q.dato]) ? f.datos[q.dato] : String(f.datos[q.dato]);
   r._ofrece = (f.datos && f.datos.ofrece) || [];
+  r._cuestionario = f.cuestionario || 'largo';
+  if (f.respuestas && f.respuestas.V09 !== undefined) r.SEG = String(f.respuestas.V09);
   return r;
 }

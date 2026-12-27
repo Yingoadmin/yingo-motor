@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Yingo · mapa de pruebas (Sol)</title>
+<title>Yingo · mapa de Madrid (pruebas)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
@@ -32,6 +32,7 @@ button{background:none;border:0;cursor:pointer}
 /* Barra superior */
 .barra{position:absolute;top:12px;left:12px;right:12px;z-index:5;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
 .barra>*{pointer-events:auto}
+.barra:focus-within{z-index:9}   /* los resultados del buscador, por encima de una ficha abierta */
 .marca-caja{background:var(--verde-900);color:#fff;border-radius:16px;padding:9px 14px 10px;box-shadow:0 4px 18px rgba(8,42,26,.25);flex-shrink:0}
 .marca{font-family:var(--serif);font-style:italic;font-size:20px;line-height:1.1;color:#fff}
 .marca-sub{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--verde-100);opacity:.7;margin-top:2px}
@@ -77,6 +78,12 @@ button{background:none;border:0;cursor:pointer}
 .respuesta-prop{margin-top:7px;padding:7px 10px;border-left:3px solid var(--oro);background:var(--crema-100);border-radius:0 8px 8px 0}.respuesta-prop q{margin-top:3px}
 .decl{margin-top:8px;font-size:12.5px;line-height:1.5}.decl dt{color:var(--tinta-60);font-size:11.5px;margin-top:5px}.decl dd{margin:0}
 .meta a{color:inherit}
+.cab-enlaces{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;position:relative;z-index:1}
+.cab-enlace{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.2;padding:6px 11px;border-radius:20px;cursor:pointer;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff}
+.cab-enlace:hover{background:rgba(255,255,255,.1)}
+.cab-enlace.prin{background:var(--oro);border-color:var(--oro);color:var(--verde-900);font-weight:500}
+.cab-enlace.prin:hover{background:#cdb05a}
+.cab-enlace .ico{width:14px;height:14px}
 .panel{position:absolute;z-index:8;background:transparent;transition:transform .35s cubic-bezier(.4,0,.2,1)}
 @media (min-width:861px){.panel{top:12px;right:12px;bottom:12px;width:412px;transform:translateX(calc(100% + 24px))}.panel.abierto{transform:none}}
 @media (max-width:860px){.panel{left:0;right:0;bottom:0;max-height:82vh;transform:translateY(105%)}.panel.abierto{transform:none}.leyenda{bottom:22px}.barra{flex-wrap:wrap}.buscador{order:3;flex-basis:100%;max-width:none}}
@@ -196,7 +203,7 @@ button{background:none;border:0;cursor:pointer}
 <div id="mapa" aria-label="Mapa de notas Yingo"></div>
 
 <div class="barra">
-  <a class="marca-caja" href="index.html" aria-label="Yingo: ir al inicio" style="text-decoration:none"><div class="marca">Yingo</div><div class="marca-sub">Sol · versión de pruebas</div></a>
+  <a class="marca-caja" href="index.html" aria-label="Yingo: ir al inicio" style="text-decoration:none"><div class="marca">Yingo</div><div class="marca-sub">Madrid · versión de pruebas</div></a>
   <div class="buscador">
     <span id="ico-buscar"></span>
     <input id="buscar" type="search" placeholder="Busca una calle y número" autocomplete="off" aria-label="Buscar dirección">
@@ -238,16 +245,21 @@ const num = (x, d = 1) => Number(x).toLocaleString('es-ES', { minimumFractionDig
 const ent = (x) => String(Math.round(Number(x))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const ico = (n, cls = '') => (ICONOS[n] || '').replace('<svg', `<svg class="ico ${cls}" aria-hidden="true"`);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const sinTildes = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-const estado = { modo: 'alquiler', edificios: [], porId: new Map(), fichas: new Map(), fichasEd: new Map(), unidad: null, abierto: null, plegados: new Set() };
-const CRIT = {"V01": "Luz natural", "V02": "Ventanas al exterior", "V04": "Agua caliente y presión", "V05": "Estado y acabados", "V06": "Humedades o moho", "V08": "Ascensor", "V09": "Percepción de la seguridad de día", "V10": "Percepción de la seguridad de noche", "V11": "Derramas", "V12": "Inspección técnica del edificio", "V13": "Tejado, fachada y bajantes", "V14": "Aislamiento", "V15": "Plagas", "E02": "Subida al renovar", "E03": "Fianza y garantías", "E04": "Honorarios de agencia", "E05": "Luz y gas en invierno", "E06": "Luz y gas en verano", "E07": "Arreglo de averías", "E08": "Claridad del contrato", "E09": "Devolución de la fianza", "E10": "Ruido de vecinos", "E11": "Confort en invierno", "E12": "Confort en verano", "E13": "Valoración global", "E14": "La recomendarían", "E16": "Tipo de contrato", "E17": "Empadronamiento"};
+const estado = { modo: 'alquiler', n: 0, lon: null, lat: null, nota: null, conOpinion: new Map(), nivel: 'barrios', barrios: null, zonas: null, fichas: new Map(), fichasEd: new Map(), unidad: null, abierto: null, plegados: new Set() };
+const CRIT = {"V16": "Orientación", "V02": "Ventanas al exterior", "V04": "Agua caliente y presión", "V17": "Calidades de la vivienda", "V06": "Humedades o moho", "V08": "Ascensor", "V09": "Percepción de la seguridad de día", "V10": "Percepción de la seguridad de noche", "V11": "Derramas", "V12": "Inspección técnica del edificio", "V18": "Portal, escalera y fachada", "V19": "Ventanas (doble cristal)", "V15": "Plagas", "E02": "Subida al renovar", "E03": "Fianza y garantías", "E04": "Honorarios de agencia", "E05": "Luz y gas en invierno", "E06": "Luz y gas en verano", "E07": "Arreglo de averías", "E08": "Claridad del contrato", "E09": "Devolución de la fianza", "E10": "Ruido de vecinos", "E11": "Confort en invierno", "E12": "Confort en verano", "E13": "Valoración global", "E14": "La recomendarían", "E16": "Tipo de contrato", "E17": "Empadronamiento"};
 async function rpcPublica(fn, args) {
   let r;
   try { r = await fetch(REST + '/rpc/' + fn, { method: 'POST', headers: { ...cabeceras(), 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) }); }
   catch (e) { throw Object.assign(new Error('red'), { tipo: 'red' }); }
   if (!r.ok) { let d = ''; try { d = (await r.json()).message || ''; } catch (e) {} throw Object.assign(new Error(d || r.statusText), { tipo: 'http', estado: r.status }); }
   return r.json();
+}
+// Los edificios van en listas de números (son más de 100.000): el número de cada uno es su posición, desde 1
+function edificio(id) {
+  const i = id - 1;
+  if (!(i >= 0 && i < estado.n)) return null;
+  return { id, lon: estado.lon[i], lat: estado.lat[i], nota: estado.nota[i], compra: estado.nota[i], ...(estado.conOpinion.get(id) || { fichas: 0, alqViv: null, compraViv: null }) };
 }
 // Nota que pinta el mapa: con opiniones, la media de las viviendas del edificio que tienen nota
 // (alquiler o compra, según el modo); sin opiniones, la del sitio (alquiler) o la provisional (compra)
@@ -257,10 +269,8 @@ function notaMapa(e, modo) {
 }
 async function cargarOpiniones() {
   let conFichas = [], viv = [];
-  try { [conFichas, viv] = await Promise.all([rpcPublica('mapa_con_fichas'), pedir('/notas_vivienda?select=edificio_id,alquiler,compra,fichas&limit=1000')]); }
+  try { [conFichas, viv] = await FUENTE.opiniones(); }
   catch (err) { console.warn(err); return; }
-  for (const e of estado.edificios) { e.fichas = 0; e.alqViv = null; e.compraViv = null; }
-  for (const c of conFichas) { const e = estado.porId.get(c.edificio_id); if (e) e.fichas = c.fichas; }
   const suma = new Map();
   for (const v of viv) {
     if (!(v.fichas > 0)) continue;
@@ -269,18 +279,20 @@ async function cargarOpiniones() {
     if (v.compra !== null) { s.c += Number(v.compra); s.nc++; }
     suma.set(v.edificio_id, s);
   }
-  for (const [id, s] of suma) { const e = estado.porId.get(id); if (!e) continue; e.alqViv = s.na ? s.a / s.na : null; e.compraViv = s.nc ? s.c / s.nc : null; }
-  document.getElementById('estado').innerHTML = `<span class="punto-vivo"></span><b>${ent(estado.edificios.length)} edificios</b> · <b>${conFichas.length}</b> con opiniones (anillo oscuro)`;
+  estado.conOpinion = new Map(conFichas.map((c) => {
+    const s = suma.get(c.edificio_id) || { na: 0, nc: 0 };
+    return [c.edificio_id, { fichas: c.fichas, alqViv: s.na ? s.a / s.na : null, compraViv: s.nc ? s.c / s.nc : null }];
+  }));
   estado.refrescado = Date.now();
 }
 // Al volver a la pestaña (por ejemplo, después de publicar en el panel) y cada dos minutos, el mapa se pone al día
 async function refrescarOpiniones() {
-  if (!estado.edificios.length || document.hidden) return;
+  if (!estado.barrios || document.hidden) return;
   await cargarOpiniones();
   pintarLeyenda();
-  if (mapaListo) pintarCapa();
+  if (mapaListo) pintarOpiniones();
   const id = estado.abierto;
-  if (id) { try { estado.fichasEd.set(id, await rpcPublica('mapa_ficha_edificio', { p_edificio: id })); } catch (err) {} if (estado.abierto === id) pintarFicha(id); }
+  if (id) { try { estado.fichasEd.set(id, await FUENTE.opinionesDe(id)); } catch (err) {} if (estado.abierto === id) pintarFicha(id); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (estado.refrescado || 0) > 5000) refrescarOpiniones(); });
 setInterval(refrescarOpiniones, 120000);
@@ -302,122 +314,216 @@ async function pedir(ruta) {
   }
   return r.json();
 }
-// Las coordenadas llegan como EWKB en hexadecimal (formato de PostGIS), como GeoJSON o como texto EWKT
-function aLonLat(g) {
-  if (!g) return null;
-  if (typeof g === 'object' && Array.isArray(g.coordinates)) return g.coordinates;
-  if (typeof g === 'string' && g.startsWith('SRID=')) {
-    const m = g.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
-    return m ? [Number(m[1]), Number(m[2])] : null;
-  }
-  if (typeof g === 'string' && /^[0-9a-f]+$/i.test(g)) {
-    const b = new Uint8Array(g.match(/../g).map((h) => parseInt(h, 16)));
-    const dv = new DataView(b.buffer);
-    const le = b[0] === 1;
-    const tipo = dv.getUint32(1, le);
-    let o = 5;
-    if (tipo & 0x20000000) o += 4; // lleva SRID
-    return [dv.getFloat64(o, le), dv.getFloat64(o + 8, le)];
-  }
-  return null;
-}
-async function pedirConTotal(ruta) {
+// De dónde salen los datos. El mapa va por niveles, como una pirámide: de lejos, la nota media de cada
+// barrio; a media distancia, la de cada zona (sección censal); de cerca, los edificios que caben en
+// pantalla. Los tres niveles son archivos de la propia web que se generan con cada carga (19, 143 y
+// 350 KB comprimidos), y cada uno se pide cuando hace falta. La ficha y las opiniones salen de la base de datos.
+const VERSION_DATOS = '20261227';
+async function archivo(nombre) {
   let r;
-  try { r = await fetch(REST + ruta, { headers: { ...cabeceras(), Prefer: 'count=exact' } }); }
+  try { r = await fetch(`${nombre}.json?v=${VERSION_DATOS}`); }
   catch (e) { throw Object.assign(new Error('red'), { tipo: 'red' }); }
-  if (!r.ok) {
-    let detalle = '';
-    try { detalle = (await r.json()).message || ''; } catch (e) {}
-    throw Object.assign(new Error(detalle || r.statusText), { tipo: 'http', estado: r.status });
-  }
-  const total = Number((r.headers.get('content-range') || '').split('/')[1]);
-  return { filas: await r.json(), total: Number.isFinite(total) ? total : null };
+  if (!r.ok) throw Object.assign(new Error('Falta un archivo del mapa.'), { tipo: 'http', estado: r.status });
+  return r.json();
 }
-async function cargarEdificios(alAvanzar) {
-  const campos = 'edificio_id,tipo,calle,numero,distrito,nota,etiqueta,penalizaciones,coordenadas';
-  const PAG = 1000;
-  const ruta = (o) => `/mapa_a1?select=${campos}&order=edificio_id&limit=${PAG}&offset=${o}`;
-  const primera = await pedirConTotal(ruta(0));
-  const total = primera.total ?? primera.filas.length;
-  const paginas = [primera.filas];
-  let hechas = primera.filas.length;
-  alAvanzar(hechas, total);
-  const pendientes = [];
-  for (let o = PAG; o < total; o += PAG) pendientes.push(o);
-  let i = 0;
-  const trabajador = async () => {        // 6 peticiones a la vez: con 5 distritos son unas 40 páginas
-    while (i < pendientes.length) {
-      const o = pendientes[i++];
-      const filas = await pedir(ruta(o));
-      paginas[o / PAG] = filas;
-      hechas += filas.length;
-      alAvanzar(hechas, total);
-    }
-  };
-  await Promise.all(Array.from({ length: 6 }, trabajador));
-  const lista = [];
-  for (const filas of paginas) {
-    for (const f of filas || []) {
-      const ll = aLonLat(f.coordenadas);
-      if (!ll) continue;
-      const nota = Number(f.nota);
-      const compra = Math.max(0, nota + Number(f.penalizaciones || 0));
-      lista.push({ id: f.edificio_id, tipo: f.tipo, calle: f.calle, numero: f.numero, distrito: f.distrito, nota, compra, etiqueta: f.etiqueta, lon: ll[0], lat: ll[1],
-        buscar: sinTildes(`${f.calle} ${f.numero}`) });
-    }
-  }
-  return lista;
+const FUENTE = window.YINGO_FUENTE || {
+  barrios: () => archivo('madrid_barrios'),
+  zonas: () => archivo('madrid_zonas'),
+  puntos: () => archivo('madrid_edificios'),
+  async ficha(id) { return (await pedir(`/mapa_a1?edificio_id=eq.${id}&select=*`))[0]; },
+  opinionesDe: (id) => rpcPublica('mapa_ficha_edificio', { p_edificio: id }),
+  opiniones: () => Promise.all([rpcPublica('mapa_con_fichas'), pedir('/notas_vivienda?select=edificio_id,alquiler,compra,fichas&limit=1000')]),
+  buscar: (texto) => rpcPublica('buscar_direcciones', { p_texto: texto, p_limite: 8 }),
+};
+// Una sola petición por archivo, aunque se pida varias veces; si falla, se puede volver a intentar
+const unaVez = (fn) => { let p = null; return () => (p ??= fn().catch((e) => { p = null; throw e; })); };
+// Cada coordenada va como diferencia con la anterior, en cienmilésimas de grado (1 m)
+const cargarEdificios = unaVez(async () => {
+  const d = await FUENTE.puntos();
+  const n = d.edificios;
+  const lon = new Float64Array(n), lat = new Float64Array(n), nota = new Float32Array(n);
+  let x = 0, y = 0;
+  for (let i = 0; i < n; i++) { x += d.x[i]; y += d.y[i]; lon[i] = x / 1e5; lat[i] = y / 1e5; nota[i] = d.n[i] / 10; }
+  Object.assign(estado, { n, lon, lat, nota });
+  if (mapaListo) { pintarOpiniones(); pintarEdificios(); }
+  pintarLeyenda();
+});
+function abrirPoligonos(d) {
+  const anillo = (v) => { const r = []; let x = 0, y = 0; for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; r.push([x / 1e5, y / 1e5]); } return r; };
+  return { total: d.edificios, lista: d.zonas,
+    areas: coleccion(d.zonas.map((z, i) => ({ type: 'Feature', id: i, geometry: { type: 'MultiPolygon', coordinates: z.g.map((g) => g.map(anillo)) }, properties: { m: z.m } }))),
+    centros: coleccion(d.zonas.map((z, i) => punto(i, z.p[0] / 1e5, z.p[1] / 1e5, { t: num(z.m), n: z.n || '', e: z.e }))) };
 }
+const cargarZonas = unaVez(async () => { estado.zonas = abrirPoligonos(await FUENTE.zonas()); if (mapaListo) pintarNivel('zonas'); pintarLeyenda(); });
 
 // ── Mapa ─────────────────────────────────────────────────────────────────────
+const MADRID = [[-3.835, 40.325], [-3.555, 40.515]];   // la ciudad, sin el monte de El Pardo
 const mapa = new maplibregl.Map({
-  container: 'mapa', style: ESTILO_MAPA, center: [-3.7045, 40.4160], zoom: 15.2, minZoom: 10, maxZoom: 19,
+  container: 'mapa', style: ESTILO_MAPA, bounds: MADRID, fitBoundsOptions: { padding: { top: 72, bottom: 24, left: 16, right: 16 } }, minZoom: 9, maxZoom: 19,
   attributionControl: { compact: true },
 });
 mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
 let mapaListo = false;
-mapa.on('load', () => { mapaListo = true; if (estado.edificios.length) pintarCapa(); });
+mapa.on('load', () => { mapaListo = true; if (estado.barrios) pintarCapas(); });
 
-function geojson() {
-  return { type: 'FeatureCollection', features: estado.edificios.map((e) => ({ type: 'Feature', id: e.id,
-    geometry: { type: 'Point', coordinates: [e.lon, e.lat] },
-    properties: { id: e.id, cA: colorNota(notaMapa(e, 'alquiler')), cC: colorNota(notaMapa(e, 'compra')), f: e.fichas > 0 ? 1 : 0 } })) };
+// Zoom en el que se pasa de un nivel al siguiente
+const Z_ZONAS = 12, Z_EDIFICIOS = 14;
+const nivelDe = (z) => (z < Z_ZONAS ? 'barrios' : z < Z_EDIFICIOS ? 'zonas' : 'edificios');
+const RADIO = ['interpolate', ['linear'], ['zoom'], 14, 3.6, 16, 6.5, 18, 11];
+const BORDE = ['interpolate', ['linear'], ['zoom'], 14, 0.5, 16, 1.2];
+const COLOR_NOTA = ['step', ['get', 'n'], COLOR_ETQ['Muy bajo'], 3, COLOR_ETQ['Bajo'], 4.5, COLOR_ETQ['Regular'], 6, COLOR_ETQ['Bueno'], 7.5, COLOR_ETQ['Muy bueno'], 9, COLOR_ETQ['Excepcional']];
+// En las medias el color cambia poco a poco: casi todos los barrios están entre 5 y 7, y así se distinguen
+const COLOR_MEDIA = ['interpolate', ['linear'], ['get', 'm'], 3, COLOR_ETQ['Muy bajo'], 4.3, COLOR_ETQ['Bajo'], 5.4, COLOR_ETQ['Regular'], 6.4, COLOR_ETQ['Bueno'], 7.5, COLOR_ETQ['Muy bueno'], 9, COLOR_ETQ['Excepcional']];
+const redondeo = (x) => Math.round(x * 10) / 10;
+const coleccion = (features) => ({ type: 'FeatureCollection', features });
+const punto = (id, lon, lat, properties) => ({ type: 'Feature', id, geometry: { type: 'Point', coordinates: [lon, lat] }, properties });
+const capaAntesDe = (...ids) => ids.find((id) => mapa.getLayer(id));
+
+function pintarNivel(k) {
+  const d = estado[k];
+  if (!d || mapa.getSource(k)) return;
+  const [desde, hasta] = k === 'barrios' ? [0, Z_ZONAS] : [Z_ZONAS, Z_EDIFICIOS];
+  mapa.addSource(k, { type: 'geojson', data: d.areas, buffer: 8, tolerance: 0.6 });
+  mapa.addSource(k + '-centros', { type: 'geojson', data: d.centros });
+  const calles = capaAntesDe('tunnel_motorway_casing', 'highway_path', 'edificios');   // las calles, por encima del color
+  mapa.addLayer({ id: k, type: 'fill', source: k, minzoom: desde, maxzoom: hasta, paint: { 'fill-color': COLOR_MEDIA, 'fill-opacity': 0.72, ...(k === 'barrios' ? { 'fill-antialias': false } : { 'fill-outline-color': '#ffffff' }) } }, calles);
+  if (k === 'barrios') mapa.addLayer({ id: k + '-borde', type: 'line', source: k, minzoom: desde, maxzoom: hasta, paint: { 'line-color': '#ffffff', 'line-width': 1.4 } }, calles);
+  mapa.addLayer({ id: k + '-nota', type: 'symbol', source: k + '-centros', minzoom: k === 'barrios' ? desde : 13, maxzoom: hasta,
+    layout: { 'text-font': ['Noto Sans Bold'], 'symbol-sort-key': ['-', ['get', 'e']], 'text-max-width': 8, 'text-padding': 1,
+      'text-size': ['interpolate', ['linear'], ['zoom'], 9.5, 10, 12, 14],
+      'text-field': k === 'barrios' ? ['step', ['zoom'], ['get', 't'], 11, ['format', ['get', 'n'], { 'font-scale': 0.74, 'text-font': ['literal', ['Noto Sans Regular']] }, '\n', {}, ['get', 't'], {}]] : ['get', 't'] },
+    paint: { 'text-color': '#082A1A', 'text-halo-color': 'rgba(255,255,255,.88)', 'text-halo-width': 1.4 } }, capaAntesDe('con-fichas'));
 }
-function pintarCapa() {
-  if (mapa.getSource('edificios')) { mapa.getSource('edificios').setData(geojson()); return; }
-  mapa.addSource('edificios', { type: 'geojson', data: geojson() });
-  mapa.addLayer({ id: 'edificios', type: 'circle', source: 'edificios', paint: {
-    'circle-color': ['get', estado.modo === 'alquiler' ? 'cA' : 'cC'],
-    'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 14, 3.6, 16, 6.5, 18, 11],
-    'circle-stroke-color': '#ffffff',
-    'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 12, 0.3, 16, 1.2],
-    'circle-opacity': 0.92,
-  } });
-  mapa.addLayer({ id: 'con-fichas', type: 'circle', source: 'edificios', filter: ['==', ['get', 'f'], 1], paint: {
-    'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 4, 16, 10, 18, 15],
-    'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#082A1A', 'circle-stroke-width': 2 } }, 'edificios');
-  mapa.addSource('elegido', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+function pintarCapas() {
+  if (mapa.getSource('edificios')) return;
+  if (mapa.getLayer('label_other')) mapa.setLayerZoomRange('label_other', Z_ZONAS, 24);   // de lejos, los nombres de barrio los pone Yingo
+  mapa.addSource('edificios', { type: 'geojson', data: coleccion([]), maxzoom: 16, buffer: 16 });
+  mapa.addLayer({ id: 'edificios', type: 'circle', source: 'edificios', minzoom: Z_EDIFICIOS, paint: { 'circle-color': COLOR_NOTA, 'circle-radius': RADIO,
+    'circle-stroke-color': '#ffffff', 'circle-stroke-width': BORDE, 'circle-opacity': 0.92 } }, capaAntesDe('label_other'));
+  // Los edificios con opiniones van aparte: son pocos y cambian a menudo
+  mapa.addSource('opiniones', { type: 'geojson', data: coleccion([]) });
+  mapa.addLayer({ id: 'con-fichas', type: 'circle', source: 'opiniones', minzoom: Z_ZONAS, paint: {
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 4.5, 14, 7, 16, 10, 18, 15],
+    'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#082A1A', 'circle-stroke-width': 2 } });
+  mapa.addLayer({ id: 'opinados', type: 'circle', source: 'opiniones', minzoom: Z_ZONAS, paint: { 'circle-color': COLOR_NOTA, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 14, 3.6, 16, 6.5, 18, 11],
+    'circle-stroke-color': '#ffffff', 'circle-stroke-width': BORDE } });
+  mapa.addSource('elegido', { type: 'geojson', data: coleccion([]) });
   mapa.addLayer({ id: 'elegido', type: 'circle', source: 'elegido', paint: {
     'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 6, 16, 12, 18, 18],
     'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#082A1A', 'circle-stroke-width': 3,
   } });
-  mapa.on('mouseenter', 'edificios', () => { mapa.getCanvas().style.cursor = 'pointer'; });
-  mapa.on('mouseleave', 'edificios', () => { mapa.getCanvas().style.cursor = ''; });
-  mapa.on('click', 'edificios', (ev) => abrirFicha(ev.features[0].properties.id));
+  pintarNivel('barrios');
+  pintarNivel('zonas');
+  pintarOpiniones();
+  if (estado.abierto) senalar(estado.abierto);
+  mapa.on('mousemove', (ev) => {
+    const area = estado.nivel !== 'edificios' && areaEn(ev.point);
+    mapa.getCanvas().style.cursor = area || masCercano(ev.point, 2) ? 'pointer' : '';
+    pintarEstado(area);
+  });
+  mapa.on('click', (ev) => {
+    const id = masCercano(ev.point, 7);
+    if (id) { abrirFicha(id); return; }
+    const area = estado.nivel !== 'edificios' && areaEn(ev.point);
+    if (!area) return;
+    if (estado.nivel === 'zonas') { mapa.easeTo({ center: ev.lngLat, zoom: Z_EDIFICIOS + 0.8 }); return; }
+    const caja = new maplibregl.LngLatBounds();
+    for (const g of estado.barrios.areas.features[area.id].geometry.coordinates) for (const q of g[0]) caja.extend(q);
+    const v = mapa.cameraForBounds(caja, { padding: 40 });
+    mapa.easeTo({ center: v.center, zoom: Math.min(Math.max(v.zoom, Z_ZONAS + 0.2), Z_EDIFICIOS + 0.3) });
+  });
+  mapa.on('zoom', alCambiarZoom);
+  mapa.on('move', () => { if (!estado.pendiente) estado.pendiente = setTimeout(() => { estado.pendiente = null; pintarEdificios(); }, 120); });
+  mapa.on('moveend', pintarEdificios);
+  mapa.once('idle', () => cargarZonas().then(cargarEdificios).catch((e) => console.warn(e)));   // lo siguiente se va trayendo mientras miras
+  alCambiarZoom();
+}
+function alCambiarZoom() {
+  const k = nivelDe(mapa.getZoom());
+  if (k !== 'barrios') cargarZonas().catch((e) => console.warn(e));
+  if (mapa.getZoom() > Z_EDIFICIOS - 0.8) cargarEdificios().catch((e) => console.warn(e));
+  if (k === estado.nivel) return;
+  estado.nivel = k;
+  pintarLeyenda();
+}
+// Solo los edificios que caben en pantalla, con un margen alrededor para poder moverse
+function pintarEdificios() {
+  if (!estado.n || !mapa.getSource('edificios') || mapa.getZoom() < Z_EDIFICIOS - 0.3) return;
+  const b = mapa.getBounds(); const [o, s, e, n] = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+  const v = estado.vista;
+  if (v && o >= v[0] && s >= v[1] && e <= v[2] && n <= v[3] && (e - o) > (v[2] - v[0]) / 8) return;
+  const mx = (e - o) * 0.2, my = (n - s) * 0.2;
+  const w = estado.vista = [o - mx, s - my, e + mx, n + my];
+  const { lon, lat, nota } = estado; const cerca = [];
+  for (let i = 0; i < estado.n; i++) {
+    if (lon[i] > w[0] && lon[i] < w[2] && lat[i] > w[1] && lat[i] < w[3]) cerca.push(punto(i + 1, lon[i], lat[i], { n: redondeo(nota[i]) }));
+  }
+  mapa.getSource('edificios').setData(coleccion(cerca));
+}
+function areaEn(p) {
+  const f = mapa.getLayer(estado.nivel) && mapa.queryRenderedFeatures(p, { layers: [estado.nivel] })[0];
+  return f ? { id: f.id, ...estado[estado.nivel].lista[f.id] } : null;
+}
+// El edificio más cercano al punto pulsado, con un margen para el dedo
+function masCercano(p, margen) {
+  if (!estado.n) return null;
+  const cerca = mapa.queryRenderedFeatures([[p.x - margen, p.y - margen], [p.x + margen, p.y + margen]], { layers: ['edificios', 'opinados'] });
+  let mejor = null, min = Infinity;
+  for (const f of cerca) {
+    const i = f.id - 1;
+    const q = mapa.project([estado.lon[i], estado.lat[i]]);
+    const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
+    if (d < min) { min = d; mejor = f.id; }
+  }
+  return mejor;
+}
+function pintarOpiniones() {
+  mapa.getSource('opiniones')?.setData(coleccion([...estado.conOpinion.keys()].map(edificio).filter(Boolean)
+    .map((e) => punto(e.id, e.lon, e.lat, { n: notaMapa(e, estado.modo) }))));
+}
+function senalar(id) {
+  const e = id && edificio(id);
+  mapa.getSource('elegido')?.setData(coleccion(e ? [punto(id, e.lon, e.lat, {})] : []));
 }
 
 function pintarLeyenda() {
   const cuenta = Object.fromEntries(ETIQUETAS.map((t) => [t, 0]));
-  for (const e of estado.edificios) cuenta[etqNota(notaMapa(e, estado.modo))]++;
-  document.getElementById('ley-tit').textContent = estado.modo === 'alquiler' ? 'Nota para alquilar' : 'Nota para comprar';
+  const k = estado.nivel;
+  let titulo;
+  if (k === 'edificios') {
+    titulo = estado.modo === 'alquiler' ? 'Nota para alquilar' : 'Nota para comprar';
+    if (estado.n && !estado.cuentaSitio) {
+      estado.cuentaSitio = { ...cuenta };
+      for (let i = 0; i < estado.n; i++) estado.cuentaSitio[etqNota(redondeo(estado.nota[i]))]++;
+    }
+    Object.assign(cuenta, estado.cuentaSitio);
+    for (const id of estado.conOpinion.keys()) { const e = edificio(id); if (e) { cuenta[etqNota(redondeo(e.nota))]--; cuenta[etqNota(notaMapa(e, estado.modo))]++; } }
+  } else {
+    titulo = k === 'barrios' ? 'Nota media por barrios' : 'Nota media por zonas';
+    for (const z of estado[k]?.lista || []) cuenta[etqNota(z.m)]++;
+  }
+  document.getElementById('ley-tit').textContent = titulo;
   document.getElementById('ley-filas').innerHTML = ETIQUETAS.map((t) =>
     `<div class="ley-fila${cuenta[t] ? '' : ' cero'}"><i style="background:${COLOR_ETQ[t]}"></i><span>${t}</span><em>${ent(cuenta[t])}</em></div>`).join('');
+  pintarEstado();
+}
+// La línea de debajo de la leyenda: qué se está viendo o, al pasar por encima, la nota media de ese barrio o zona
+function pintarEstado(area) {
+  if (!estado.barrios) return;
+  const clave = area ? `${estado.nivel}${area.id}` : `${estado.nivel}|${estado.conOpinion.size}`;
+  if (clave === estado.lineaEstado) return;
+  estado.lineaEstado = clave;
+  const total = `<span class="punto-vivo"></span><b>${ent(estado.barrios.total)} edificios</b>`;
+  document.getElementById('estado').innerHTML = area
+    ? `<b>${esc(area.n || 'Zona de ' + area.b)}</b> · media <b>${num(area.m)}</b> · ${ent(area.e)} edificio${area.e === 1 ? '' : 's'}`
+    : estado.nivel === 'edificios' ? `${total} · <b>${estado.conOpinion.size}</b> con opiniones (anillo oscuro)`
+      : `${total}. Acércate o pulsa ${estado.nivel === 'barrios' ? 'un barrio' : 'una zona'} para ver más detalle.`;
 }
 
 function cambiarModo(m) {
   estado.modo = m;
   document.querySelectorAll('.modo button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.modo === m));
-  if (mapa.getLayer('edificios')) mapa.setPaintProperty('edificios', 'circle-color', ['get', m === 'alquiler' ? 'cA' : 'cC']);
+  if (mapaListo) pintarOpiniones();
   pintarLeyenda();
   if (estado.abierto) pintarFicha(estado.abierto);
 }
@@ -426,22 +532,33 @@ function cambiarModo(m) {
 const caja = document.getElementById('buscar');
 const res = document.getElementById('resultados');
 let coincidencias = [];
-caja.addEventListener('input', () => {
-  const q = sinTildes(caja.value.trim()).replace(/\s+/g, ' ');
-  if (q.length < 2) { res.classList.remove('visible'); return; }
-  const partes = q.split(' ');
-  coincidencias = estado.edificios.filter((e) => partes.every((p) => e.buscar.includes(p)))
-    .sort((a, b) => a.buscar.localeCompare(b.buscar, 'es', { numeric: true })).slice(0, 8);
-  res.innerHTML = coincidencias.length ? coincidencias.map((e, i) =>
-    `<button class="res" data-res="${i}"><span>${esc(e.calle)}, ${esc(e.numero)}<br><small>${e.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio'} · ${esc(e.distrito || '')}</small></span><b style="color:${colorNota(notaMapa(e, estado.modo))}">${num(notaMapa(e, estado.modo))}</b></button>`).join('')
-    : `<div class="res"><small>No encuentro esa dirección. Por ahora, el mapa cubre el barrio de Sol.</small></div>`;
+let turno = 0, espera = null;
+async function buscar() {
+  const texto = caja.value.trim();
+  const mio = ++turno;
+  if (texto.length < 2) { coincidencias = []; res.classList.remove('visible'); return; }
+  let fallo = '';
+  let hits = [];
+  try { hits = await FUENTE.buscar(texto); }
+  catch (err) { fallo = 'No puedo buscar ahora mismo. Inténtalo de nuevo en unos minutos.'; }
+  if (mio !== turno) return;
+  coincidencias = hits;
+  res.innerHTML = hits.length ? hits.map((h, i) => {
+    const e = edificio(h.edificio_id);
+    const nota = e ? notaMapa(e, estado.modo) : Number(h.nota);
+    return `<button class="res" data-res="${i}"><span>${esc(h.calle)}, ${esc(h.numero)}<br><small>${h.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio'} · ${esc(h.barrio || '')}, ${esc(h.distrito || '')}</small></span><b style="color:${colorNota(nota)}">${num(nota)}</b></button>`;
+  }).join('') : `<div class="res"><small>${fallo || 'No encuentro esa dirección en Madrid capital. Prueba con la calle y el número.'}</small></div>`;
   res.classList.add('visible');
-});
+}
+caja.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(buscar, 180); });
 caja.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && coincidencias[0]) irA(coincidencias[0]); if (ev.key === 'Escape') res.classList.remove('visible'); });
-function irA(e) {
+async function irA(h) {
+  try { await cargarEdificios(); } catch (err) { return; }
+  const e = edificio(h.edificio_id);
+  if (!e) return;
   res.classList.remove('visible');
-  caja.value = `${e.calle}, ${e.numero}`;
-  mapa.flyTo({ center: [e.lon, e.lat], zoom: Math.max(mapa.getZoom(), 17), speed: 1.4 });
+  caja.value = `${h.calle}, ${h.numero}`;
+  mapa.flyTo({ center: [e.lon, e.lat], zoom: Math.max(mapa.getZoom(), 17), speed: 2 });
   abrirFicha(e.id);
 }
 
@@ -468,23 +585,26 @@ const panel = document.getElementById('panel');
 const panelScroll = document.getElementById('panel-scroll');
 
 async function abrirFicha(id) {
-  const e = estado.porId.get(id);
+  await cargarEdificios();
+  const e = edificio(id);
+  if (!e) return;
   estado.abierto = id;
   estado.plegados.clear();
-  mapa.getSource('elegido')?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [e.lon, e.lat] }, properties: {} }] });
+  senalar(id);
   panel.classList.add('abierto');
   if (!estado.fichas.has(id)) {
-    panelScroll.innerHTML = `<div class="cargando-ficha">Abriendo la ficha de ${esc(e.calle)}, ${esc(e.numero)}…</div>`;
+    panelScroll.innerHTML = `<div class="cargando-ficha">Abriendo la ficha…</div>`;
     try {
-      const [fila] = await pedir(`/mapa_a1?edificio_id=eq.${id}&select=*`);
+      const fila = await FUENTE.ficha(id);
+      if (!fila) throw new Error('todavía no está cargada');
       const d = typeof fila.desglose === 'string' ? JSON.parse(fila.desglose) : fila.desglose;
       estado.fichas.set(id, { ...fila, desglose: d });
     } catch (err) {
-      panelScroll.innerHTML = `<div class="cargando-ficha">No he podido abrir la ficha (${esc(err.message)}).</div>`;
+      if (estado.abierto === id) panelScroll.innerHTML = `<div class="cargando-ficha">No he podido abrir la ficha (${esc(err.message)}).</div>`;
       return;
     }
   }
-  try { estado.fichasEd.set(id, await rpcPublica('mapa_ficha_edificio', { p_edificio: id })); }
+  try { estado.fichasEd.set(id, await FUENTE.opinionesDe(id)); }
   catch (err) { estado.fichasEd.set(id, null); }
   const viv = estado.fichasEd.get(id)?.viviendas || [];
   estado.unidad = viv.length ? viv[0].unidad : null;
@@ -493,7 +613,7 @@ async function abrirFicha(id) {
 function cerrarFicha() {
   panel.classList.remove('abierto');
   estado.abierto = null;
-  mapa.getSource('elegido')?.setData({ type: 'FeatureCollection', features: [] });
+  senalar(null);
 }
 
 function filaA1(c) {
@@ -543,7 +663,7 @@ function pintarFicha(id) {
   const alqRef = zona.alquiler_referencia;
   const renta = zona.renta_persona;
   const fuentesTxt = ['<b>Catastro</b> · INSPIRE, agosto de 2026 (nombres de calles: callejero oficial del Ayuntamiento, 29/11/2026)',
-    '<b>OpenStreetMap</b> · descarga del 07/12/2026',
+    '<b>OpenStreetMap</b> · descarga del 27/12/2026',
     '<b>Ayuntamiento de Madrid</b> · calidad del aire, datos diarios de 2025, y Mapa Estratégico de Ruido 2021',
     '<b>Inside Airbnb</b> · Madrid, 17/09/2026 (viviendas de la zona: Catastro)',
     '<b>INE</b> · Atlas de Distribución de Renta de los Hogares, 2024',
@@ -555,7 +675,7 @@ function pintarFicha(id) {
   const fecha = f.calculado ? new Date(f.calculado).toLocaleDateString('es-ES') : '';
   const filasBloque = (b, icono) => (b && b.detalle ? b.detalle.map((c) => `<div class="fila">${ico(icono)}<div><div class="fila-nom">${esc(CRIT[c.id] || c.id)}</div><div class="fila-val">${c.respuestas} respuesta${c.respuestas === 1 ? '' : 's'} · ${c.resta >= 0.005 ? `resta ${pct(c.resta)} %` : 'no resta'} · máx. ${pct(c.restaHasta)} %</div></div><div class="fila-pts">${num(c.puntos, Math.abs(c.puntos - Math.round(c.puntos)) < 0.05 ? 0 : 1)}<small>/10</small></div></div>`).join('') : '');
   const cuentaBloque = (b) => (b && b.previa ? `<div class="nota-pie"><b>Cómo sale.</b> Como en el sitio, se parte de 10 y cada respuesta solo puede restar: lo normal no suma. Lo que dicen ${b.fichas === 1 ? 'su ficha' : `sus ${b.fichas} fichas`}: <b>${num(b.media)}</b>. La vivienda parte de <b>${num(b.previa.valor)}</b>, ${b.previa.origen === 'entorno' ? `la media de ${b.previa.viviendas} viviendas a menos de ${ent(b.previa.radio)} m` : b.previa.origen === 'ciudad' ? `la media de las ${b.previa.viviendas} viviendas con nota` : 'el punto de partida mientras no haya viviendas con nota alrededor'}, que vale como ${b.k} fichas: (${b.fichas} × ${num(b.media)} + ${b.k} × ${num(b.previa.valor)}) ÷ ${b.fichas + b.k} = <b>${num(b.nota)}</b>. Con cada ficha nueva se parece más a lo que cuentan, sin pasar de ahí. La fiabilidad (${esc(String(b.fiabilidad).toLowerCase())}) no cambia la nota.</div>` : '');
-  const opinionesHtml = (fe.baja_confianza ? `<div class="nota-pie" style="margin-top:0"><b>Tómalas con cautela.</b> Casi todas las opiniones de este edificio están sin comprobar: ni contrato, ni teléfono, ni fotos.</div>` : '') + fe.opiniones.map((o) => `<div class="opinion"><div class="op-cab">${esc(o.unidad)} · ${o.rol === 'inquilino' ? 'inquilino' : 'antiguo propietario'} · ${o.desde}–${o.hasta || 'hoy'}</div><div class="op-meta">${o.nivel === '2A' || o.nivel === '2C' ? `Verificada con ${o.nivel === '2A' ? 'contrato' : 'escritura'}${o.fotos ? ' y fotos' : ''}` : o.fotos ? 'Comprobada con fotos' : o.nivel === '1' ? 'Teléfono verificado' : 'Sin verificar'} · publicada el ${new Date(o.publicada).toLocaleDateString('es-ES')} · ${esc(o.codigo)}</div>${o.comentario ? `<q>${esc(o.comentario)}</q>` : ''}${o.respuesta ? `<div class="respuesta-prop"><b>Respuesta de ${o.respuesta.quien === 'gestora' ? 'la gestora' : 'la propiedad'}</b> · ${new Date(o.respuesta.fecha).toLocaleDateString('es-ES')}<q>${esc(o.respuesta.texto)}</q></div>` : ''}</div>`).join('');
+  const opinionesHtml = (fe.baja_confianza ? `<div class="nota-pie" style="margin-top:0"><b>Tómalas con cautela.</b> Casi todas las opiniones de este edificio están sin comprobar: ni contrato, ni teléfono, ni fotos.</div>` : '') + fe.opiniones.map((o) => `<div class="opinion"><div class="op-cab">${esc(o.unidad)} · ${o.rol === 'inquilino' ? 'inquilino' : 'antiguo propietario'} · ${o.desde}–${o.hasta || 'hoy'}</div><div class="op-meta">${o.nivel === '2A' || o.nivel === '2C' ? `Verificada con ${o.nivel === '2A' ? 'contrato' : 'escritura'}${o.fotos ? ' y fotos' : ''}` : o.fotos ? 'Comprobada con fotos' : o.nivel === '1' ? 'Teléfono verificado' : 'Sin verificar'}${o.corto ? ' · cuestionario rápido' : ''} · publicada el ${new Date(o.publicada).toLocaleDateString('es-ES')} · ${esc(o.codigo)}</div>${o.comentario ? `<q>${esc(o.comentario)}</q>` : ''}${o.respuesta ? `<div class="respuesta-prop"><b>Respuesta de ${o.respuesta.quien === 'gestora' ? 'la gestora' : 'la propiedad'}</b> · ${new Date(o.respuesta.fecha).toLocaleDateString('es-ES')}<q>${esc(o.respuesta.texto)}</q></div>` : ''}</div>`).join('');
   const ETQ_PROP = {"superficie": "Superficie útil", "reforma": "Última reforma integral", "certificado": "Certificado energético", "calefaccion": "Calefacción", "climatizacion": "Aire acondicionado", "ventanas": "Ventanas", "amueblada": "Amueblada", "ascensor": "Ascensor", "accesible": "Acceso sin escalones", "ite": "Última inspección técnica", "derramas": "Derramas", "mejoras": "Mejoras recientes"};
   const decls = (fe.propiedad || []).filter((d) => d.unidad === 'Todo el edificio' || !u || d.unidad === u.unidad);
   const nResp = fe.opiniones.filter((o) => o.respuesta).length;
@@ -575,6 +695,7 @@ function pintarFicha(id) {
     <h1 class="dir">${esc(f.calle)}, ${esc(f.numero)}</h1>
     <div class="dir-sub">${esc(d.barrio || '')} · ${esc(f.distrito)} · Madrid</div>
     <div class="chips"><span class="chip">${ico(unif ? 'home' : 'building-community')}${unif ? 'Casa unifamiliar' : 'Plurifamiliar'}</span>${unif ? '' : `<span class="chip">${ent(d.viviendas)} viviendas</span>`}${d.anio ? `<span class="chip">${ico('calendar')}${d.anio}</span>` : ''}</div>
+    <div class="cab-enlaces"><button class="cab-enlace prin" data-accion="ficha">${ico('user')}Vivo o he vivido aquí</button><button class="cab-enlace" data-accion="propiedad">${ico('briefcase')}Soy la propiedad o la gestora</button></div>
     <div class="heroe">
       <div class="anillo"><svg viewBox="0 0 120 120"><circle class="pista" cx="60" cy="60" r="52"/><circle class="prog" cx="60" cy="60" r="52" stroke="${color}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - nota / 10)}"/></svg>
         <div class="anillo-num"><b>${num(nota)}</b><span>sobre 10</span></div></div>
@@ -602,18 +723,13 @@ function pintarFicha(id) {
       ? `<div class="nota-pie"><b>Cómo funciona el índice Yingo.</b> Se parte de 10 y cada criterio solo puede restar: un criterio con un 10 no suma nada y uno flojo resta, como mucho, su máximo. Las restas se multiplican, así que ir muy bien en una cosa no tapa ir mal en otra. Si falta un dato, se usa la media de los vecinos más cercanos y se indica en la fila.</div>`
       : `<div class="nota-pie">Los criterios sin dato no cuentan: su peso se reparte entre los demás.</div>`))}
   ${plegable('a2', 'home', 'Cómo es la vivienda', u && u.a2 !== null ? `${esc(u.unidad)} · ${nFichas(u.desglose.A2)} · fiabilidad ${esc(u.fiabilidad_a2.toLowerCase())}` : 'Lo cuentan quienes viven o vivieron aquí', u && u.a2 !== null ? num(u.a2) : '—',
-    u && u.a2 !== null ? filasBloque(u.desglose.A2, 'home') + cuentaBloque(u.desglose.A2) + (u.desglose.A2.granjaAplicada ? '<div class="nota-pie">Sello Granja activo: −0,5 sobre esta nota.</div>' : '') + '<div class="nota-pie">Lo del edificio (derramas, inspección, fachada, plagas) cuenta con las fichas de todas sus viviendas.</div>'
-      : `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Luz, humedades, estado, ascensor, percepción de la seguridad en la calle, derramas o la inspección técnica del edificio: todo eso lo aportan inquilinos y antiguos propietarios.</span></div>`)}
+    u && u.a2 !== null ? filasBloque(u.desglose.A2, 'home') + cuentaBloque(u.desglose.A2) + (u.desglose.A2.granjaAplicada ? '<div class="nota-pie">Sello Granja activo: −0,5 sobre esta nota.</div>' : '') + '<div class="nota-pie">Lo del edificio (derramas, inspección, portal y fachada, plagas) cuenta con las fichas de todas sus viviendas.</div>'
+      : `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Orientación, humedades, calidades, ventanas, ascensor, percepción de la seguridad en la calle, derramas o la inspección técnica del edificio: todo eso lo aportan inquilinos y antiguos propietarios.</span></div>`)}
   ${alq ? plegable('b', 'key', 'Cómo es vivir de alquiler aquí', u && u.b !== null ? `${esc(u.unidad)} · ${nFichas(u.desglose.B)} · fiabilidad ${esc(u.fiabilidad_b.toLowerCase())}` : 'Solo lo cuentan los inquilinos', u && u.b !== null ? num(u.b) : '—',
     u && u.b !== null ? filasBloque(u.desglose.B, 'key') + cuentaBloque(u.desglose.B)
       : `<div class="vacio" style="padding:10px 0">${ico('message-circle')}<span>Aún no hay fichas. Subidas de renta, fianza, respuesta a averías, devolución de la fianza, ruido o confort: lo cuentan solo quienes han vivido aquí de alquiler.</span></div>`) : ''}
   ${fe.opiniones.length ? plegable('op', 'quote', 'Lo que cuentan', `${fe.opiniones.length} ficha${fe.opiniones.length === 1 ? '' : 's'} publicada${fe.opiniones.length === 1 ? '' : 's'} · revisada${fe.opiniones.length === 1 ? '' : 's'} por el equipo`, '', opinionesHtml) : ''}
   ${propiedadHtml}
-  <div class="acciones">
-    <button class="accion a-prin" data-accion="ficha">${ico('user')}<span><b>Vivo o he vivido aquí</b><small>Añade tu ficha · es la que puntúa</small></span>${ico('arrow-right', 'flecha')}</button>
-    <button class="accion a-sec" data-accion="propiedad">${ico('briefcase')}<span><b>Soy la propiedad o la gestora</b><small>Responde o aporta datos · se muestran aparte</small></span>${ico('arrow-right', 'flecha')}</button>
-    <div class="aviso-fase" id="aviso-fase"></div>
-  </div>
   <footer class="legal"><b>La nota Yingo es orientativa.</b> Se calcula con datos públicos y con lo que cuentan personas que han vivido o han sido propietarias de la vivienda. No sustituye a una inspección técnica, una tasación ni asesoramiento legal. Antes de comprar o alquilar, comprueba la información por tu cuenta.
     <div class="meta">Calculada el ${fecha} · <a href="como-puntuamos.html">Cómo calculamos esta nota</a> · <a href="normas.html">Cómo revisamos las opiniones</a></div></footer>
   </article>`;
@@ -654,9 +770,8 @@ async function arrancar() {
     avisar('El mapa no está disponible ahora mismo', '<p>Inténtalo de nuevo más tarde.</p>');
     return;
   }
-  const est = document.getElementById('estado');
   try {
-    estado.edificios = await cargarEdificios((n, t) => { est.innerHTML = `Cargando las notas… <b>${ent(n)}</b>${t ? ` de ${ent(t)}` : ''}`; });
+    estado.barrios = abrirPoligonos(await FUENTE.barrios());
   } catch (err) {
     if (err.tipo === 'red') {
       avisar('No hay conexión con Yingo ahora mismo', '<p>Comprueba que tienes internet e inténtalo de nuevo en unos minutos.</p>');
@@ -667,12 +782,16 @@ async function arrancar() {
     }
     return;
   }
-  estado.porId = new Map(estado.edificios.map((e) => [e.id, e]));
-  await cargarOpiniones();
   pintarLeyenda();
-  if (mapaListo) pintarCapa(); // si el mapa aún no ha cargado, lo pinta su evento «load»
+  if (mapaListo) pintarCapas(); // si el mapa aún no ha cargado, lo pinta su evento «load»
+  const opiniones = cargarOpiniones().then(() => { pintarLeyenda(); if (mapaListo) pintarOpiniones(); });
   const m = location.hash.match(/^#e(\d+)/);
-  if (m && estado.porId.get(Number(m[1]))) { const e = estado.porId.get(Number(m[1])); mapa.jumpTo({ center: [e.lon, e.lat], zoom: 17 }); abrirFicha(e.id); }
+  if (m) {
+    try { await cargarEdificios(); } catch (err) { console.warn(err); }
+    const e = edificio(Number(m[1]));
+    if (e) { mapa.jumpTo({ center: [e.lon, e.lat], zoom: 17 }); abrirFicha(e.id); }
+  }
+  await opiniones;
 }
 arrancar();
 </script>

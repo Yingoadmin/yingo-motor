@@ -172,13 +172,20 @@ function tablaRespuestas(f, bloque) {
     return `<tr><td class="mono">${q.id}</td><td>${esc(q.t)}</td><td>${esc(etiquetaDe(q.id, v))}</td>
       <td class="num puntos">${q.dato ? '<span class="etq">contexto</span>' : p === null || p === undefined ? '<span class="etq">no puntúa</span>' : num(p, p % 1 ? 1 : 0)}</td></tr>`;
   });
+  // Respuestas a preguntas retiradas en el YCI v2.4 (luz, estado y acabados, tejado y fachada, aislamiento): se ven, pero no cuentan
+  for (const [k, v] of Object.entries(f.respuestas)) {
+    if (PREGUNTA[k] || !(bloque === 'A2' ? /^V/.test(k) : /^E/.test(k))) continue;
+    filas.push(`<tr><td class="mono">${esc(k)}</td><td><i>Pregunta retirada (YCI v2.4)</i></td><td>${esc(v)}</td><td class="num puntos"><span class="etq">ya no cuenta</span></td></tr>`);
+  }
   return filas.length ? `<table><thead><tr><th>Id</th><th>Pregunta</th><th>Respuesta</th><th style="text-align:right">Puntos</th></tr></thead><tbody>${filas.join('')}</tbody></table>`
     : '<div class="vacio">Sin respuestas en este bloque.</div>';
 }
 
 function opcionesCorregir(f) {
   const r = deFicha({ ...f, fecha_entrada: f.fecha_entrada, fecha_salida: f.fecha_salida });
-  return TODAS.filter((q) => (/^[VE]\d/.test(q.id) || q.id === 'comentario') && aplica(q, r))
+  // En una ficha rápida solo se corrigen sus preguntas (la de seguridad, por separado de día y de noche)
+  const lista = r._cuestionario === 'corto' ? [...TODAS_CORTO.filter((q) => q.id !== 'SEG'), PREGUNTA.V09, PREGUNTA.V10] : TODAS;
+  return lista.filter((q) => (/^[VE]\d/.test(q.id) || q.id === 'comentario') && aplica(q, r))
     .filter((q) => q.id === 'comentario' || q.dato === 'renta' || !q.dato)
     .map((q) => `<option value="${q.id}">${q.id} · ${esc(q.t)}</option>`).join('');
 }
@@ -205,7 +212,7 @@ async function pintarFicha(codigo) {
   vista.innerHTML = `<div class="rejilla"><div>
     <h1><span class="mono">${esc(f.codigo)}</span> · ${esc(e.calle)}, ${esc(e.numero)} · ${esc(f.unidad)} <span class="etq ${esc(f.estado)}">${esc(ESTADOS[f.estado])}</span></h1>
     <p class="sub">${esc(etiquetaDe('F01', f.tipo))} · ${f.rol === 'inquilino' ? 'inquilino' : 'antiguo propietario'} · ${esc(f.fecha_entrada.slice(0, 7))} → ${esc(f.fecha_salida ? f.fecha_salida.slice(0, 7) : 'sigue')}
-      · cuenta <b class="mono">${esc(f.cuenta?.alias)}</b> (${f.cuenta?.fichas} ficha${f.cuenta?.fichas === 1 ? '' : 's'}, ${f.cuenta?.publicadas} publicada${f.cuenta?.publicadas === 1 ? '' : 's'}, desde ${fecha(f.cuenta?.desde)}) · ${esc(NIVELES[f.nivel])}</p>
+      · cuenta <b class="mono">${esc(f.cuenta?.alias)}</b> (${f.cuenta?.fichas} ficha${f.cuenta?.fichas === 1 ? '' : 's'}, ${f.cuenta?.publicadas} publicada${f.cuenta?.publicadas === 1 ? '' : 's'}, desde ${fecha(f.cuenta?.desde)}) · ${esc(NIVELES[f.nivel])}${f.cuestionario === 'corto' ? ' · <span class="etq">cuestionario rápido</span>' : ''}</p>
     ${f.propia ? '<div class="aviso alerta"><b>Es una ficha tuya.</b> No puedes moderarla: tiene que hacerlo otra persona del equipo.</div>' : ''}
     ${f.motivo ? `<div class="aviso atencion"><b>Último mensaje al autor:</b> ${esc(f.motivo)}</div>` : ''}
     <div class="caja"><h2>Avisos</h2>${f.avisos.length ? f.avisos.map((a) => `<div class="aviso ${esc(a.tipo)}">${esc(a.texto)}</div>`).join('') : '<span class="sub">Ninguno.</span>'}</div>

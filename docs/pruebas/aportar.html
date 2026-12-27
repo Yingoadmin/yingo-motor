@@ -17,24 +17,25 @@
 const main = document.getElementById('contenido');
 const params = new URLSearchParams(location.search);
 const BORRADOR = 'yingo-pruebas-borrador';
-const est = { pantalla: 'edificio', r: {}, edificio: null, editar: params.get('editar'), yo: null, enviada: null, edificios: [] };
+const est = { pantalla: 'edificio', r: {}, edificio: null, editar: params.get('editar'), ampliar: params.get('ampliar'), yo: null, enviada: null };
 
 function guardarBorrador() {
-  if (est.editar || !est.edificio || ['enviada', 'propietario'].includes(est.pantalla)) return;
+  if (est.editar || est.ampliar || !est.edificio || ['enviada', 'propietario'].includes(est.pantalla)) return;
   try { localStorage.setItem(BORRADOR, JSON.stringify({ edificio: est.edificio, r: est.r, pantalla: est.pantalla })); } catch (e) {}
 }
 function leerBorrador() { try { return JSON.parse(localStorage.getItem(BORRADOR)); } catch (e) { return null; } }
 function borrarBorrador() { try { localStorage.removeItem(BORRADOR); } catch (e) {} }
 
-// Pasos que se hacen a esta persona (el 4 y el 5 no, si fue propietaria)
-const pasosVisibles = () => PASOS.filter((p) => aplica(p, est.r) && p.preguntas.some((q) => aplica(q, est.r)));
+// Pasos que se hacen a esta persona (en el largo, el 4 y el 5 no, si fue propietaria)
+const pasosVisibles = () => pasosDe(est.r).filter((p) => aplica(p, est.r) && p.preguntas.some((q) => aplica(q, est.r)));
+const corto = () => esCorto(est.r);
 const direccion = () => `${est.edificio.calle}, ${est.edificio.numero}`;
 
 function cabeceraPaso(numero, total, titulo, intro) {
   return (est.recuperado ? `<div class="tarjeta ambar" style="flex-direction:row;align-items:center;justify-content:space-between;padding:10px 14px">
       <span class="ayuda">He recuperado la ficha que estabas rellenando en este navegador.</span>
       <button type="button" class="boton peq sec" id="empezar-de-nuevo">Empezar de nuevo</button></div>` : '')
-    + `<div class="paso-num">${est.editar ? `Cambiar ${esc(est.editar)} · ` : ''}${esc(direccion())}</div>
+    + `<div class="paso-num">${est.editar ? `Cambiar ${esc(est.editar)} · ` : est.ampliar ? `Completar ${esc(est.ampliar)} · ` : ''}${corto() ? 'Cuestionario rápido · ' : est.r._cuestionario ? 'Cuestionario completo · ' : ''}${esc(direccion())}</div>
     ${numero ? `<div class="barra" aria-hidden="true"><i style="width:${(numero / total) * 100}%"></i></div><div class="paso-num">Paso ${numero} de ${total}</div>` : ''}
     <div><h1>${esc(titulo)}</h1>${intro ? `<p class="sub">${esc(intro)}</p>` : ''}</div>`;
 }
@@ -110,27 +111,24 @@ function faltas(paso) {
 }
 
 function pintarEdificio() {
-  const lista = est.edificios;
-  main.innerHTML = `<div><h1>¿De qué vivienda nos hablas?</h1><p class="sub">Escribe la calle y el número. Por ahora, Yingo cubre el barrio de Sol.</p></div>
-    ${est.yo ? '' : '<p class="aviso-cuenta">No necesitas cuenta para rellenarla. Solo te pediremos entrar al final, para enviarla, y mientras tanto tus respuestas se guardan en este navegador.</p>'}
+  main.innerHTML = `<div><h1>¿De qué vivienda nos hablas?</h1><p class="sub">Escribe la calle y el número. Yingo cubre los 21 distritos de Madrid capital.</p></div>
+    ${est.yo ? '' : '<p class="aviso-cuenta">No necesitas cuenta para empezar. Al final te pediremos tu correo (en el cuestionario rápido) o una cuenta (en el completo), y mientras tanto tus respuestas se guardan en este navegador.</p>'}
     <label class="campo">Dirección<input type="search" id="buscar" placeholder="Por ejemplo: Calle del Arenal 18" autocomplete="off"></label>
-    <div class="resultados" id="resultados"></div>`;
+    <div class="resultados oculto" id="resultados"></div>`;
   const inp = document.getElementById('buscar');
   const res = document.getElementById('resultados');
-  const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const pinta = () => {
-    const t = norm(inp.value).split(/\s+/).filter(Boolean);
-    const hits = lista.filter((e) => t.every((w) => e.buscar.includes(w))).slice(0, 40);
-    res.innerHTML = hits.map((e) => `<button type="button" data-id="${e.edificio_id}">${esc(e.calle)}, ${esc(e.numero)}<br><small>${e.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio'} · Sol</small></button>`).join('')
-      || '<p class="ayuda" style="padding:10px 14px">No encuentro esa dirección. Por ahora, Yingo cubre el barrio de Sol.</p>';
-  };
-  inp.addEventListener('input', pinta);
+  let hits = [];
+  conectarBuscador(inp, (r) => {
+    hits = r.hits;
+    res.innerHTML = hits.map((e) => `<button type="button" data-id="${e.edificio_id}">${esc(e.calle)}, ${esc(e.numero)}<br><small>${tipoEdificio(e)} · ${esc(e.barrio)}, ${esc(e.distrito)}</small></button>`).join('')
+      || (r.texto ? `<p class="ayuda" role="status" style="padding:10px 14px">${esc(textoBuscador(r))}</p>` : '');
+    res.classList.toggle('oculto', !r.texto);
+  }, 20);
   res.addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-id]');
     if (!b) return;
-    elegirEdificio(lista.find((e) => String(e.edificio_id) === b.dataset.id));
+    elegirEdificio(hits.find((e) => String(e.edificio_id) === b.dataset.id));
   });
-  pinta();
   inp.focus();
 }
 
@@ -138,8 +136,32 @@ function elegirEdificio(e) {
   est.edificio = { edificio_id: e.edificio_id, calle: e.calle, numero: e.numero, tipo: e.tipo };
   if (e.tipo !== 'unifamiliar' && est.r.F01 === 'unifamiliar') delete est.r.F01;
   if (e.tipo === 'unifamiliar') est.r.F01 = 'unifamiliar';
-  est.pantalla = 0;
+  est.pantalla = est.r._cuestionario ? 0 : 'modo';
   pintar();
+}
+
+// ¿Rápido o completo? (YCI v2.4)
+function pintarModo() {
+  main.innerHTML = `<div class="paso-num">${esc(direccion())}</div>
+    <div><h1>¿Cuánto quieres contar?</h1><p class="sub">Las dos opciones cuentan igual en la nota de la vivienda.</p></div>
+    <div class="modos">
+      <section class="tarjeta modo" aria-labelledby="tit-rapido">
+        <span class="etq">Unos 2 minutos</span>
+        <h2 id="tit-rapido">Rápido</h2>
+        <p class="ayuda" style="margin:0">Diez preguntas sobre lo esencial: precio, fianza, averías, humedades, ruido y tu valoración. <b>Solo te pediremos tu correo</b> para enviarlo, sin contraseña.</p>
+        <button type="button" class="boton" data-modo="corto">Empezar el rápido</button>
+      </section>
+      <section class="tarjeta modo" aria-labelledby="tit-completo">
+        <span class="etq publicada">Unos 10 minutos</span>
+        <h2 id="tit-completo">Completo</h2>
+        <p class="ayuda" style="margin:0">Todas las preguntas sobre la vivienda, el edificio y el alquiler: dice mucho más de la casa. Para enviarlo necesitas <b>una cuenta en Yingo</b> (tu correo y una contraseña).</p>
+        <button type="button" class="boton sec" data-modo="largo">Empezar el completo</button>
+      </section>
+    </div>
+    <p class="ayuda">Una ficha rápida vale media ficha para la fiabilidad de la nota (la etiqueta que dice cuánto fiarse de ella). Después de enviarla, podrás completarla cuando quieras.</p>
+    <div class="pie-paso"><button type="button" class="boton sec" id="atras">Atrás</button></div>`;
+  document.getElementById('atras').onclick = () => { est.pantalla = 'edificio'; pintar(); };
+  main.querySelectorAll('[data-modo]').forEach((b) => (b.onclick = () => { est.r._cuestionario = b.dataset.modo; est.pantalla = 0; pintar(); }));
 }
 
 function pintarPaso(idx) {
@@ -153,7 +175,7 @@ function pintarPaso(idx) {
     + qs.map((q) => htmlPregunta(q.id === 'F01' ? { ...q, ops: opsF01 } : q)).join('')
     + `<div class="error" id="error-paso" role="alert"></div>
        <div class="pie-paso"><button type="button" class="boton sec" id="atras">Atrás</button><button type="button" class="boton" id="seguir">Seguir</button></div>`;
-  document.getElementById('atras').onclick = () => { est.pantalla = idx === 0 ? 'edificio' : idx - 1; pintar(); };
+  document.getElementById('atras').onclick = () => { est.pantalla = idx > 0 ? idx - 1 : est.editar || est.ampliar ? 0 : 'modo'; pintar(); };
   document.getElementById('seguir').onclick = () => {
     const f = faltas(paso);
     if (f.length) { document.getElementById('error-paso').innerHTML = f.map(esc).join('<br>'); return; }
@@ -197,20 +219,61 @@ function pintarRevisar() {
 }
 
 async function pintarCuenta() {
+  const largo = !corto();
   const s = await sesion();
   if (s && !est.yo) { try { est.yo = await llamar('yo'); } catch (e) { est.yo = null; } }
   if (s && est.yo) {
-    main.innerHTML = cabeceraPaso(0, 0, 'Tu cuenta', null)
-      + `<div class="tarjeta verde"><p>Vas a enviar la ficha con la cuenta <b>${esc(est.yo.alias)}</b>.</p>
-         <p class="ayuda">El equipo solo verá este seudónimo, nunca tu correo.</p></div>
-      <div class="pie-paso"><button class="boton sec" id="atras">Atrás</button><button class="boton" id="seguir">Seguir</button></div>`;
-    document.getElementById('seguir').onclick = () => { est.pantalla = 'verificar'; pintar(); };
+    // El completo pide una cuenta con contraseña: si se creó solo con el correo, se elige ahora
+    if (largo && !est.yo.contrasena) {
+      main.innerHTML = cabeceraPaso(0, 0, 'Último paso: tu contraseña', 'El cuestionario completo se envía con una cuenta en Yingo. Tu cuenta ya existe: solo falta elegir una contraseña.')
+        + '<div id="caja-clave"></div><div class="pie-paso"><button class="boton sec" id="atras">Atrás</button></div>';
+      formularioClave(document.getElementById('caja-clave'), async () => { est.yo = await llamar('yo'); pintar(); },
+        'Con ella entrarás a tu cuenta para ver tus fichas, responder al equipo o cambiarlas.');
+    } else {
+      main.innerHTML = cabeceraPaso(0, 0, 'Tu cuenta', null)
+        + `<div class="tarjeta verde"><p>Vas a enviar la ficha con la cuenta <b>${esc(est.yo.alias)}</b>.</p>
+           <p class="ayuda">El equipo solo verá este seudónimo, nunca tu correo.</p></div>
+        <div class="error" id="error-enviar" role="alert"></div>
+        <div class="pie-paso"><button class="boton sec" id="atras">Atrás</button><button class="boton" id="seguir">${largo ? 'Seguir' : est.editar ? 'Guardar los cambios' : 'Enviar la ficha'}</button></div>`;
+      document.getElementById('seguir').onclick = (ev) => { if (largo) { est.pantalla = 'verificar'; pintar(); } else enviar(ev.currentTarget); };
+    }
+  } else if (largo) {
+    main.innerHTML = cabeceraPaso(0, 0, 'Crea tu cuenta para enviarla', 'Tus respuestas siguen aquí, guardadas en este navegador.')
+      + `<ol class="ayuda" style="margin:0;padding-left:20px"><li>Escribe tu correo: te mandamos un enlace para confirmar que es tuyo.</li><li>Elige una contraseña.</li></ol>
+      <div id="entrar"></div><div class="pie-paso"><button class="boton sec" id="atras">Atrás</button></div>`;
+    const caja = document.getElementById('entrar');
+    const conCorreo = () => formularioCorreo(caja, alEntrarAqui, { crear: true, boton: 'Enviarme el enlace',
+      texto: 'Nunca publicamos tu correo: el equipo solo ve un seudónimo.', volver: conClave });
+    const conClave = () => formularioEntrar(caja, alEntrarAqui, 'Entra con tu correo y tu contraseña para enviarla.');
+    conCorreo();
   } else {
-    main.innerHTML = cabeceraPaso(0, 0, 'Entra para enviarla', 'Tus respuestas siguen aquí.') + '<div id="entrar"></div><div class="pie-paso"><button class="boton sec" id="atras">Atrás</button></div>';
-    formularioEntrar(document.getElementById('entrar'), async () => { est.yo = await llamar('yo'); pintarCabeceraOtraVez(); pintar(); },
-      'Entra con tu correo y tu contraseña para enviarla. Si aún no tienes cuenta: en esta versión de pruebas las cuentas se crean por invitación, así que pídesela a quien te pasó el enlace. Tus respuestas se quedan guardadas en este navegador mientras tanto.');
+    main.innerHTML = cabeceraPaso(0, 0, 'Tu correo para enviarla', 'Sin contraseña: te mandamos un enlace para confirmar que el correo es tuyo. Tus respuestas siguen aquí.')
+      + '<div id="entrar"></div><div class="pie-paso"><button class="boton sec" id="atras">Atrás</button></div>';
+    const caja = document.getElementById('entrar');
+    const conCorreo = () => formularioCorreo(caja, alEntrarAqui, { crear: true, boton: 'Enviarme el enlace',
+      texto: 'Lo usamos para que solo haya una ficha por persona y vivienda, y para avisarte de lo que decida el equipo. Nunca lo publicamos: el equipo solo ve un seudónimo.',
+      volver: () => formularioEntrar(caja, alEntrarAqui, 'Entra con tu correo y tu contraseña para enviarla.') });
+    conCorreo();
   }
   document.getElementById('atras').onclick = () => { est.pantalla = 'revisar'; pintar(); };
+}
+async function alEntrarAqui() { est.yo = await llamar('yo'); pintarCabeceraOtraVez(); pintar(); }
+
+// Envía la ficha (nueva, corregida o completada con el cuestionario largo)
+async function enviar(b) {
+  b.disabled = true;
+  const err = document.getElementById('error-enviar');
+  err.textContent = '';
+  try {
+    const ficha = aFicha(est.r, est.edificio.edificio_id);
+    est.enviada = est.ampliar ? await llamar('ampliar_mi_ficha', { p_codigo: est.ampliar, p: ficha })
+      : est.editar ? await llamar('corregir_mi_ficha', { p_codigo: est.editar, p: ficha })
+      : await llamar('enviar_ficha', { p: ficha });
+    est.enviada.corto = corto();
+    borrarBorrador();
+    est.pantalla = 'enviada';
+    pintar();
+  } catch (e) { err.textContent = e.message; b.disabled = false; }
 }
 
 function pintarVerificar() {
@@ -228,45 +291,46 @@ function pintarVerificar() {
       ${marca('fotos', 'Quiero enviar fotos')}</div>
     <p class="ayuda">Si marcas alguna opción, te lo pediremos por un canal seguro cuando revisemos tu ficha. Cómo tratamos tus datos, documentos y fotos: <a href="privacidad.html" target="_blank" rel="noopener">Protección de datos</a> (según el <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/spa" target="_blank" rel="noopener">Reglamento General de Protección de Datos</a> y la <a href="https://www.boe.es/eli/es/lo/2018/12/05/3/con" target="_blank" rel="noopener">Ley Orgánica de Protección de Datos</a>).</p>
     <div class="error" id="error-enviar" role="alert"></div>
-    <div class="pie-paso"><button class="boton sec" id="atras">Atrás</button><button class="boton" id="enviar">${est.editar ? 'Guardar los cambios' : 'Enviar la ficha'}</button></div>`;
+    <div class="pie-paso"><button class="boton sec" id="atras">Atrás</button><button class="boton" id="enviar">${est.editar || est.ampliar ? 'Guardar los cambios' : 'Enviar la ficha'}</button></div>`;
   main.querySelectorAll('input[name=ofrece]').forEach((c) => (c.onchange = () => {
     est.r._ofrece = [...main.querySelectorAll('input[name=ofrece]:checked')].map((x) => x.value);
     guardarBorrador();
   }));
   document.getElementById('atras').onclick = () => { est.pantalla = 'cuenta'; pintar(); };
-  document.getElementById('enviar').onclick = async (ev) => {
-    const b = ev.currentTarget;
-    b.disabled = true;
-    const err = document.getElementById('error-enviar');
-    err.textContent = '';
-    try {
-      const ficha = aFicha(est.r, est.edificio.edificio_id);
-      est.enviada = est.editar ? await llamar('corregir_mi_ficha', { p_codigo: est.editar, p: ficha }) : await llamar('enviar_ficha', { p: ficha });
-      borrarBorrador();
-      est.pantalla = 'enviada';
-      pintar();
-    } catch (e) { err.textContent = e.message; b.disabled = false; }
-  };
+  document.getElementById('enviar').onclick = (ev) => enviar(ev.currentTarget);
 }
 
 function pintarEnviada() {
-  main.innerHTML = `<div class="tarjeta verde"><h1>${est.editar ? 'Cambios guardados' : 'Ficha enviada'}: ${esc(est.enviada.codigo)}</h1>
-      <p>La hemos recibido, pero <b>nadie la ve todavía</b>: espera a que alguien del equipo la revise.</p></div>
+  const titulo = est.ampliar ? 'Ficha completada' : est.editar ? 'Cambios guardados' : 'Ficha enviada';
+  main.innerHTML = `<div class="tarjeta verde"><h1>${titulo}: ${esc(est.enviada.codigo)}</h1>
+      <p>La hemos recibido, pero <b>nadie la ve todavía</b>: espera a que alguien del equipo la revise.${est.enviada.estaba_publicada ? ' Mientras tanto, tu ficha deja de contar en la nota; en cuanto se publique, contará con todas tus respuestas.' : ''}</p></div>
+    ${est.enviada.corto && !est.editar ? `<section class="tarjeta" aria-labelledby="tit-mas">
+      <h2 id="tit-mas">¿Quieres contar más?</h2>
+      <p class="ayuda" style="margin:0">Con el cuestionario completo tu ficha dirá mucho más de la vivienda (orientación, calidades, ventanas, el edificio, el contrato…) y valdrá una ficha entera para la fiabilidad. Ya tienes hechas las preguntas del rápido. Necesitarás elegir una contraseña.</p>
+      <div class="fila"><button type="button" class="boton" id="completar">Completar con el cuestionario completo</button></div></section>` : ''}
     <ol class="tarjeta" style="margin:0;padding-left:36px">
       <li>Una persona del equipo la lee.</li>
       <li>La publica, te pide un cambio o no la publica, siempre con un motivo. Lo verás en «Mis fichas».</li>
       <li>Si se publica, la nota de la vivienda se recalcula al momento y aparece en el mapa.</li>
       <li>Cada paso queda anotado en el <a href="transparencia.html">registro público</a> de Yingo (anotación n.º ${esc(est.enviada.cadena)} para este envío), sin tu correo ni tus respuestas.</li>
     </ol>
-    <div class="fila"><a class="boton" href="index.html">Ver mis fichas</a><a class="boton sec" href="mapa.html">Ir al mapa</a></div>`;
+    <div class="fila"><a class="boton${est.enviada.corto && !est.editar ? ' sec' : ''}" href="index.html#mis-fichas">Ver mis fichas</a><a class="boton sec" href="mapa.html">Ir al mapa</a></div>`;
+  document.getElementById('completar')?.addEventListener('click', () => {
+    Object.assign(est, { ampliar: est.enviada.codigo, editar: null, recuperado: false, pantalla: 0 });
+    est.r._cuestionario = 'largo';
+    if (est.r.SEG !== undefined) { est.r.V09 = est.r.V09 ?? est.r.SEG; est.r.V10 = est.r.V10 ?? est.r.SEG; }
+    history.replaceState(null, '', `aportar.html?ampliar=${encodeURIComponent(est.ampliar)}`);
+    pintar();
+  });
 }
 
-function pintarCabeceraOtraVez() { pintarCabecera('aportar una ficha', est.yo, 'aportar.html'); }
+function pintarCabeceraOtraVez() { pintarCabecera(est.ampliar ? 'completar una ficha' : est.editar ? 'cambiar una ficha' : 'aportar una ficha', est.yo, 'aportar.html'); }
 
 function pintar() {
   guardarBorrador();
   window.scrollTo(0, 0);
   if (est.pantalla === 'edificio') return pintarEdificio();
+  if (est.pantalla === 'modo') return pintarModo();
   if (typeof est.pantalla === 'number') return pintarPaso(est.pantalla);
   if (est.pantalla === 'propietario') return pintarPropietario();
   if (est.pantalla === 'revisar') return pintarRevisar();
@@ -321,28 +385,29 @@ async function arrancar() {
   if (!sb) { pintarCabecera('aportar una ficha', null, 'aportar.html'); avisoSinConfigurar(main); return; }
   const s = await sesion();
   if (s) { try { est.yo = await llamar('yo'); } catch (e) {} }
-  pintarCabecera(est.editar ? 'cambiar una ficha' : 'aportar una ficha', est.yo, 'aportar.html');
+  pintarCabeceraOtraVez();
   try {
-    if (est.editar) {
+    if (est.editar || est.ampliar) {
+      const codigo = est.editar || est.ampliar;
       if (!s) { formularioEntrar(main, () => location.reload(), 'Entra con la cuenta que envió la ficha.'); return; }
-      const f = await llamar('mi_ficha', { p_codigo: est.editar });
-      const [d] = (await sb.from('mapa_a1').select('edificio_id,calle,numero,tipo').eq('edificio_id', f.edificio_id)).data || [];
-      est.edificio = d;
+      const f = await llamar('mi_ficha', { p_codigo: codigo });
+      est.edificio = await edificioPorId(f.edificio_id);
       est.r = deFicha(f);
+      if (est.ampliar) {
+        if (f.cuestionario !== 'corto') { est.editar = null; est.ampliar = null; throw new Error(`${codigo} ya es del cuestionario completo.`); }
+        est.r._cuestionario = 'largo';
+      }
       est.pantalla = 0;
       return pintar();
     }
-    const { data, error } = await sb.from('mapa_a1').select('edificio_id,calle,numero,tipo').order('calle').order('numero').limit(1000);
-    if (error) throw new Error(error.message);
-    const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    est.edificios = ordenarDirecciones(data).map((e) => ({ ...e, buscar: norm(`${e.calle} ${e.numero}`) }));
     const pedido = params.get('edificio');
+    if (['corto', 'largo'].includes(params.get('cuestionario'))) est.r._cuestionario = params.get('cuestionario');
     let b = leerBorrador();
     if (b && (b.pantalla === 'enviada' || !b.edificio)) { borrarBorrador(); b = null; }
     if (pedido) {
-      const e = est.edificios.find((x) => String(x.edificio_id) === pedido);
+      const e = await edificioPorId(pedido);
       if (b && String(b.edificio?.edificio_id) === pedido) Object.assign(est, { r: b.r, edificio: b.edificio, pantalla: b.pantalla, recuperado: true });
-      else if (e) { est.r = {}; return elegirEdificio(e); }
+      else if (e) { est.r = est.r._cuestionario ? { _cuestionario: est.r._cuestionario } : {}; return elegirEdificio(e); }
     } else if (b) {
       Object.assign(est, { r: b.r, edificio: b.edificio, pantalla: b.pantalla, recuperado: true });
     }

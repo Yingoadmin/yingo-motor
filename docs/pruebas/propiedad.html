@@ -17,7 +17,7 @@ const main = document.getElementById('contenido');
 const params = new URLSearchParams(location.search);
 const est = { pantalla: 'edificio', edificio: null, quien: null, tipo: null, unidad: params.get('unidad') || null,
   datos: {}, ficha: null, texto: '', que: null, dato: '', pide: null, acreditar: false, yo: null, enviada: null,
-  fe: null, edificios: [], acreditada: false };
+  fe: null, acreditada: false };
 const PLANTAS = ['Sótano', 'Bajo', 'Entreplanta', ...Array.from({ length: 15 }, (_, i) => `${i + 1}º`), 'Ático'];
 const OPCIONES_QUE = [
   ['datos', 'Aportar datos de la vivienda o del edificio', 'Reformas, certificado energético, ascensor, inspección técnica… Se muestran aparte y no cambian la nota.'],
@@ -42,25 +42,23 @@ const op = (grupo, valor, texto, ayuda, activo) => `<button type="button" class=
 
 // ── Pantallas ──
 function pintarEdificio() {
-  main.innerHTML = `<div><h1>¿De qué vivienda o edificio eres la propiedad?</h1><p class="sub">Escribe la calle y el número. Por ahora, Yingo cubre el barrio de Sol.</p></div>
+  main.innerHTML = `<div><h1>¿De qué vivienda o edificio eres la propiedad?</h1><p class="sub">Escribe la calle y el número. Yingo cubre los 21 distritos de Madrid capital.</p></div>
     ${est.yo ? '' : '<p class="aviso-cuenta">No necesitas cuenta para rellenarla. Solo te pediremos entrar al final, para enviarla.</p>'}
     <label class="campo">Dirección<input type="search" id="buscar" placeholder="Por ejemplo: Calle del Arenal 18" autocomplete="off"></label>
-    <div class="resultados" id="resultados"></div>`;
+    <div class="resultados oculto" id="resultados"></div>`;
   const inp = document.getElementById('buscar');
   const res = document.getElementById('resultados');
-  const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const pinta = () => {
-    const t = norm(inp.value).split(/\s+/).filter(Boolean);
-    const hits = est.edificios.filter((e) => t.every((w) => e.buscar.includes(w))).slice(0, 40);
-    res.innerHTML = hits.map((e) => `<button type="button" data-id="${e.edificio_id}">${esc(e.calle)}, ${esc(e.numero)}<br><small>${e.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio'}</small></button>`).join('')
-      || '<p class="ayuda" style="padding:10px 14px">No encuentro esa dirección.</p>';
-  };
-  inp.addEventListener('input', pinta);
+  let hits = [];
+  conectarBuscador(inp, (r) => {
+    hits = r.hits;
+    res.innerHTML = hits.map((e) => `<button type="button" data-id="${e.edificio_id}">${esc(e.calle)}, ${esc(e.numero)}<br><small>${tipoEdificio(e)} · ${esc(e.barrio)}, ${esc(e.distrito)}</small></button>`).join('')
+      || (r.texto ? `<p class="ayuda" role="status" style="padding:10px 14px">${esc(textoBuscador(r))}</p>` : '');
+    res.classList.toggle('oculto', !r.texto);
+  }, 20);
   res.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button[data-id]');
-    if (b) await elegirEdificio(est.edificios.find((e) => String(e.edificio_id) === b.dataset.id));
+    if (b) await elegirEdificio(hits.find((e) => String(e.edificio_id) === b.dataset.id));
   });
-  pinta();
   inp.focus();
 }
 
@@ -235,8 +233,11 @@ async function pintarRevisar() {
   document.getElementById('c1').onchange = chk; document.getElementById('c2').onchange = chk;
   chk();
   if (!est.yo) {
-    formularioEntrar(document.getElementById('entrar-aqui'), async () => { est.yo = await llamar('yo'); pintarCabecera('la propiedad', est.yo); await comprobarAcreditada(); pintar(); },
-      'Entra con tu correo y tu contraseña para enviarla. Lo que has escrito sigue aquí. Si aún no tienes cuenta: en esta versión de pruebas las cuentas se crean por invitación, así que pídesela a quien te pasó el enlace.');
+    const caja = document.getElementById('entrar-aqui');
+    const alEntrar = async () => { est.yo = await llamar('yo'); pintarCabecera('la propiedad', est.yo); await comprobarAcreditada(); pintar(); };
+    const conClave = () => formularioEntrar(caja, alEntrar, 'Entra con tu correo y tu contraseña para enviarla. Lo que has escrito sigue aquí.');
+    formularioCorreo(caja, alEntrar, { crear: true, boton: 'Enviarme el enlace', volver: conClave,
+      texto: 'Para enviarla, confirma tu correo: te mandamos un enlace, sin contraseña. Lo que has escrito sigue aquí. Nunca publicamos tu correo.' });
   }
   document.getElementById('atras').onclick = () => { est.pantalla = necesitaAcreditar() && !est.acreditada ? 'acreditar' : 'detalle'; pintar(); };
   b.onclick = async () => {
@@ -306,12 +307,8 @@ async function arrancar() {
   est.yo = await quienSoy();
   pintarCabecera('la propiedad', est.yo);
   try {
-    const { data, error } = await sb.from('mapa_a1').select('edificio_id,calle,numero,tipo').order('calle').order('numero').limit(1000);
-    if (error) throw new Error(error.message);
-    const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    est.edificios = ordenarDirecciones(data).map((e) => ({ ...e, buscar: norm(`${e.calle} ${e.numero}`) }));
     const pedido = params.get('edificio');
-    const e = pedido && est.edificios.find((x) => String(x.edificio_id) === pedido);
+    const e = pedido && await edificioPorId(pedido);
     if (e) return elegirEdificio(e);
     pintar();
   } catch (e) {

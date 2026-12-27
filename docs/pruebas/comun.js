@@ -53,10 +53,34 @@ const PAGINAS_INFO = [
   ['tus-derechos.html', 'Tus derechos', 'Retirar, borrar, descargar y desistir'],
 ];
 
-// Direcciones en orden natural: calle y, dentro de la calle, 2 antes que 10
-function ordenarDirecciones(lista) {
-  return [...lista].sort((a, b) => String(a.calle).localeCompare(String(b.calle), 'es')
-    || String(a.numero).localeCompare(String(b.numero), 'es', { numeric: true }));
+// Buscador de direcciones de toda la ciudad: busca el servidor, no la página.
+//   alCambiar({ texto, hits, buscando, error }) se llama mientras se escribe
+const ZONA = 'Madrid capital';
+const tipoEdificio = (e) => (e.tipo === 'unifamiliar' ? 'Casa unifamiliar' : 'Edificio');
+function conectarBuscador(input, alCambiar, limite = 8) {
+  let turno = 0; let espera = null;
+  const busca = async () => {
+    const texto = input.value.trim();
+    const mio = ++turno;
+    if (texto.length < 2) { alCambiar({ texto: '', hits: [] }); return; }
+    alCambiar({ texto, hits: [], buscando: true });
+    try {
+      const hits = await llamar('buscar_direcciones', { p_texto: texto, p_limite: limite });
+      if (mio === turno) alCambiar({ texto, hits });
+    } catch (e) {
+      if (mio === turno) alCambiar({ texto, hits: [], error: 'No puedo buscar ahora mismo. Inténtalo de nuevo en unos minutos.' });
+    }
+  };
+  input.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(busca, 180); });
+}
+// Texto cuando no hay resultados que enseñar
+const textoBuscador = (r) => (r.error ? r.error : r.buscando ? 'Buscando…' : r.texto ? `No encuentro esa dirección en ${ZONA}. Prueba con la calle y el número.` : '');
+// Un edificio por su número interno (al venir desde el mapa)
+async function edificioPorId(id) {
+  if (!/^\d+$/.test(String(id || ''))) return null;
+  const { data, error } = await sb.from('mapa_a1').select('edificio_id,calle,numero,tipo').eq('edificio_id', id);
+  if (error) throw new Error('No hay conexión con Yingo ahora mismo. Inténtalo de nuevo en unos minutos.');
+  return data[0] || null;
 }
 
 // Llama a una función de la base de datos y devuelve su resultado, o lanza un error legible
@@ -146,7 +170,11 @@ function formularioEntrar(donde, alEntrar, texto = 'Entra con tu correo y tu con
       <label class="campo">Contraseña<input type="password" name="clave" autocomplete="current-password" required></label>
       <div class="error" id="error-entrar" role="alert"></div>
       <button class="boton" type="submit">Entrar</button>
+      <p class="ayuda" style="margin:0">¿No tienes contraseña? <button type="button" class="enlace" id="entrar-sin-clave">Entra con un enlace a tu correo</button></p>
     </form>`;
+  donde.querySelector('#entrar-sin-clave').onclick = () => formularioCorreo(donde, alEntrar, {
+    texto: 'Te mandamos un enlace para entrar, sin contraseña. Sirve si enviaste una ficha rápida solo con tu correo.',
+    volver: () => formularioEntrar(donde, alEntrar, texto) });
   const f = donde.querySelector('#form-entrar');
   f.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -178,4 +206,100 @@ async function montarPaginaInfo(titulo, actual) {
   const yo = await quienSoy();
   if (yo) pintarCabecera(titulo, yo, actual);
   return yo;
+}
+
+// Entrar (o crear la cuenta) solo con el correo: Yingo manda un correo con un enlace y un código.
+// Sirve el enlace (en este mismo navegador) o el código (en cualquier dispositivo).
+//   crear: si no hay cuenta con ese correo, se crea (cuestionario rápido); si no, avisa
+//   volver: si se da, muestra «Entrar con contraseña» para volver al otro formulario
+function formularioCorreo(donde, alEntrar, { crear = false, texto = '', boton = 'Enviarme el enlace', volver = null } = {}) {
+  let correo = '';
+  let hecho = false;
+  const listo = async () => { if (hecho) return; hecho = true; try { sub?.data?.subscription?.unsubscribe(); } catch (e) {} await alEntrar(); };
+  // Si se abre el enlace en otra pestaña de este navegador, esta también se entera
+  const sub = sb.auth.onAuthStateChange((evento, s) => { if (evento === 'SIGNED_IN' && s && correo) setTimeout(listo, 0); });
+  const redirige = location.origin + location.pathname + (location.search.includes('continuar=1') ? location.search : (location.search ? location.search + '&' : '?') + 'continuar=1');
+  const pedir = () => {
+    donde.innerHTML = `<form class="tarjeta" id="form-correo" autocomplete="on">
+        <h2 id="entrar">${crear ? 'Tu correo' : 'Entrar con un enlace'}</h2>
+        ${texto ? `<p class="ayuda" style="margin:0">${texto}</p>` : ''}
+        <label class="campo">Correo<input type="email" name="correo" autocomplete="email" required value="${esc(correo)}"></label>
+        <div class="error" role="alert"></div>
+        <button class="boton" type="submit">${esc(boton)}</button>
+        ${volver ? '<p class="ayuda" style="margin:0">¿Tienes contraseña? <button type="button" class="enlace" data-volver>Entra con tu contraseña</button></p>' : ''}
+      </form>`;
+    const f = donde.querySelector('#form-correo');
+    f.querySelector('[data-volver]')?.addEventListener('click', () => { try { sub?.data?.subscription?.unsubscribe(); } catch (e) {} volver(); });
+    f.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const err = f.querySelector('.error');
+      err.textContent = '';
+      const b = f.querySelector('button[type=submit]');
+      b.disabled = true;
+      correo = f.correo.value.trim();
+      try {
+        const { error } = await sb.auth.signInWithOtp({ email: correo, options: { shouldCreateUser: crear, emailRedirectTo: redirige } });
+        if (error) {
+          const m = error.message || '';
+          if (/signups? not allowed|not found|user not found/i.test(m)) throw new Error(crear ? 'Ahora mismo no se pueden crear cuentas nuevas. Inténtalo más tarde.' : 'No hay ninguna cuenta con ese correo.');
+          if (/rate|seconds|too many/i.test(m)) throw new Error('Has pedido varios correos seguidos. Espera un minuto y vuelve a intentarlo.');
+          throw new Error(m);
+        }
+        codigo();
+      } catch (e) { err.textContent = e.message; b.disabled = false; }
+    });
+  };
+  const codigo = () => {
+    donde.innerHTML = `<form class="tarjeta" id="form-codigo" autocomplete="on">
+        <h2 id="entrar">Mira tu correo</h2>
+        <p class="ayuda" style="margin:0">Te hemos enviado un correo a <b>${esc(correo)}</b>. Pulsa el enlace que trae o escribe aquí el código. Si no lo ves en unos minutos, mira en el correo no deseado.</p>
+        <label class="campo">Código<input type="text" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
+        <div class="error" role="alert"></div>
+        <button class="boton" type="submit">Confirmar</button>
+        <p class="ayuda" style="margin:0"><button type="button" class="enlace" data-otro>Cambiar el correo o pedir otro</button></p>
+      </form>`;
+    const f = donde.querySelector('#form-codigo');
+    f.querySelector('[data-otro]').onclick = pedir;
+    f.codigo.focus();
+    f.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const err = f.querySelector('.error');
+      err.textContent = '';
+      const b = f.querySelector('button[type=submit]');
+      b.disabled = true;
+      try {
+        const { error } = await sb.auth.verifyOtp({ email: correo, token: f.codigo.value.replace(/\s/g, ''), type: 'email' });
+        if (error) throw new Error('El código no es correcto o ha caducado. Pide otro.');
+        await listo();
+      } catch (e) { err.textContent = e.message; b.disabled = false; }
+    });
+  };
+  pedir();
+}
+
+// Elegir contraseña (para el cuestionario completo, si la cuenta se creó solo con el correo)
+function formularioClave(donde, alTerminar, texto = '') {
+  donde.innerHTML = `<form class="tarjeta" id="form-clave" autocomplete="on">
+      <h2>Elige una contraseña</h2>
+      ${texto ? `<p class="ayuda" style="margin:0">${texto}</p>` : ''}
+      <label class="campo">Contraseña <span class="ayuda">(8 caracteres o más)</span><input type="password" name="clave" autocomplete="new-password" minlength="8" required></label>
+      <label class="campo">Repítela<input type="password" name="clave2" autocomplete="new-password" minlength="8" required></label>
+      <div class="error" role="alert"></div>
+      <button class="boton" type="submit">Guardar la contraseña</button>
+    </form>`;
+  const f = donde.querySelector('#form-clave');
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const err = f.querySelector('.error');
+    err.textContent = '';
+    if (f.clave.value.length < 8) { err.textContent = 'La contraseña tiene que tener 8 caracteres o más.'; return; }
+    if (f.clave.value !== f.clave2.value) { err.textContent = 'Las dos contraseñas no coinciden.'; return; }
+    const b = f.querySelector('button');
+    b.disabled = true;
+    try {
+      const { error } = await sb.auth.updateUser({ password: f.clave.value });
+      if (error) throw new Error(/weak|short|characters/i.test(error.message) ? 'Esa contraseña es demasiado débil. Prueba con otra más larga.' : error.message);
+      await alTerminar();
+    } catch (e) { err.textContent = e.message; b.disabled = false; }
+  });
 }
