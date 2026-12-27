@@ -557,6 +557,7 @@ async function irA(h) {
   const e = edificio(h.edificio_id);
   if (!e) return;
   res.classList.remove('visible');
+  caja.blur();   // la barra vuelve a quedar por debajo de la ficha
   caja.value = `${h.calle}, ${h.numero}`;
   mapa.flyTo({ center: [e.lon, e.lat], zoom: Math.max(mapa.getZoom(), 17), speed: 2 });
   abrirFicha(e.id);
