@@ -1,11 +1,12 @@
 """Convierte el Excel YCI (fuente única de verdad, decisión D06) en datos/criterios.json.
 
-Uso:  python3 herramientas/excel_a_json.py fuentes/YCI_v2.3_MVP.xlsx datos/criterios.json
+Uso:  python3 herramientas/excel_a_json.py fuentes/YCI_v2.4_MVP.xlsx datos/criterios.json
 
 Lee del Excel: los criterios (bloque, impacto, signo, a qué tipologías aplican, texto del baremo),
 las penalizaciones mantenidas, los textos de los sellos y, desde la v2.2, la hoja «Índice Yingo»
 (curva de cada criterio de la nota del sitio y lo que puede restar como mucho, decisiones D29 y D30). Los pesos se calculan aquí con la misma
-regla que la fórmula del Excel: Alto 3 · Medio 2 · Bajo 1 · Dato/Filtro 0.
+regla que la fórmula del Excel: Alto 3 · Medio 2 · Bajo 1 · Dato/Filtro 0. Desde la v2.4, la columna T dice qué
+preguntas se hacen también en el cuestionario corto.
 """
 import json
 import sys
@@ -49,6 +50,7 @@ def main(ruta_excel, ruta_json):
             "signo": signo,
             "pesoBruto": peso,
             "baremoTexto": fila[15],
+            "corto": si(fila[19]) if len(fila) > 19 else False,
         })
 
     penalizaciones = []
