@@ -1,6 +1,6 @@
 {
- "version": "YINGO CRITERIA INDEX · v2.3 MVP",
- "origen": "YCI_v2.3_MVP.xlsx",
+ "version": "YINGO CRITERIA INDEX · v2.4 MVP",
+ "origen": "YCI_v2.4_MVP.xlsx",
  "criterios": [
   {
    "id": "F01",
@@ -19,7 +19,8 @@
    "impacto": "Alto",
    "signo": "Filtro",
    "pesoBruto": 0,
-   "baremoTexto": "Determina el tipo de ficha"
+   "baremoTexto": "Determina el tipo de ficha",
+   "corto": true
   },
   {
    "id": "F02",
@@ -38,7 +39,8 @@
    "impacto": "Alto",
    "signo": "Filtro",
    "pesoBruto": 0,
-   "baremoTexto": "Sí → NO se publica ficha; respuestas solo en agregados anónimos de zona. No → flujo normal"
+   "baremoTexto": "Sí → NO se publica ficha; respuestas solo en agregados anónimos de zona. No → flujo normal",
+   "corto": true
   },
   {
    "id": "F03",
@@ -57,7 +59,8 @@
    "impacto": "Medio",
    "signo": "Dato",
    "pesoBruto": 0,
-   "baremoTexto": "Antigüedad de la opinión: caducidad y peso en β"
+   "baremoTexto": "Antigüedad de la opinión: caducidad y peso en β",
+   "corto": true
   },
   {
    "id": "F04",
@@ -76,7 +79,8 @@
    "impacto": "Medio",
    "signo": "Dato",
    "pesoBruto": 0,
-   "baremoTexto": "Contexto; nunca se publica junto a un nombre"
+   "baremoTexto": "Contexto; nunca se publica junto a un nombre",
+   "corto": false
   },
   {
    "id": "F05",
@@ -95,7 +99,8 @@
    "impacto": "Alto",
    "signo": "Dato",
    "pesoBruto": 0,
-   "baremoTexto": "Ancla de la ficha. Se publica siempre con piso y puerta (decisión 9 nov 2026)"
+   "baremoTexto": "Ancla de la ficha. Se publica siempre con piso y puerta (decisión 9 nov 2026)",
+   "corto": false
   },
   {
    "id": "F06",
@@ -114,7 +119,8 @@
    "impacto": "Alto",
    "signo": "Filtro",
    "pesoBruto": 0,
-   "baremoTexto": "Antiguo propietario → solo responde el bloque A2 (no el B). Fecha de la relación con la vivienda obligatoria"
+   "baremoTexto": "Antiguo propietario → solo responde el bloque A2 (no el B). Fecha de la relación con la vivienda obligatoria",
+   "corto": true
   },
   {
    "id": "Z01",
@@ -133,7 +139,8 @@
    "impacto": "Alto",
    "signo": "Positivo",
    "pesoBruto": 3,
-   "baremoTexto": "Curva continua: ≤200 m → 10 · 400 → 8 · 800 → 4 · 1.200 → 1 · ≥1.600 → 0. En el índice resta hasta un 25 %"
+   "baremoTexto": "Curva continua: ≤200 m → 10 · 400 → 8 · 800 → 4 · 1.200 → 1 · ≥1.600 → 0. En el índice resta hasta un 25 %",
+   "corto": false
   },
   {
    "id": "Z02",
@@ -152,7 +159,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Curva continua: ≤150 m → 10 · 300 → 7 · 500 → 3 · ≥800 → 0. En el índice resta hasta un 10 %"
+   "baremoTexto": "Curva continua: ≤150 m → 10 · 300 → 7 · 500 → 3 · ≥800 → 0. En el índice resta hasta un 10 %",
+   "corto": false
   },
   {
    "id": "Z03",
@@ -171,7 +179,8 @@
    "impacto": "Alto",
    "signo": "Negativo",
    "pesoBruto": 3,
-   "baremoTexto": "Curva continua: ≤50 dB → 10 · 55 → 8 · 60 → 5,5 · 65 → 3 · 70 → 1 · ≥75 → 0. En el índice resta hasta un 25 %"
+   "baremoTexto": "Curva continua: ≤50 dB → 10 · 55 → 8 · 60 → 5,5 · 65 → 3 · 70 → 1 · ≥75 → 0. En el índice resta hasta un 25 %",
+   "corto": false
   },
   {
    "id": "Z04",
@@ -190,7 +199,8 @@
    "impacto": "Medio",
    "signo": "Negativo",
    "pesoBruto": 2,
-   "baremoTexto": "Curva continua (OMS 2021: 10 µg/m³): ≤10 → 10 · 20 → 7 · 30 → 4 · 40 → 1 · ≥50 → 0. En el índice resta hasta un 15 %"
+   "baremoTexto": "Curva continua (OMS 2021: 10 µg/m³): ≤10 → 10 · 20 → 7 · 30 → 4 · 40 → 1 · ≥50 → 0. En el índice resta hasta un 15 %",
+   "corto": false
   },
   {
    "id": "Z05",
@@ -209,7 +219,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Curva continua: ≤100 m → 10 · 300 → 8 · 600 → 5 · 1.000 → 2 · ≥1.500 → 0. En el índice resta hasta un 10 %"
+   "baremoTexto": "Curva continua: ≤100 m → 10 · 300 → 8 · 600 → 5 · 1.000 → 2 · ≥1.500 → 0. En el índice resta hasta un 10 %",
+   "corto": false
   },
   {
    "id": "Z06",
@@ -228,7 +239,8 @@
    "impacto": "Alto",
    "signo": "Positivo",
    "pesoBruto": 3,
-   "baremoTexto": "Curva continua: ≤300 m → 10 · 600 → 8 · 1.000 → 5 · 1.500 → 2 · ≥2.000 → 0. En el índice resta hasta un 15 %"
+   "baremoTexto": "Curva continua: ≤300 m → 10 · 600 → 8 · 1.000 → 5 · 1.500 → 2 · ≥2.000 → 0. En el índice resta hasta un 15 %",
+   "corto": false
   },
   {
    "id": "Z07",
@@ -247,7 +259,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Curva continua: ≤300 m → 10 · 600 → 7 · 1.000 → 3 · ≥1.500 → 0. En el índice resta hasta un 10 %"
+   "baremoTexto": "Curva continua: ≤300 m → 10 · 600 → 7 · 1.000 → 3 · ≥1.500 → 0. En el índice resta hasta un 10 %",
+   "corto": false
   },
   {
    "id": "Z08",
@@ -266,7 +279,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Curva continua para cada distancia y media de las dos: ≤150 m → 10 · 300 → 8 · 600 → 4 · ≥1.000 → 0. En el índice resta hasta un 10 %"
+   "baremoTexto": "Curva continua para cada distancia y media de las dos: ≤150 m → 10 · 300 → 8 · 600 → 4 · ≥1.000 → 0. En el índice resta hasta un 10 %",
+   "corto": false
   },
   {
    "id": "Z09",
@@ -285,7 +299,8 @@
    "impacto": "Alto",
    "signo": "Negativo",
    "pesoBruto": 3,
-   "baremoTexto": "Curva continua: 0 → 10 · 1 → 9 · 3 → 7 · 6 → 4,5 · 10 → 2 · ≥20 → 0. En el índice resta hasta un 15 %"
+   "baremoTexto": "Curva continua: 0 → 10 · 1 → 9 · 3 → 7 · 6 → 4,5 · 10 → 2 · ≥20 → 0. En el índice resta hasta un 15 %",
+   "corto": false
   },
   {
    "id": "Z10",
@@ -304,7 +319,8 @@
    "impacto": "Medio",
    "signo": "Dato",
    "pesoBruto": 0,
-   "baremoTexto": "Contexto del mapa y del esfuerzo; no puntúa"
+   "baremoTexto": "Contexto del mapa y del esfuerzo; no puntúa",
+   "corto": false
   },
   {
    "id": "Z11",
@@ -323,7 +339,8 @@
    "impacto": "Alto",
    "signo": "Dato",
    "pesoBruto": 0,
-   "baremoTexto": "Se compara con E01 para el veredicto de precio; no puntúa"
+   "baremoTexto": "Se compara con E01 para el veredicto de precio; no puntúa",
+   "corto": false
   },
   {
    "id": "Z12",
@@ -342,7 +359,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Curva continua según la normativa: 1900 → 2,5 · 1940 → 3 · 1979 → 4 · 1988 → 5,5 · 2006 → 7 · 2009 → 8,5 · 2015 → 9,3 · 2021 → 10. En el índice resta hasta un 20 %"
+   "baremoTexto": "Curva continua según la normativa: 1900 → 2,5 · 1940 → 3 · 1979 → 4 · 1988 → 5,5 · 2006 → 7 · 2009 → 8,5 · 2015 → 9,3 · 2021 → 10. En el índice resta hasta un 20 %",
+   "corto": false
   },
   {
    "id": "Z13",
@@ -361,7 +379,8 @@
    "impacto": "Medio",
    "signo": "Dato",
    "pesoBruto": 0,
-   "baremoTexto": "Denominador de €/m² y de energía/m²; no puntúa"
+   "baremoTexto": "Denominador de €/m² y de energía/m²; no puntúa",
+   "corto": false
   },
   {
    "id": "Z14",
@@ -380,7 +399,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "A 10 · B 9 · C 7,5 · D 6 · E 4 · F 2 · G 0 · sin dato → no puntúa"
+   "baremoTexto": "A 10 · B 9 · C 7,5 · D 6 · E 4 · F 2 · G 0 · sin dato → no puntúa",
+   "corto": false
   },
   {
    "id": "Z15",
@@ -399,16 +419,17 @@
    "impacto": "Alto",
    "signo": "Dato",
    "pesoBruto": 0,
-   "baremoTexto": "No residencial → penalización P01"
+   "baremoTexto": "No residencial → penalización P01",
+   "corto": false
   },
   {
-   "id": "V01",
+   "id": "V16",
    "bloque": "A2",
    "seccion": "Vivienda (inquilino o antiguo propietario)",
-   "pregunta": "Luz natural en la vivienda (0–10)",
+   "pregunta": "Orientación de las ventanas principales",
    "fuente": "Inquilino / antiguo propietario",
    "fuenteConcreta": "Cuestionario",
-   "tipoRespuesta": "Escala 0–10",
+   "tipoRespuesta": "Sur / este u oeste / norte / solo a un patio interior / no lo sé",
    "obligatoria": true,
    "aplica": {
     "piso": true,
@@ -418,7 +439,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Escala directa"
+   "baremoTexto": "Sur → 10 · este u oeste → 7 · norte → 4 · solo a un patio interior → 2 · no lo sé → no puntúa",
+   "corto": false
   },
   {
    "id": "V02",
@@ -437,7 +459,8 @@
    "impacto": "Bajo",
    "signo": "Positivo",
    "pesoBruto": 1,
-   "baremoTexto": "Sí → 10 · No → 3"
+   "baremoTexto": "Sí → 10 · No → 3",
+   "corto": false
   },
   {
    "id": "V03",
@@ -456,7 +479,8 @@
    "impacto": "Medio",
    "signo": "Dato",
    "pesoBruto": 0,
-   "baremoTexto": "Contexto para confort y energía; no puntúa"
+   "baremoTexto": "Contexto para confort y energía; no puntúa",
+   "corto": false
   },
   {
    "id": "V04",
@@ -475,16 +499,17 @@
    "impacto": "Bajo",
    "signo": "Positivo",
    "pesoBruto": 1,
-   "baremoTexto": "Ambas → 10 · una → 5 · ninguna → 0"
+   "baremoTexto": "Ambas → 10 · una → 5 · ninguna → 0",
+   "corto": false
   },
   {
-   "id": "V05",
+   "id": "V17",
    "bloque": "A2",
    "seccion": "Vivienda (inquilino o antiguo propietario)",
-   "pregunta": "Estado general y calidades (0–10)",
+   "pregunta": "Calidades percibidas de la vivienda (suelos, carpinterías, cocina y baño)",
    "fuente": "Inquilino / antiguo propietario",
    "fuenteConcreta": "Cuestionario",
-   "tipoRespuesta": "Escala 0–10",
+   "tipoRespuesta": "Buenas / normales / malas / no lo sé",
    "obligatoria": true,
    "aplica": {
     "piso": true,
@@ -494,7 +519,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Escala directa"
+   "baremoTexto": "Buenas → 10 · normales → 7 · malas → 2 · no lo sé → no puntúa",
+   "corto": true
   },
   {
    "id": "V06",
@@ -513,7 +539,8 @@
    "impacto": "Alto",
    "signo": "Negativo",
    "pesoBruto": 3,
-   "baremoTexto": "No → 10 · leves → 5 · graves → 0"
+   "baremoTexto": "No → 10 · leves → 5 · graves → 0",
+   "corto": true
   },
   {
    "id": "V07",
@@ -532,7 +559,8 @@
    "impacto": "Medio",
    "signo": "Dato",
    "pesoBruto": 0,
-   "baremoTexto": "Contexto del precio; no puntúa"
+   "baremoTexto": "Contexto del precio; no puntúa",
+   "corto": false
   },
   {
    "id": "V08",
@@ -551,7 +579,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Sí → 10 · No y planta ≤1 → 8 · No y 2–3 → 4 · No y ≥4 → 1"
+   "baremoTexto": "Sí → 10 · No y planta ≤1 → 8 · No y 2–3 → 4 · No y ≥4 → 1",
+   "corto": false
   },
   {
    "id": "V09",
@@ -570,7 +599,8 @@
    "impacto": "Alto",
    "signo": "Positivo",
    "pesoBruto": 3,
-   "baremoTexto": "Escala directa"
+   "baremoTexto": "Escala directa",
+   "corto": true
   },
   {
    "id": "V10",
@@ -589,7 +619,8 @@
    "impacto": "Alto",
    "signo": "Positivo",
    "pesoBruto": 3,
-   "baremoTexto": "Escala directa"
+   "baremoTexto": "Escala directa",
+   "corto": true
   },
   {
    "id": "V11",
@@ -608,7 +639,8 @@
    "impacto": "Alto",
    "signo": "Negativo",
    "pesoBruto": 3,
-   "baremoTexto": "Ninguna → 10 · pequeña (<1.000 €) → 6 · grande → 2 · no sé → no puntúa"
+   "baremoTexto": "Ninguna → 10 · pequeña (<1.000 €) → 6 · grande → 2 · no sé → no puntúa",
+   "corto": false
   },
   {
    "id": "V12",
@@ -627,36 +659,38 @@
    "impacto": "Alto",
    "signo": "Positivo",
    "pesoBruto": 3,
-   "baremoTexto": "Favorable → 10 · desfavorable con obras hechas → 6 · desfavorable pendiente → 1 · no sé → no puntúa"
+   "baremoTexto": "Favorable → 10 · desfavorable con obras hechas → 6 · desfavorable pendiente → 1 · no sé → no puntúa",
+   "corto": false
   },
   {
-   "id": "V13",
+   "id": "V18",
    "bloque": "A2",
    "seccion": "Edificio (aportaciones)",
-   "pregunta": "Estado de cubierta, fachada y bajantes (0–10)",
+   "pregunta": "Calidades percibidas del edificio (portal, escalera y fachada)",
    "fuente": "Inquilino / antiguo propietario",
    "fuenteConcreta": "Cuestionario",
-   "tipoRespuesta": "Escala 0–10",
-   "obligatoria": false,
+   "tipoRespuesta": "Buenas / normales / malas / no lo sé",
+   "obligatoria": true,
    "aplica": {
     "piso": true,
     "habitacion": true,
-    "unifamiliar": true
+    "unifamiliar": false
    },
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Escala directa"
+   "baremoTexto": "Buenas → 10 · normales → 7 · malas → 2 · no lo sé → no puntúa",
+   "corto": false
   },
   {
-   "id": "V14",
+   "id": "V19",
    "bloque": "A2",
    "seccion": "Vivienda (inquilino o antiguo propietario)",
-   "pregunta": "Aislamiento térmico y acústico de la vivienda (0–10)",
+   "pregunta": "Ventanas: doble acristalamiento o cristal sencillo",
    "fuente": "Inquilino / antiguo propietario",
    "fuenteConcreta": "Cuestionario",
-   "tipoRespuesta": "Escala 0–10",
-   "obligatoria": false,
+   "tipoRespuesta": "Doble en toda la vivienda / doble en parte / sencillo / no lo sé",
+   "obligatoria": true,
    "aplica": {
     "piso": true,
     "habitacion": true,
@@ -665,7 +699,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Escala directa"
+   "baremoTexto": "Doble acristalamiento en toda la vivienda → 10 · en parte → 6 · cristal sencillo → 2 · no lo sé → no puntúa",
+   "corto": false
   },
   {
    "id": "V15",
@@ -684,7 +719,8 @@
    "impacto": "Medio",
    "signo": "Negativo",
    "pesoBruto": 2,
-   "baremoTexto": "No → 10 · puntuales → 5 · recurrentes → 0"
+   "baremoTexto": "No → 10 · puntuales → 5 · recurrentes → 0",
+   "corto": false
   },
   {
    "id": "E01",
@@ -703,7 +739,8 @@
    "impacto": "Alto",
    "signo": "Dato",
    "pesoBruto": 0,
-   "baremoTexto": "Se publica en rangos; alimenta el veredicto vs Z11"
+   "baremoTexto": "Se publica en rangos; alimenta el veredicto vs Z11",
+   "corto": true
   },
   {
    "id": "E02",
@@ -722,7 +759,8 @@
    "impacto": "Alto",
    "signo": "Negativo",
    "pesoBruto": 3,
-   "baremoTexto": "≤ índice → 10 · hasta +3 pp → 5 · > +3 pp → 0 · sin renovación → no puntúa"
+   "baremoTexto": "≤ índice → 10 · hasta +3 pp → 5 · > +3 pp → 0 · sin renovación → no puntúa",
+   "corto": false
   },
   {
    "id": "E03",
@@ -741,7 +779,8 @@
    "impacto": "Alto",
    "signo": "Negativo",
    "pesoBruto": 3,
-   "baremoTexto": "≤1 → 10 · 2 → 7 · 3 → 4 · >3 → 0"
+   "baremoTexto": "≤1 → 10 · 2 → 7 · 3 → 4 · >3 → 0",
+   "corto": true
   },
   {
    "id": "E04",
@@ -760,7 +799,8 @@
    "impacto": "Alto",
    "signo": "Negativo",
    "pesoBruto": 3,
-   "baremoTexto": "No → 10 · Sí → 0"
+   "baremoTexto": "No → 10 · Sí → 0",
+   "corto": true
   },
   {
    "id": "E05",
@@ -779,7 +819,8 @@
    "impacto": "Medio",
    "signo": "Negativo",
    "pesoBruto": 2,
-   "baremoTexto": "Por m² (Z13): ≤1 → 10 · ≤1,5 → 7 · ≤2,5 → 4 · >2,5 → 1 (a calibrar)"
+   "baremoTexto": "Por m² (Z13): ≤1 → 10 · ≤1,5 → 7 · ≤2,5 → 4 · >2,5 → 1 (a calibrar)",
+   "corto": false
   },
   {
    "id": "E06",
@@ -798,7 +839,8 @@
    "impacto": "Medio",
    "signo": "Negativo",
    "pesoBruto": 2,
-   "baremoTexto": "Mismos tramos que E05 (a calibrar)"
+   "baremoTexto": "Mismos tramos que E05 (a calibrar)",
+   "corto": false
   },
   {
    "id": "E07",
@@ -817,7 +859,8 @@
    "impacto": "Alto",
    "signo": "Positivo",
    "pesoBruto": 3,
-   "baremoTexto": "<1 semana → 10 · 1–4 semanas → 6 · >1 mes → 2 · nunca → 0 · no hubo → no puntúa"
+   "baremoTexto": "<1 semana → 10 · 1–4 semanas → 6 · >1 mes → 2 · nunca → 0 · no hubo → no puntúa",
+   "corto": true
   },
   {
    "id": "E08",
@@ -836,7 +879,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Escala directa"
+   "baremoTexto": "Escala directa",
+   "corto": false
   },
   {
    "id": "E09",
@@ -855,7 +899,8 @@
    "impacto": "Alto",
    "signo": "Positivo",
    "pesoBruto": 3,
-   "baremoTexto": "Completa → 10 · parcial justificada → 7 · parcial sin justificar → 2 · no → 0 · en curso → no puntúa"
+   "baremoTexto": "Completa → 10 · parcial justificada → 7 · parcial sin justificar → 2 · no → 0 · en curso → no puntúa",
+   "corto": false
   },
   {
    "id": "E10",
@@ -874,7 +919,8 @@
    "impacto": "Alto",
    "signo": "Positivo",
    "pesoBruto": 3,
-   "baremoTexto": "Escala directa"
+   "baremoTexto": "Escala directa",
+   "corto": true
   },
   {
    "id": "E11",
@@ -893,7 +939,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Escala directa"
+   "baremoTexto": "Escala directa",
+   "corto": false
   },
   {
    "id": "E12",
@@ -912,7 +959,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Escala directa"
+   "baremoTexto": "Escala directa",
+   "corto": false
   },
   {
    "id": "E13",
@@ -931,7 +979,8 @@
    "impacto": "Alto",
    "signo": "Positivo",
    "pesoBruto": 3,
-   "baremoTexto": "Escala directa"
+   "baremoTexto": "Escala directa",
+   "corto": true
   },
   {
    "id": "E14",
@@ -950,7 +999,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Sí → 10 · no sé → 5 · no → 0"
+   "baremoTexto": "Sí → 10 · no sé → 5 · no → 0",
+   "corto": true
   },
   {
    "id": "E15",
@@ -969,7 +1019,8 @@
    "impacto": "Medio",
    "signo": "Dato",
    "pesoBruto": 0,
-   "baremoTexto": "No puntúa; resumen en la ficha"
+   "baremoTexto": "No puntúa; resumen en la ficha",
+   "corto": true
   },
   {
    "id": "E16",
@@ -988,7 +1039,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Vivienda habitual → 10 · temporada siendo tu vivienda habitual → 2 · sin contrato escrito → 0 · temporada porque solo la necesitabas unos meses → no puntúa · no lo sé → no puntúa"
+   "baremoTexto": "Vivienda habitual → 10 · temporada siendo tu vivienda habitual → 2 · sin contrato escrito → 0 · temporada porque solo la necesitabas unos meses → no puntúa · no lo sé → no puntúa",
+   "corto": false
   },
   {
    "id": "E17",
@@ -1007,7 +1059,8 @@
    "impacto": "Medio",
    "signo": "Positivo",
    "pesoBruto": 2,
-   "baremoTexto": "Sí, sin problema → 10 · sí, con pegas → 4 · no, la propiedad lo impidió → 0 · no lo intenté → no puntúa · no lo sé → no puntúa"
+   "baremoTexto": "Sí, sin problema → 10 · sí, con pegas → 4 · no, la propiedad lo impidió → 0 · no lo intenté → no puntúa · no lo sé → no puntúa",
+   "corto": false
   }
  ],
  "penalizaciones": [
