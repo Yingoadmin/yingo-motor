@@ -63,3 +63,17 @@ Recalcula la nota A1 de los mismos 38.289 edificios con el índice Yingo (regist
 
 Usa los edificios del `c1_catastro.py` de la carga de los 5 distritos. Los CSV se importan en el mismo orden que en esa carga.
 
+## Madrid capital en la versión de pruebas (`carga_madrid/`, 27/12/2026)
+
+Los 21 distritos: 111.118 edificios con viviendas. Solo para el proyecto de pruebas, con su modelo de datos (una sola copia del desglose por edificio: unos 1,7 KB). Los 38.289 edificios del piloto conservan su número. Mismas reglas que la carga del índice Yingo, con dos cambios: OpenStreetMap se lee de la respuesta original de Overpass, y un vertedero de OpenStreetMap solo cuenta si mide 1 ha o más.
+
+| Script o programa | Qué hace |
+|---|---|
+| `m1_catastro.py` | Edificios con al menos una vivienda en todo el término municipal |
+| `m2_a1_datos.py`, `osm_bruto.py`, `estimar.py` y `serpavi.py` | Distrito, sección censal, nombre oficial de la calle y datos del sitio de cada edificio |
+| `m3_motor.mjs` | Nota del sitio con el motor v0.5, sin modificarlo |
+| `m4_salidas.py` | Tres CSV compactos (una fila por edificio), el archivo de los edificios del mapa (`docs/pruebas/madrid_edificios.json`) y una copia de referencia para comprobar la carga |
+| `m6_zonas.py` | Los otros dos niveles del mapa (`madrid_barrios.json` y `madrid_zonas.json`): nota media de los edificios de cada barrio y de cada sección censal, con el contorno recortado a la parte habitada. Se ejecuta antes del `m5` |
+| `m5_vista_previa.py` | Una sola página HTML con el mapa y todas las fichas dentro, para abrirla sin conexión a la base de datos |
+| `08_madrid_entero.sql` | Antes de los CSV: buscador de direcciones en el servidor y tabla de paso `carga_madrid`. Un disparador convierte cada fila importada en su edificio y su nota |
+| `09_madrid_comprobar.sql` | Después de los CSV: comprueba que no falta ningún edificio, crea el índice del buscador, recalcula las viviendas con fichas y quita la tabla de paso |
