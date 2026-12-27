@@ -26,12 +26,12 @@ const inquilino = (extra = {}) => ({
   id: 'f1', unidad: '4ºA', rol: 'inquilino', nivel: '2A', tipo: 'piso', planta: 4,
   // Índice Yingo en A2 y B (D36): factor = 1 − resta × (1 − puntos/10); resta según el impacto del
   // Excel: Alto 20 %, Medio 12 %, Bajo 6 %.
-  // A2: V01 8 (Medio) → 0,976 · V06 leves → 5 (Alto) → 0,90 · V08 sin ascensor en un 4º → 1 (Medio) → 0,892
+  // A2: V17 normales → 7 (Medio) → 0,964 · V06 leves → 5 (Alto) → 0,90 · V08 sin ascensor en un 4º → 1 (Medio) → 0,892
   // B:  E03 2 meses → 7 (Alto) → 0,94 · E04 no → 10 (Alto) → 1 · E13 6 (Alto) → 0,92
-  respuestas: { V01: 8, V06: 'Leves', V08: 'No', E03: 2, E04: 'No', E13: 6 },
+  respuestas: { V17: 'Normales', V06: 'Leves', V08: 'No', E03: 2, E04: 'No', E13: 6 },
   ...extra,
 });
-const A2_FICHA = 10 * 0.976 * 0.9 * 0.892; // 7,835: lo que dice la ficha
+const A2_FICHA = 10 * 0.964 * 0.9 * 0.892; // 7,739: lo que dice la ficha
 const B_FICHA = 10 * 0.94 * 1 * 0.92; // 8,648
 // Media bayesiana (D35): sin entorno, la previa es 6 y pesa como 3 fichas
 const bayes = (n, mediaFichas, previa = 6, k = 3) => (n * mediaFichas + k * previa) / (n + k);
@@ -49,8 +49,10 @@ test('el Excel y el código de los baremos coinciden', () => {
   }
 });
 
-test('recuento del Excel v2.3: 53 criterios, 39 puntúan, 11 en el índice Yingo', () => {
+test('recuento del Excel v2.4: 53 criterios, 39 puntúan, 11 en el índice Yingo', () => {
+  assert.equal(datos.version, 'YINGO CRITERIA INDEX · v2.4 MVP');
   assert.equal(datos.criterios.length, 53);
+  for (const viejo of ['V01', 'V05', 'V13', 'V14']) assert.ok(!datos.criterios.some((c) => c.id === viejo), `${viejo} sigue en el Excel`);
   assert.equal(datos.criterios.filter((c) => c.pesoBruto > 0).length, 39);
   assert.equal(datos.indiceYingo.criterios.length, 11);
   assert.ok(!datos.penalizaciones.some((p) => p.id === 'P02')); // P02 pasa al índice
@@ -117,7 +119,7 @@ test('solo datos públicos: hay nota del sitio y de compra, no de alquiler', () 
 test('una ficha: A2 y B parten de la previa y se acercan a lo que dice la ficha (D35, D36)', () => {
   const r = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [inquilino()], hoy: HOY }, datos);
   cerca(r.A2.media, A2_FICHA);
-  cerca(r.A2.exacto, bayes(1, A2_FICHA)); // (7,835 + 3 × 6) / 4 = 6,459
+  cerca(r.A2.exacto, bayes(1, A2_FICHA)); // (7,739 + 3 × 6) / 4 = 6,435
   cerca(r.B.media, B_FICHA);
   cerca(r.B.exacto, bayes(1, B_FICHA)); // (8,648 + 18) / 4 = 6,662
   assert.equal(r.B.previa.origen, 'sin datos');
@@ -218,7 +220,7 @@ test('el antiguo propietario solo aporta a A2', () => {
 
 test('subarriendo: la ficha cuenta para la vivienda (A2) y no para la gestión del alquiler (B) (D39)', () => {
   const principal = inquilino({ id: 'f1' });
-  const subarrendado = inquilino({ id: 'f2', nivel: 0, soloVivienda: true, respuestas: { V01: 4, E13: 0 } });
+  const subarrendado = inquilino({ id: 'f2', nivel: 0, soloVivienda: true, respuestas: { V17: 'Malas', E13: 0 } });
   const r = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [principal, subarrendado], hoy: HOY }, datos);
   assert.equal(r.A2.fichas, 2); // las dos cuentan para la vivienda
   assert.equal(r.B.fichas, 1); // solo la del inquilino principal cuenta para la gestión
@@ -226,9 +228,9 @@ test('subarriendo: la ficha cuenta para la vivienda (A2) y no para la gestión d
 });
 
 test('los elementos comunes valen para todo el edificio (L10)', () => {
-  const vecina = inquilino({ id: 'v', unidad: '1ºB', respuestas: { V15: 'Recurrentes', V01: 10 } });
+  const vecina = inquilino({ id: 'v', unidad: '1ºB', respuestas: { V15: 'Recurrentes', V17: 'Buenas' } });
   const r = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [inquilino(), vecina], hoy: HOY }, datos);
-  // V15 (plagas, Medio) entra con 0 → × 0,88; V01 de la vecina no entra porque es de su vivienda.
+  // V15 (plagas, Medio) entra con 0 → × 0,88; V17 de la vecina no entra porque es de su vivienda.
   // Cuentan 2 fichas (la propia y la de la vecina, por lo común).
   cerca(r.A2.exacto, bayes(2, A2_FICHA * 0.88));
 });
@@ -291,13 +293,13 @@ test('tipo de contrato y empadronamiento (D32): la temporada solo resta si era l
 
 
 test('fotos comprobadas: suben el peso de una ficha sin contrato y no cambian una con contrato (V04)', () => {
-  // Dos fichas sin verificar que dicen cosas distintas de V01 (8 y 0): con fotos, la primera pesa más.
-  const buena = (extra = {}) => inquilino({ id: 'b', nivel: 0, respuestas: { V01: 8 }, ...extra });
-  const mala = inquilino({ id: 'm', nivel: 0, respuestas: { V01: 0 } });
+  // Dos fichas sin verificar que dicen cosas distintas de V09 (8 y 0): con fotos, la primera pesa más.
+  const buena = (extra = {}) => inquilino({ id: 'b', nivel: 0, respuestas: { V09: 8 }, ...extra });
+  const mala = inquilino({ id: 'm', nivel: 0, respuestas: { V09: 0 } });
   const sin = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [buena(), mala], hoy: HOY }, datos);
   const con = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [buena({ fotos: true }), mala], hoy: HOY }, datos);
-  // V01 sin fotos: (0,50·8 + 0,50·0) / 1,00 = 4,0 · con fotos: (0,60·8 + 0,50·0) / 1,10 = 4,364
-  const v01 = (r) => r.A2.detalle.find((d) => d.id === 'V01').puntos;
+  // V09 sin fotos: (0,50·8 + 0,50·0) / 1,00 = 4,0 · con fotos: (0,60·8 + 0,50·0) / 1,10 = 4,364
+  const v01 = (r) => r.A2.detalle.find((d) => d.id === 'V09').puntos;
   cerca(v01(sin), 4.0);
   cerca(v01(con), 4.8 / 1.1);
   assert.ok(con.A2.media > sin.A2.media);
@@ -316,4 +318,48 @@ test('fiabilidad con pocas fichas según los años que cubren (D41)', () => {
   assert.equal(etiqueta(inquilino({ fechaEntrada: desde(10), fechaSalida: desde(4) })), 'Baja'); // 6 años (y salió hace 4: no caduca)
   assert.equal(etiqueta(inquilino({ fechaEntrada: desde(2) })), 'Insuficiente');
   assert.equal(etiqueta(inquilino()), 'Insuficiente'); // sin fechas
+});
+
+test('preguntas nuevas del YCI v2.4: orientación, calidades y ventanas, todas con «no lo sé»', () => {
+  assert.equal(BAREMOS.V16.puntuar('Sur'), 10);
+  assert.equal(BAREMOS.V16.puntuar('Solo a un patio interior'), 2);
+  assert.equal(BAREMOS.V17.puntuar('Normales'), 7);
+  assert.equal(BAREMOS.V18.puntuar('Malas'), 2);
+  assert.equal(BAREMOS.V19.puntuar('Doble en parte'), 6);
+  for (const id of ['V16', 'V17', 'V18', 'V19']) assert.equal(BAREMOS[id].puntuar('No lo sé'), null, id);
+  // V18 es del edificio: vale para todas sus viviendas, y no se pregunta en casas unifamiliares
+  const v18 = datos.criterios.find((c) => c.id === 'V18');
+  assert.ok(v18.seccion.startsWith('Edificio'));
+  assert.equal(v18.aplica.unifamiliar, false);
+  // la ficha de la vecina sobre el portal (V18) cuenta para el 4ºA; su orientación (V16) no
+  const vecina = inquilino({ id: 'v', unidad: '1ºB', respuestas: { V18: 'Malas', V16: 'Norte' } });
+  const r = calcular({ edificio: edificioBase, unidad: '4ºA', fichas: [inquilino(), vecina], hoy: HOY }, datos);
+  cerca(r.A2.media, A2_FICHA * (1 - 0.12 * 0.8));
+  assert.ok(!r.A2.detalle.some((d) => d.id === 'V16'));
+});
+
+test('cuestionario corto: qué preguntas lleva (columna T del Excel)', () => {
+  const corto = datos.criterios.filter((c) => c.corto && c.pesoBruto > 0).map((c) => c.id).sort();
+  assert.deepEqual(corto, ['E03', 'E04', 'E07', 'E10', 'E13', 'E14', 'V06', 'V09', 'V10', 'V17']);
+});
+
+test('cuestionario corto: cuenta igual en la nota y vale media ficha para la fiabilidad (YCI v2.4)', () => {
+  const f = (id, cuestionario, v) => inquilino({ id, nivel: 1, cuestionario, respuestas: { E13: v } });
+  const largas = calcular({ edificio: edificioBase, unidad: '4ºA', hoy: HOY, fichas: [f('a', 'largo', 7), f('b', 'largo', 7), f('c', 'largo', 7)] }, datos);
+  const cortas = calcular({ edificio: edificioBase, unidad: '4ºA', hoy: HOY, fichas: [f('a', 'corto', 7), f('b', 'corto', 7), f('c', 'corto', 7)] }, datos);
+  cerca(cortas.B.exacto, largas.B.exacto); // misma nota
+  assert.equal(cortas.B.fichas, 3);
+  assert.equal(largas.B.fiabilidad, 'Alta');
+  cerca(cortas.B.fichasFiabilidad, 1.5); // tres cortas valen como una y media
+  assert.equal(cortas.B.fiabilidad, 'Insuficiente');
+  // seis cortas ya llegan a tres fichas
+  const seis = Array.from({ length: 6 }, (_, i) => f(`s${i}`, 'corto', 7));
+  assert.equal(calcular({ edificio: edificioBase, unidad: '4ºA', hoy: HOY, fichas: seis }, datos).B.fiabilidad, 'Alta');
+  // y en los años que cubren (D41), una corta de 12 años vale como 6
+  const desde = (anios) => { const d = new Date(HOY); d.setFullYear(d.getFullYear() - anios); return d.toISOString().slice(0, 10); };
+  const una = (cuestionario) => calcular({ edificio: edificioBase, unidad: '4ºA', hoy: HOY,
+    fichas: [inquilino({ cuestionario, fechaEntrada: desde(12) })] }, datos).B;
+  assert.equal(una('largo').fiabilidad, 'Media');
+  assert.equal(una('corto').fiabilidad, 'Baja');
+  cerca(una('corto').anios, una('largo').anios / 2);
 });
