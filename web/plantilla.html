@@ -144,6 +144,8 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var
             <option value="inquilino">Inquilino (actual o antiguo)</option><option value="antiguo_propietario">Antiguo propietario</option><option value="propietario">Propietario actual</option></select></div>
           <div class="campo"><label for="f-nivel">Nivel de verificación</label><select id="f-nivel">
             <option value="0">0 · Sin sello</option><option value="1">1 · Sello básico (teléfono)</option><option value="2A">2A · Inquilino verificado (contrato)</option><option value="2C">2C · Antiguo propietario verificado</option></select></div>
+          <div class="campo"><label for="f-cuest">Cuestionario</label><select id="f-cuest">
+            <option value="largo">Largo (con cuenta)</option><option value="corto">Corto (solo correo): media ficha en la fiabilidad</option></select></div>
           <div class="campo"><label for="f-tipo">Tipo de alquiler</label><select id="f-tipo">
             <option value="piso">Piso completo</option><option value="habitacion">Habitación</option><option value="unifamiliar">Unifamiliar</option></select></div>
           <div class="campo"><label for="f-planta">Planta</label><input type="number" id="f-planta" min="0"></div>
@@ -182,7 +184,7 @@ details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var
 /*__MOTOR__*/
 
 const $ = (id) => document.getElementById(id);
-const CLAVE = 'yingo-banco-v6';
+const CLAVE = 'yingo-banco-v7';
 const EJEMPLO = {
   edificio: { unidades: 20, unidadesTuristicas: 1, reportesPecera: 0, usoNoResidencial: false,
     datosPublicos: { Z01: 280, Z02: 120, Z03: 63, Z04: 34, Z05: 450, Z06: 700, Z07: 400, Z08: { supermercado: 250, farmacia: 120 },
@@ -190,12 +192,12 @@ const EJEMPLO = {
   unidad: '4ºA', opciones: { k: 3, e13: false }, entorno: { mediaA2: 6.2, mediaB: 5.8, viviendas: 9 }, actual: 0,
   fichas: [
     { unidad: '4ºA', rol: 'inquilino', nivel: '2A', tipo: 'piso', planta: 4, fechaSalida: 2025, propietarioViveAlli: false,
-      respuestas: { V01: 8, V02: 'Sí', V04: 'Una', V05: 6, V06: 'Leves', V08: 'No', V09: 7, V10: 5, V14: 4, V15: 'Puntuales',
+      respuestas: { V16: 'Este u oeste', V02: 'Sí', V04: 'Una', V17: 'Normales', V06: 'Leves', V08: 'No', V09: 7, V10: 5, V19: 'Sencillo', V15: 'Puntuales',
         E02: 'Hasta 3 puntos más', E03: 2, E04: 'Sí', E05: 95, E06: 60, E07: 'De 1 a 4 semanas', E08: 6, E09: 'Parcial justificada', E10: 6, E11: 4, E12: 5, E13: 6, E14: 'No sé' } },
-    { unidad: '4ºA', rol: 'inquilino', nivel: 1, tipo: 'piso', planta: 4, fechaSalida: 2023, propietarioViveAlli: false,
-      respuestas: { V01: 7, V02: 'Sí', V05: 5, V06: 'Graves', V08: 'No', V09: 6, V10: 5, E03: 2, E04: 'Sí', E07: 'Más de 1 mes', E08: 5, E10: 5, E11: 3, E12: 5, E13: 4, E14: 'No' } },
+    { unidad: '4ºA', rol: 'inquilino', nivel: 1, tipo: 'piso', planta: 4, fechaSalida: 2023, propietarioViveAlli: false, cuestionario: 'corto',
+      respuestas: { V06: 'Graves', V09: 6, V10: 6, E03: 2, E04: 'Sí', E07: 'Más de 1 mes', E10: 5, E13: 4, E14: 'No' } },
     { unidad: '2ºC', rol: 'inquilino', nivel: 0, tipo: 'habitacion', planta: 2, fechaSalida: null, propietarioViveAlli: false,
-      respuestas: { V01: 5, V05: 5, V06: 'No', V08: 'No', V09: 7, V10: 6, V11: 'Pequeña', V13: 5, E03: 1, E04: 'No', E07: 'Menos de 1 semana', E08: 7, E10: 4, E11: 5, E12: 6, E13: 6, E14: 'Sí' } },
+      respuestas: { V16: 'Norte', V17: 'Normales', V06: 'No', V08: 'No', V09: 7, V10: 6, V11: 'Pequeña', V18: 'Normales', E03: 1, E04: 'No', E07: 'Menos de 1 semana', E08: 7, E10: 4, E11: 5, E12: 6, E13: 6, E14: 'Sí' } },
   ],
 };
 let estado;
@@ -282,6 +284,7 @@ const refrescos = [
   enlazar('f-unidad', () => ficha().unidad, (v) => { ficha().unidad = v; }, 'texto'),
   enlazar('f-rol', () => ficha().rol, (v) => { ficha().rol = v; }, 'texto'),
   enlazar('f-nivel', () => String(ficha().nivel), (v) => { ficha().nivel = v; }, 'texto'),
+  enlazar('f-cuest', () => ficha().cuestionario || 'largo', (v) => { ficha().cuestionario = v; }, 'texto'),
   enlazar('f-tipo', () => ficha().tipo, (v) => { ficha().tipo = v; }, 'texto'),
   enlazar('f-planta', () => ficha().planta, (v) => { ficha().planta = v; }),
   enlazar('f-salida', () => ficha().fechaSalida, (v) => { ficha().fechaSalida = v; }),
