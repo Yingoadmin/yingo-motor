@@ -46,11 +46,9 @@ export const BAREMOS = {
     ...opciones([['A', 10], ['B', 9], ['C', 7.5], ['D', 6], ['E', 4], ['F', 2], ['G', 0]]) },
 
   // ── A2 · Vivienda (aportaciones) ─────────────────────────────────────────────
-  V01: { texto: 'Escala directa', ...escala() },
   V02: { texto: 'Sí → 10 · No → 3', ...opciones([['Sí', 10], ['No', 3]]) },
   V04: { texto: 'Ambas → 10 · una → 5 · ninguna → 0',
     ...opciones([['Ambas', 10], ['Una', 5], ['Ninguna', 0]]) },
-  V05: { texto: 'Escala directa', ...escala() },
   V06: { texto: 'No → 10 · leves → 5 · graves → 0',
     ...opciones([['No', 10], ['Leves', 5], ['Graves', 0]]) },
   V08: { texto: 'Sí → 10 · No y planta ≤1 → 8 · No y 2–3 → 4 · No y ≥4 → 1',
@@ -67,10 +65,19 @@ export const BAREMOS = {
   V12: { texto: 'Favorable → 10 · desfavorable con obras hechas → 6 · desfavorable pendiente → 1 · no sé → no puntúa',
     ...opciones([['Favorable', 10], ['Desfavorable con obras hechas', 6],
       ['Desfavorable pendiente', 1], ['No sé', null]]) },
-  V13: { texto: 'Escala directa', ...escala() },
-  V14: { texto: 'Escala directa', ...escala() },
   V15: { texto: 'No → 10 · puntuales → 5 · recurrentes → 0',
     ...opciones([['No', 10], ['Puntuales', 5], ['Recurrentes', 0]]) },
+
+  // v2.4 (26/12/2026): preguntas más precisas, todas con «no lo sé». Sustituyen a V01 (luz natural),
+  // V05 (estado y acabados), V13 (cubierta, fachada y bajantes) y V14 (aislamiento), que eran escalas de 0 a 10.
+  V16: { texto: 'Sur → 10 · este u oeste → 7 · norte → 4 · solo a un patio interior → 2 · no lo sé → no puntúa',
+    ...opciones([['Sur', 10], ['Este u oeste', 7], ['Norte', 4], ['Solo a un patio interior', 2], ['No lo sé', null]]) },
+  V17: { texto: 'Buenas → 10 · normales → 7 · malas → 2 · no lo sé → no puntúa',
+    ...opciones([['Buenas', 10], ['Normales', 7], ['Malas', 2], ['No lo sé', null]]) },
+  V18: { texto: 'Buenas → 10 · normales → 7 · malas → 2 · no lo sé → no puntúa',
+    ...opciones([['Buenas', 10], ['Normales', 7], ['Malas', 2], ['No lo sé', null]]) },
+  V19: { texto: 'Doble acristalamiento en toda la vivienda → 10 · en parte → 6 · cristal sencillo → 2 · no lo sé → no puntúa',
+    ...opciones([['Doble en toda la vivienda', 10], ['Doble en parte', 6], ['Sencillo', 2], ['No lo sé', null]]) },
 
   // ── B · Experiencia de alquiler ──────────────────────────────────────────────
   E02: { texto: '≤ índice → 10 · hasta +3 pp → 5 · > +3 pp → 0 · sin renovación → no puntúa',

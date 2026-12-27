@@ -1,9 +1,11 @@
-// Motor Yingo v0.3: calcula las notas A1 (sitio), A2 (vivienda) y B (experiencia), los sellos
+// Motor Yingo v0.5: calcula las notas A1 (sitio), A2 (vivienda) y B (experiencia), los sellos
 // del edificio, las penalizaciones y las notas finales de alquiler y de compra.
 //
 // Las tres notas usan el índice Yingo (D29, D36): se parte de 10 y cada criterio solo puede restar.
 // A2 y B, además, parten de la nota de su entorno y se acercan a la de sus fichas a medida que
 // llegan (media bayesiana, D35). La fiabilidad es una etiqueta aparte: no sube ni baja la nota.
+// v0.5 (YCI v2.4): una ficha del cuestionario corto cuenta igual en la nota, pero vale media ficha
+// para la fiabilidad.
 //
 // No guarda nada ni se conecta a nada: recibe datos y devuelve el resultado con el detalle
 // de cómo se ha llegado a él, para que la metodología pueda ser pública (L16).
@@ -123,6 +125,10 @@ function pesoFicha(ficha, bloque, config) {
   return (base + (conFotos(ficha, config) ? config.fotos.sumaPeso : 0)) * doble;
 }
 
+// Cuánto vale una ficha para la fiabilidad (YCI v2.4): 1 la del cuestionario largo; la del corto, menos
+// (config.cuestionarioCorto.valorFiabilidad). En la nota cuentan igual.
+const valorFiabilidad = (ficha, config) => (ficha.cuestionario === 'corto' ? config.cuestionarioCorto?.valorFiabilidad ?? 1 : 1);
+
 // Cuánto cuenta una ficha como verificada en la fiabilidad (D17): 1 con documento, media con fotos.
 function gradoVerificacion(ficha, config) {
   if (config.nivelesVerificados.includes(ficha.nivel)) return 1;
@@ -187,7 +193,7 @@ function bloqueAportaciones(bloque, criterios, fichasUnidad, fichasEdificio, con
       if (peso === 0) continue;
       const puntos = puntuarRespuesta(c, f.ficha, contexto);
       if (puntos === null) continue;
-      aportes.push({ puntos, peso, verificada: gradoVerificacion(f.ficha, config) });
+      aportes.push({ puntos, peso, verificada: gradoVerificacion(f.ficha, config), fiab: valorFiabilidad(f.ficha, config) });
       usadas.add(f.ficha);
     }
     if (aportes.length === 0) continue;
@@ -196,9 +202,9 @@ function bloqueAportaciones(bloque, criterios, fichasUnidad, fichasEdificio, con
       puntos: aportes.reduce((a, x) => a + x.peso * x.puntos, 0) / sumaPesos,
       n: aportes.length,
     };
-    // β del criterio (D17): solo para la etiqueta de fiabilidad
+    // β del criterio (D17): solo para la etiqueta de fiabilidad. Una ficha corta vale media respuesta.
     let beta = config.beta.fijoConPocas;
-    if (aportes.length >= config.beta.minimoRespuestas) {
+    if (aportes.reduce((s, x) => s + x.fiab, 0) >= config.beta.minimoRespuestas) {
       const sigma = desviacion(aportes.map((x) => x.puntos));
       const V = aportes.reduce((s, x) => s + x.verificada, 0) / aportes.length;
       beta = Math.max(config.beta.minimo, 1 - (sigma / 5) * (1 - V * 0.30));
@@ -217,14 +223,16 @@ function bloqueAportaciones(bloque, criterios, fichasUnidad, fichasEdificio, con
   const nota = (n * mediaFichas + k * previa.valor) / (n + k);
 
   const beta = betas.reduce((a, x) => a + x.beta * x.peso, 0) / betas.reduce((a, x) => a + x.peso, 0);
-  const pocas = n < config.beta.minimoRespuestas;
-  // D41: con pocas fichas, la etiqueta depende de los años que cubren entre todas
-  const anios = [...usadas].reduce((s, f) => s + aniosCubiertos(f, contexto.hoy), 0);
+  // Fichas que cuentan para la fiabilidad: las del cuestionario corto valen menos (YCI v2.4)
+  const fichasFiabilidad = [...usadas].reduce((s, f) => s + valorFiabilidad(f, config), 0);
+  const pocas = fichasFiabilidad < config.beta.minimoRespuestas;
+  // D41: con pocas fichas, la etiqueta depende de los años que cubren entre todas (las cortas, a medias)
+  const anios = [...usadas].reduce((s, f) => s + aniosCubiertos(f, contexto.hoy) * valorFiabilidad(f, config), 0);
   const porAnios = (config.fiabilidadPorAnios ?? []).find(([minimo]) => anios >= minimo);
   const fiabilidad = pocas
     ? (porAnios ? porAnios[1] : 'Insuficiente')
     : config.etiquetasFiabilidad.find(([minimo]) => beta >= minimo)[1];
-  return { nota, media: mediaFichas, previa, k, pesoFichas: n / (n + k), beta, fiabilidad, fichas: n, anios, detalle };
+  return { nota, media: mediaFichas, previa, k, pesoFichas: n / (n + k), beta, fiabilidad, fichas: n, fichasFiabilidad, anios, detalle };
 }
 
 function calcularSellos(edificio, fichasParaSellos, config) {
@@ -259,7 +267,7 @@ function calcularSellos(edificio, fichasParaSellos, config) {
  *             { id, unidad, rol: 'inquilino' | 'antiguo_propietario' | 'propietario',
  *               nivel: 0 | 1 | '2A' | '2C', tipo: 'piso' | 'habitacion' | 'unifamiliar',
  *               propietarioViveAlli, planta, fechaEntrada, fechaSalida, fotos (V04: fotos comprobadas),
- *               respuestas: {V01: 7, …} }
+ *               cuestionario: 'largo' | 'corto' (YCI v2.4), respuestas: {V16: 'Sur', V09: 7, …} }
  *   entorno:  { A2: { media, viviendas, radio }, B: { … } } — media de las viviendas cercanas en cada
  *             bloque (ver mediaEntorno). Es la previa de la media bayesiana (D35). Opcional: sin ella,
  *             se usa config.mediaBayesiana.previaSinDatos y se avisa.
@@ -363,7 +371,7 @@ export function calcular(entrada, datos, config = CONFIG) {
 
   const nota = (x) => (x === null ? null : { valor: redondear1(x), exacto: x, etiqueta: etiqueta(x, config) });
   return {
-    version: datos.version, motor: '0.4.0',
+    version: datos.version, motor: '0.5.0',
     A1: A1.nota === null ? { valor: null, detalle: [] } : { ...nota(A1.nota), detalle: A1.detalle, sinValor: A1.sinValor },
     A2: A2.nota === null ? null : { ...nota(A2.nota), ...A2 },
     B: B.nota === null ? null : { ...nota(B.nota), ...B },

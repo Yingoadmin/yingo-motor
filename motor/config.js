@@ -51,6 +51,10 @@ export const CONFIG = {
   // D41 (11/12/2026, propuesta): con menos de 3 fichas, la etiqueta depende de los años que cubren
   // entre todas. Una sola ficha de alguien que vivió allí muchos años no es «Insuficiente».
   fiabilidadPorAnios: [[10, 'Media'], [5, 'Baja']],
+  // YCI v2.4 (26/12/2026, propuesta): cuestionario corto (se rellena solo con un correo). Cada respuesta pesa lo
+  // mismo que en el largo, así que cuenta igual en la nota; pero cada ficha corta vale media ficha para la
+  // fiabilidad: para llegar a las 3 fichas, en los años que cubren (D41) y en la β de cada pregunta.
+  cuestionarioCorto: { valorFiabilidad: 0.5 },
 
   // D16: fiabilidad α por fuente. En la v0.1 multiplicaba el peso del criterio dentro de A1.
   // Con el índice Yingo (D29) los criterios ya no tienen peso en A1, así que α no se aplica:
