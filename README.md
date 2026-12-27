@@ -21,7 +21,7 @@ Este repositorio es público para que cualquiera pueda comprobar cómo se calcul
 | `tests/` | 29 comprobaciones automáticas del motor, con el resultado esperado calculado a mano |
 | `web/` | Banco de pruebas del motor: una página que funciona sola al abrirla |
 | `base_de_datos/` | Los scripts que crean la base de datos y los programas que cargan los datos públicos. Tiene su propia nota (`LEEME.md`) |
-| `docs/` | Lo que se publica en la web: el mapa de los 5 distritos piloto y, en `docs/pruebas/`, la versión de pruebas completa (mapa de Madrid, cuestionario, propiedad, moderación y páginas de información). `docs/pruebas/datos/madrid.json` es el archivo del mapa: posición y nota del sitio de cada edificio |
+| `docs/` | Lo que se publica en la web: el mapa de los 5 distritos piloto y, en `docs/pruebas/`, la versión de pruebas completa (mapa de Madrid, cuestionario, propiedad, moderación y páginas de información). Los archivos `madrid_*.json` de `docs/pruebas/` son los tres niveles del mapa: nota media por barrios, por zonas (secciones censales) y nota de cada edificio |
 
 ## Cómo se calcula (resumen)
 
