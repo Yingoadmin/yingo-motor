@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Yingo · la nota de cada vivienda</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="comun.js"></script>
+</head>
+<body>
+<header class="cab" id="cabecera"></header>
+<main id="contenido" class="ancho" tabindex="-1">
+  <section class="heroe" aria-labelledby="titulo">
+    <h1 id="titulo">La nota de cada vivienda</h1>
+    <p>Yingo puntúa cada casa con datos públicos del sitio y con lo que cuentan quienes viven o han vivido en ella. Es gratis, para siempre, y nadie paga por cambiar una nota.</p>
+    <div class="acciones"><a class="boton grande" href="mapa.html">Ver el mapa</a></div>
+    <form class="buscar-inicio" role="search" id="buscar-inicio" autocomplete="off">
+      <label for="buscar-vivienda">Busca una vivienda</label>
+      <input type="search" id="buscar-vivienda" placeholder="Por ejemplo: Arenal 18" aria-describedby="buscar-ayuda">
+      <span class="buscar-ayuda" id="buscar-ayuda">Calle y número, en cualquier distrito de Madrid capital.</span>
+      <div class="resultados oculto" id="resultados-inicio"></div>
+    </form>
+    <p class="hola oculto" id="hola"></p>
+  </section>
+  <details class="como-usar" id="como-usar">
+    <summary>
+      <h2 id="tit-como">¿Cómo usar Yingo?</h2>
+      <span class="como-sub">Solo hay dos cosas que hacer: mirar o contar.<span class="como-pulsa"> Pulsa para verlo.</span></span>
+      <span class="como-flecha" aria-hidden="true"></span>
+    </summary>
+    <div class="caminos">
+      <section class="camino" aria-labelledby="tit-mirar">
+        <div class="camino-cab"><span class="num" aria-hidden="true">1</span><h3 id="tit-mirar">Mirar</h3></div>
+        <p>Consulta la nota de cualquier vivienda registrada y de dónde sale.</p>
+        <ol class="pasitos">
+          <li>Abre el mapa y busca la calle.</li>
+          <li>Toca el edificio.</li>
+          <li>Mira su nota y qué la sube o la baja.</li>
+        </ol>
+        <p class="sin-cuenta">No necesitas cuenta.</p>
+        <div class="acciones-camino"><a class="boton" href="mapa.html">Ver el mapa</a></div>
+      </section>
+      <section class="camino" aria-labelledby="tit-contar">
+        <div class="camino-cab"><span class="num" aria-hidden="true">2</span><h3 id="tit-contar">Contar</h3></div>
+        <p>¿Vives o has vivido en una vivienda? Cuenta cómo es, para que su nota sea justa.</p>
+        <ol class="pasitos">
+          <li>Elige la vivienda registrada (la que consta en el Catastro). Si no coincide del todo con la tuya, elige la más parecida y explícalo en la ficha.</li>
+          <li>Elige el cuestionario: el <b>rápido</b> (10 preguntas, unos 2 minutos, solo con tu correo) o el <b>completo</b> (unos 10 minutos, con una cuenta). Los dos cuentan en la nota, y el rápido lo puedes completar después.</li>
+          <li>Si puedes, enséñanos el contrato o unas fotos de la vivienda: tu opinión contará más. Las borramos en cuanto las comprobamos.</li>
+          <li>Alguien del equipo la revisa antes de publicarla.</li>
+        </ol>
+        <p class="sin-cuenta">Puedes empezar sin cuenta: al final te pedimos tu correo o tu cuenta, para enviarla. Nunca publicamos tu nombre ni tu correo.</p>
+        <div class="acciones-camino">
+          <a class="boton" href="aportar.html">Vivo o he vivido aquí</a>
+          <a class="boton sec" href="propiedad.html">Soy la propiedad o la gestora</a>
+          <span class="nota-camino">La propiedad puede aportar datos o responder a una opinión. Lo que dice se muestra aparte y no cambia la nota.</span>
+        </div>
+      </section>
+    </div>
+    <section class="protegemos" aria-labelledby="tit-protegemos">
+      <div class="camino-cab"><span class="num" aria-hidden="true">✓</span><h3 id="tit-protegemos">Cómo protegemos las notas</h3></div>
+      <p>Una nota solo sirve si nadie puede inflarla ni hundirla a propósito. Por eso:</p>
+      <ul class="protecciones">
+        <li><b>Nada se publica sin revisar.</b> Una persona del equipo lee cada opinión antes de que cuente.</li>
+        <li><b>Una opinión por vivienda y cuenta.</b> Y las fechas tienen que encajar: dos personas no pueden haber alquilado el mismo piso a la vez, ni haber vivido en un edificio antes de que existiera.</li>
+        <li><b>Las oleadas se frenan.</b> Si llegan muchas opiniones de golpe a un mismo edificio, o todas muy por encima o muy por debajo de lo normal en la zona, el edificio queda en cuarentena: solo se publican las que vienen con contrato, teléfono o fotos comprobados.</li>
+        <li><b>Lo comprobado pesa más.</b> Un contrato o unas fotos de la vivienda dan más peso a una opinión. Los miramos y los borramos.</li>
+        <li><b>Una sola opinión no decide.</b> La nota parte de lo que se sabe de la zona y se mueve poco a poco, según llegan más opiniones. Si casi todas están sin comprobar, el mapa lo avisa.</li>
+        <li><b>Quien lleva muchos años cuenta.</b> Si alguien ha vivido en una vivienda diez años o más, su opinión vale aunque sea la única.</li>
+        <li><b>Todo queda a la vista.</b> Cada decisión del equipo se apunta en un registro público que nadie puede cambiar.</li>
+      </ul>
+      <p class="sin-cuenta">Lo explicamos con detalle en <a href="normas.html">las normas</a> y en <a href="como-puntuamos.html">cómo puntuamos</a>.</p>
+    </section>
+    <p class="mas">¿Quieres saber más? Cómo puntuamos, qué se publica o qué pasa con tus datos: lo tienes abajo, en <a href="#conoce">Conoce Yingo</a>.</p>
+  </details>
+  <h2 class="seccion-tit" id="conoce">Conoce Yingo</h2>
+  <div class="losetas" id="info"></div>
+  <div id="cuenta"><p class="sub">Cargando…</p></div>
+  <section class="tarjeta" aria-labelledby="tit-vivo">
+    <h2 id="tit-vivo">Todo queda registrado</h2>
+    <p class="ayuda" style="margin:0">Cada ficha recibida, cada decisión del equipo y cada recálculo de una nota se anota en un registro público encadenado: nadie puede cambiar ni borrar lo anotado.</p>
+    <div class="vivo" id="vivo"><span class="ayuda">Comprobando el registro…</span></div>
+  </section>
+</main>
+<script>
+const zona = document.getElementById('cuenta');
+
+// ── Buscador de viviendas: lleva a su ficha en el mapa ──
+(() => {
+  const f = document.getElementById('buscar-inicio');
+  const inp = document.getElementById('buscar-vivienda');
+  const res = document.getElementById('resultados-inicio');
+  let hits = [];
+  conectarBuscador(inp, (r) => {
+    hits = r.hits;
+    res.innerHTML = hits.map((e) => `<a href="mapa.html#e${e.edificio_id}">${esc(e.calle)}, ${esc(e.numero)}<small>${tipoEdificio(e)} · ${esc(e.barrio)}, ${esc(e.distrito)} · ver su nota</small></a>`).join('')
+      || `<p class="ayuda" role="status" style="padding:10px 14px;margin:0">${esc(textoBuscador(r))}</p>`;
+    res.classList.toggle('oculto', !r.texto);
+  });
+  f.addEventListener('submit', (ev) => { ev.preventDefault(); if (hits[0]) location.href = `mapa.html#e${hits[0].edificio_id}`; });
+})();
+
+document.getElementById('info').innerHTML = PAGINAS_INFO.map(([h, t, d]) => `<a class="loseta" href="${h}"><b>${t}</b><span>${d}</span></a>`).join('');
+
+async function pintarVivo() {
+  const v = document.getElementById('vivo');
+  try {
+    const t = await llamar('transparencia');
+    v.innerHTML = `<span class="punto" aria-hidden="true"></span>
+      <span><b>${t.cadena.anotaciones}</b> anotaciones · ${t.cadena.integra ? '<b>íntegro</b>: ninguna se ha cambiado' : '<b style="color:var(--rojo)">roto</b>'}</span>
+      <span><b>${t.fichas.publicadas}</b> opiniones publicadas · <b>${t.fichas.en_revision}</b> en revisión</span>
+      <a href="transparencia.html">Ver el registro</a>`;
+  } catch (e) { v.innerHTML = `<span class="ayuda">${esc(e.message)}</span>`; }
+}
+
+// ── Mis fichas ──
+const RESPUESTAS_SOLAPE = [
+  ['convivencia', 'Vivíamos juntos y compartíamos el contrato'],
+  ['subarriendo', 'Uno de los dos alquilaba una habitación al otro (subarriendo)'],
+  ['fechas', 'Me equivoqué en las fechas y quiero corregirlas'],
+  ['no_conozco', 'No conozco a nadie más que viviera allí en esas fechas'],
+];
+function pintarFichas(lista) {
+  if (!lista.length) return '<p class="ayuda">Todavía no has enviado ninguna ficha. <a href="aportar.html">Aportar una ficha</a>.</p>';
+  return '<div class="lista-fichas">' + lista.map((f) => `<div class="ficha-mia" data-codigo="${esc(f.codigo)}">
+      <div class="fila"><b>${esc(f.codigo)}</b><span class="etq ${esc(f.estado)}">${esc(ESTADOS[f.estado] || f.estado)}</span>
+        <span>${esc(f.direccion)} · ${esc(f.unidad)}</span></div>
+      <div class="ayuda">Enviada el ${fecha(f.creada)}${f.publicada ? ` · publicada el ${fecha(f.publicada)}` : ''} · ${esc(NIVELES[f.nivel])} · ${f.cuestionario === 'corto' ? 'cuestionario rápido' : 'cuestionario completo'}</div>
+      ${f.motivo && f.solape?.estado !== 'pregunta' ? `<div class="motivo"><b>${f.estado === 'cambio_pedido' ? 'El equipo te pide un cambio' : 'Mensaje del equipo'}:</b> ${esc(f.motivo)}</div>` : ''}
+      ${f.solape?.estado === 'pregunta' ? `<form class="pregunta-solape" data-solape="${esc(f.codigo)}">
+        <b>Otra opinión de esta vivienda coincide en fechas con la tuya</b>
+        <span class="ayuda">Puede pasar si compartíais la vivienda. Para que la nota sea justa, cuéntanos qué pasó. Si tienes el contrato de alquiler, tu ficha tiene prioridad.</span>
+        <fieldset><legend class="visualmente-oculto">¿Qué pasó?</legend>${RESPUESTAS_SOLAPE.map(([v, t]) => `<label class="casilla"><input type="radio" name="r-${esc(f.codigo)}" value="${v}" required> ${t}</label>`).join('')}</fieldset>
+        <label class="campo">Si quieres, explícalo <span class="ayuda">(opcional, sin nombres)</span><textarea name="texto" maxlength="500" style="min-height:70px"></textarea></label>
+        <div class="fila"><button class="boton peq" type="submit">Enviar respuesta</button></div></form>` : ''}
+      ${f.solape?.estado === 'respondida' && f.estado !== 'cambio_pedido' ? '<div class="ayuda">Gracias: el equipo está revisando tu respuesta sobre las fechas.</div>' : ''}
+      <div class="fila">
+        ${['pendiente', 'cambio_pedido'].includes(f.estado) ? `<a class="boton peq" href="aportar.html?editar=${encodeURIComponent(f.codigo)}">Cambiar la ficha</a>` : ''}
+        ${f.cuestionario === 'corto' && ['pendiente', 'cambio_pedido', 'publicada'].includes(f.estado) ? `<a class="boton peq sec" href="aportar.html?ampliar=${encodeURIComponent(f.codigo)}">Completar con el cuestionario completo</a>` : ''}
+        ${f.estado === 'publicada' ? `<a class="boton peq sec" href="mapa.html#e${f.edificio_id}">Verla en el mapa</a>` : ''}
+        ${['pendiente', 'cambio_pedido', 'publicada'].includes(f.estado) ? '<button class="boton peq sec" data-accion="retirar">Retirar</button>' : ''}
+        <button class="boton peq peligro" data-accion="borrar">Borrar del todo</button>
+      </div></div>`).join('') + '</div>';
+}
+
+// ── Mis solicitudes ──
+function pintarSolicitudes(lista) {
+  if (!lista.length) return '<p class="ayuda">No has enviado ninguna solicitud. Si eres la propiedad de una vivienda, puedes <a href="propiedad.html">aportar datos o responder</a>; para cualquier derecho sobre tus datos, ve a <a href="tus-derechos.html">Tus derechos</a>.</p>';
+  return '<div class="lista-fichas">' + lista.map((s) => {
+    const abierta = ['pendiente', 'info_pedida'].includes(s.estado);
+    return `<div class="ficha-mia" data-solicitud="${esc(s.codigo)}">
+      <div class="fila"><b>${esc(s.codigo)}</b><span class="etq ${esc(s.estado)}">${esc(ESTADOS_SOLICITUD[s.estado])}</span>
+        <span>${esc(TIPOS_SOLICITUD[s.tipo])}${s.direccion ? ` · ${esc(s.direccion)} · ${esc(s.unidad)}` : ''}${s.ficha ? ` · opinión ${esc(s.ficha)}` : ''}</span></div>
+      <div class="ayuda">Enviada el ${fecha(s.creada)}${abierta ? ` · te respondemos antes del ${fechaLarga(s.plazo)}` : s.resuelta ? ` · resuelta el ${fecha(s.resuelta)}` : ''}${s.origen === 'propiedad' ? ` · ${esc(ACREDITACION[s.acreditacion])}` : ''}</div>
+      ${s.estado === 'info_pedida' ? `<form class="pregunta-solape" data-completar="${esc(s.codigo)}"><b>El equipo te pide:</b> <span>${esc(s.motivo)}</span>
+          <label class="campo">Tu respuesta<textarea name="texto" maxlength="1500" style="min-height:80px">${esc(s.texto || '')}</textarea></label>
+          <div class="fila"><button class="boton peq" type="submit">Enviar</button></div></form>` : ''}
+      ${s.resolucion ? `<div class="motivo"><b>Respuesta del equipo:</b> ${esc(s.resolucion)}</div>` : s.motivo && s.estado !== 'info_pedida' ? `<div class="motivo"><b>Mensaje del equipo:</b> ${esc(s.motivo)}</div>` : ''}
+      ${s.origen === 'propiedad' && s.acreditacion === 'pendiente' ? '<div class="ayuda">Para publicar lo que envías, el equipo comprobará que eres la propiedad o la gestora (nota simple o autorización). El documento se revisa y se borra.</div>' : ''}
+      <div class="fila">${['pendiente', 'info_pedida', 'publicada'].includes(s.estado) ? '<button class="boton peq sec" data-accion="retirar-solicitud">Retirar</button>' : ''}
+        ${s.estado === 'publicada' && s.edificio_id ? `<a class="boton peq sec" href="mapa.html#e${s.edificio_id}">Verla en el mapa</a>` : ''}</div>
+    </div>`; }).join('') + '</div>';
+}
+
+async function refrescar() {
+  const [mias, sols] = await Promise.all([llamar('mis_fichas'), llamar('mis_solicitudes')]);
+  document.getElementById('mis-fichas').innerHTML = pintarFichas(mias);
+  document.getElementById('mis-solicitudes').innerHTML = pintarSolicitudes(sols);
+}
+
+async function descargarDatos() {
+  const d = await llamar('mis_datos');
+  const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = `yingo-mis-datos-${d.cuenta?.seudonimo || 'cuenta'}.json`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// «Entrar» (arriba, o index.html#entrar) abre la caja plegada y lleva el foco al correo
+function abrirEntrarSiToca(forzar = false) {
+  const caja = document.getElementById('entrar-plegable');
+  if (!caja || !(forzar || location.hash === '#entrar')) return;
+  caja.open = true;
+  caja.scrollIntoView({ block: 'start' });
+  caja.querySelector('input[name=correo]')?.focus({ preventScroll: true });
+}
+window.addEventListener('hashchange', () => abrirEntrarSiToca());
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest('a[href$="#entrar"]');
+  if (a && document.getElementById('entrar-plegable')) { ev.preventDefault(); history.replaceState(null, '', '#entrar'); abrirEntrarSiToca(true); }
+});
+
+async function arrancar() {
+  if (!sb) { pintarCabecera('', null); pintarPie(); avisoSinConfigurar(zona); return; }
+  pintarPie();
+  pintarVivo();
+  const s = await sesion();
+  if (!s) {
+    pintarCabecera('', null);
+    zona.innerHTML = `<details class="tarjeta entrar-plegable" id="entrar-plegable">
+        <summary><b>¿Ya tienes cuenta?</b> <span class="ayuda">Entra para ver tus fichas y tus solicitudes.</span></summary>
+        <div id="entrar-caja"></div>
+      </details>`;
+    formularioEntrar(document.getElementById('entrar-caja'), arrancar,
+      'Entra con tu correo y tu contraseña. Para mirar el mapa o empezar una ficha no hace falta.');
+    abrirEntrarSiToca();
+    return;
+  }
+  let yo;
+  try { yo = await llamar('yo'); } catch (e) {
+    pintarCabecera('', null);
+    zona.innerHTML = `<div class="tarjeta ambar"><h2>No he podido leer tu cuenta</h2><p class="ayuda">${esc(e.message)}</p>
+      <button class="boton sec" id="reintentar">Salir y volver a entrar</button></div>`;
+    document.getElementById('reintentar').onclick = salir;
+    return;
+  }
+  pintarCabecera('', yo);
+  const hola = document.getElementById('hola');
+  hola.innerHTML = `Hola, <b>${esc(yo.alias)}</b>. <a href="#mis-fichas-tit">Ver mis fichas y solicitudes</a>`;
+  hola.classList.remove('oculto');
+  zona.innerHTML = `<section class="tarjeta" aria-labelledby="tit-cuenta">
+      <h2 id="tit-cuenta">Tu cuenta: ${esc(yo.alias)}</h2>
+      <p class="ayuda" style="margin:0">${yo.equipo ? `Formas parte del equipo como <b>${esc(yo.equipo.codigo)} · ${esc(yo.equipo.nombre)}</b> (${esc(ROLES_EQUIPO[yo.equipo.rol])}). <a href="moderacion.html">Ir al panel de moderación</a>.`
+        : 'El equipo solo ve este seudónimo, nunca tu correo.'}</p>
+      <h3 style="margin:8px 0 0" id="mis-fichas-tit">Mis fichas</h3><div id="mis-fichas"></div>
+      <h3 style="margin:8px 0 0">Mis solicitudes</h3><div id="mis-solicitudes"></div>
+      <div class="error" id="error-cuenta" role="alert"></div>
+      <h3 style="margin:8px 0 0">Mis datos</h3>
+      <p class="ayuda" style="margin:0">Puedes descargar todo lo que Yingo guarda de tu cuenta o borrarla cuando quieras: darte de baja es tan fácil como darte de alta. <a href="tus-derechos.html">Más sobre tus derechos</a>.</p>
+      <div class="fila"><button class="boton peq sec" id="descargar">Descargar mis datos</button><a class="boton peq sec" href="tus-derechos.html#formulario">Ejercer un derecho o escribir al equipo</a>
+        <button class="boton peq peligro" id="borrar-cuenta">Borrar mi cuenta</button></div>
+    </section>`;
+  const err = document.getElementById('error-cuenta');
+  try { await refrescar(); } catch (e) { err.textContent = e.message; }
+
+  zona.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('button[data-accion]');
+    if (!b) return;
+    err.textContent = '';
+    try {
+      if (b.dataset.accion === 'retirar-solicitud') {
+        const codigo = b.closest('[data-solicitud]').dataset.solicitud;
+        if (!confirm(`¿Retirar ${codigo}? Si estaba publicada, deja de verse en el mapa.`)) return;
+        await llamar('retirar_solicitud', { p_codigo: codigo });
+      } else {
+        const codigo = b.closest('[data-codigo]').dataset.codigo;
+        const borrar = b.dataset.accion === 'borrar';
+        const pregunta = borrar
+          ? `¿Borrar ${codigo} del todo? Desaparece y, si estaba publicada, la nota se recalcula. En el registro público solo quedará que se borró.`
+          : `¿Retirar ${codigo}? Deja de contar en la nota y no se puede volver a publicar.`;
+        if (!confirm(pregunta)) return;
+        await llamar(borrar ? 'borrar_mi_ficha' : 'retirar_mi_ficha', { p_codigo: codigo });
+      }
+      await refrescar();
+    } catch (e) { err.textContent = e.message; }
+  });
+  zona.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    err.textContent = '';
+    try {
+      if (f.dataset.solape) {
+        const r = f.querySelector('input[type=radio]:checked');
+        if (!r) { err.textContent = 'Elige qué pasó.'; return; }
+        await llamar('responder_solape', { p_codigo: f.dataset.solape, p_respuesta: r.value, p_texto: f.texto.value });
+      } else if (f.dataset.completar) {
+        await llamar('responder_solicitud', { p_codigo: f.dataset.completar, p_texto: f.texto.value });
+      }
+      await refrescar();
+    } catch (e) { err.textContent = e.message; }
+  });
+  document.getElementById('descargar').onclick = async () => { try { await descargarDatos(); } catch (e) { err.textContent = e.message; } };
+  document.getElementById('borrar-cuenta').onclick = async () => {
+    if (!confirm('¿Borrar tu cuenta? Se borran también tus fichas y tus solicitudes, y las notas se recalculan. No se puede deshacer.')) return;
+    try {
+      const r = await llamar('borrar_mi_cuenta');
+      try { await sb.auth.signOut(); } catch (e) {}
+      zona.innerHTML = `<div class="tarjeta verde"><h2>Cuenta borrada</h2><p class="ayuda" style="margin:0">Se han borrado tu cuenta, ${r.fichas} ficha(s) y ${r.solicitudes} solicitud(es). En el registro público solo queda que se borró una cuenta (anotación n.º ${r.cadena}).</p></div>`;
+      pintarCabecera('', null);
+    } catch (e) { err.textContent = e.message; }
+  };
+}
+arrancar();
+</script>
+</body>
+</html>
